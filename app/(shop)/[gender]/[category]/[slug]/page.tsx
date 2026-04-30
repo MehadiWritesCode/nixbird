@@ -1,4 +1,7 @@
 import { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { getProductBySlug, getProductsByCategory } from '@/lib/queries/products'
+import ProductDetail from '@/components/product/ProductDetails'
 
 type Props = {
   params: Promise<{ gender: string; category: string; slug: string }>
@@ -6,25 +9,25 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
+  const product = await getProductBySlug(slug)
+  if (!product) return {}
 
   return {
-    title: slug
-      .split('-')
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(' '),
-    description: `Shop this product at Nixbird — minimal, premium clothing.`,
+    title: product.name,
+    description: product.description ?? `Shop ${product.name} at Nixbird.`,
     openGraph: {
-      title: slug,
-      description: `Shop this product at Nixbird.`,
+      title: product.name,
+      description: product.description ?? `Shop ${product.name} at Nixbird.`,
+      images: product.images?.[0] ? [{ url: product.images[0] }] : [],
     },
   }
 }
 
 export default async function ProductPage({ params }: Props) {
-  const { slug } = await params
-  return (
-    <div>
-      <h1>{slug}</h1>
-    </div>
-  )
+  const { slug, gender, category } = await params
+  const product = await getProductBySlug(slug)
+
+  if (!product) notFound()
+
+  return <ProductDetail product={product} />
 }

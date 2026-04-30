@@ -9,7 +9,7 @@ type Props = {
 
 export default function NewArrivals({ products }: Props) {
   return (
-    <section className="py-20 bg-[#f5f0e8]">
+    <section className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-5 lg:px-8">
         {/* Header */}
         <div className="flex items-end justify-between mb-10">
@@ -81,7 +81,7 @@ function ProductCard({ product }: { product: Product }) {
   return (
     <Link href={href} className="group block">
       {/* Image */}
-      <div className="relative aspect-[3/4] bg-[#e8e3da] overflow-hidden mb-3">
+      <div className="relative aspect-[3/4] bg-gray-100 overflow-hidden mb-3">
         {product.images?.[0] ? (
           <Image
             src={product.images[0]}

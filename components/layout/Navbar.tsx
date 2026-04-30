@@ -152,7 +152,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
               onMouseEnter={() => setMegaMenuOpen(true)}
               onMouseLeave={() => setMegaMenuOpen(false)}
             >
-              <button className="flex items-center gap-1 text-[11px] tracking-[0.12em] uppercase text-stone-500 hover:text-black transition-colors duration-200 group">
+              <button className="flex items-center gap-1 text-[11px] tracking-[0.12em] uppercase text-black hover:text-gray-800 transition-colors duration-200 group">
                 Men
                 <ChevronDown
                   className={`w-3 h-3 transition-transform duration-200 ${megaMenuOpen ? "rotate-180" : ""}`}
@@ -166,7 +166,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 <div className="absolute top-full left-1/2 -translate-x-1/2 bg-white border border-stone-200 border-t-2 border-t-black min-w-[480px] p-6 shadow-lg grid grid-cols-3 gap-6 z-50">
                   {/* Col 1 — Categories */}
                   <div>
-                    <p className="text-[9px] tracking-[0.18em] uppercase text-stone-400 font-medium mb-4">
+                    <p className="text-[9px] tracking-[0.18em] uppercase text-black font-medium mb-4">
                       Shop by Category
                     </p>
                     <ul className="flex flex-col gap-2">
@@ -193,14 +193,14 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
                   {/* Col 2 — Collections */}
                   <div>
-                    <p className="text-[9px] tracking-[0.18em] uppercase text-stone-400 font-medium mb-4">
+                    <p className="text-[9px] tracking-[0.18em] uppercase text-black font-medium mb-4">
                       Collections
                     </p>
                     <ul className="flex flex-col gap-2">
                       <li>
                         <Link
                           href={`${ROUTES.men}#new-arrivals`}
-                          className="text-[13px] text-stone-500 hover:text-black transition-colors"
+                          className="text-[13px] text-black hover:text-black transition-colors"
                         >
                           New Arrivals
                         </Link>
@@ -247,7 +247,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-[11px] tracking-[0.12em] uppercase text-stone-500 hover:text-black transition-colors duration-200 relative group"
+                    className="text-[11px] tracking-[0.12em] uppercase text-black hover:text-black transition-colors duration-200 relative group"
                   >
                     {link.label}
                     <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-black group-hover:w-full transition-all duration-300" />
@@ -255,7 +255,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 </li>
               ) : (
                 <li key={link.label} className="flex items-center gap-1.5">
-                  <span className="text-[11px] tracking-[0.12em] uppercase text-stone-300 cursor-default select-none">
+                  <span className="text-[11px] tracking-[0.12em] uppercase text-black cursor-default select-none">
                     {link.label}
                   </span>
                   <span className="text-[8px] tracking-[0.08em] uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">

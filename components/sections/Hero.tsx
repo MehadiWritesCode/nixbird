@@ -203,7 +203,7 @@ export default function HeroSection() {
           className="absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-[9px] tracking-[0.22em] uppercase text-white/18 whitespace-nowrap pointer-events-none z-20"
 
         >
-          HELYX — Premium Clothing
+          NIXBIRD — Premium Clothing
         </p>
       </section>
 
