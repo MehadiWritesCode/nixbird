@@ -7,7 +7,6 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
 
-  // TODO: DB থেকে product fetch — এখন placeholder
   return {
     title: slug
       .split('-')

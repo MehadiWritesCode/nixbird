@@ -1,4 +1,4 @@
-import { getNewArrivals } from '@/lib/queries/newarrival'
+import { getNewArrivals } from '@/lib/queries/products'
 import NewArrivals from '@/components/sections/NewArrivals'
 import HeroSection from '@/components/sections/Hero'
 

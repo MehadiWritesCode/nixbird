@@ -1,4 +1,8 @@
 import { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import ProductGrid from '@/components/product/ProductGrid'
+import { getProductsByCategory } from '@/lib/queries/products'
+import { getCategoriesByGender } from '@/lib/queries/categories'
 
 type Props = {
   params: Promise<{ gender: string; category: string }>
@@ -6,32 +10,45 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { gender, category } = await params
-  const genderLabel = gender === 'men' ? "Men's" : "Women's"
-  const categoryLabel = category
+  if (!['men', 'women'].includes(gender)) return {}
+  const label = gender === 'men' ? "Men's" : "Women's"
+  const catLabel = category
     .split('-')
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
 
   return {
-    title: `${genderLabel} ${categoryLabel}`,
-    description: `Shop Nixbird ${genderLabel} ${categoryLabel} — minimal, premium clothing made for the modern generation.`,
+    title: `${label} ${catLabel}`,
+    description: `Shop Nixbird ${label} ${catLabel} — minimal, premium clothing made for the modern generation.`,
     openGraph: {
-      title: `${genderLabel} ${categoryLabel} | Nixbird`,
-      description: `Shop Nixbird ${genderLabel} ${categoryLabel} — minimal, premium clothing.`,
+      title: `${label} ${catLabel} | Nixbird`,
+      description: `Shop Nixbird ${label} ${catLabel} — minimal, premium clothing.`,
     },
   }
 }
 
 export default async function CategoryPage({ params }: Props) {
   const { gender, category } = await params
-  const categoryLabel = category
+
+  if (!['men', 'women'].includes(gender)) notFound()
+
+  const [products, categories] = await Promise.all([
+    getProductsByCategory(gender, category),
+    getCategoriesByGender(gender as 'men' | 'women'),
+  ])
+
+  const catLabel = category
     .split('-')
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
 
+  const title = `${gender === 'men' ? "Men's" : "Women's"} ${catLabel}`
+
   return (
-    <div>
-      <h1>{gender === 'men' ? "Men's" : "Women's"} {categoryLabel}</h1>
-    </div>
+    <ProductGrid
+      products={products}
+      categories={categories}
+      title={title}
+    />
   )
 }

@@ -1,0 +1,69 @@
+import { createClient } from '@/lib/supabase/server'
+import { Tables } from '@/types/database.types'
+
+export type Product = Tables<'products'> & {
+  categories: Pick<Tables<'categories'>, 'name' | 'slug'> | null
+}
+
+// Homepage — New Arrivals
+export async function getNewArrivals(limit: number = 8): Promise<Product[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories ( name, slug )`)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) return []
+  return data as Product[]
+}
+
+// /men — Gender  products
+export async function getProductsByGender(gender: string): Promise<Product[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories ( name, slug )`)
+    .eq('gender', gender)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+
+  if (error) return []
+  return data as Product[]
+}
+
+// /men/t-shirt — Category products
+export async function getProductsByCategory(
+  gender: string,
+  categorySlug: string
+): Promise<Product[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories ( name, slug )`)
+    .eq('gender', gender)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+
+  if (error) return []
+
+  // Client side filter by category slug
+  return (data as Product[]).filter(
+    (p) => p.categories?.slug === categorySlug
+  )
+}
+
+// /men/t-shirt/[slug] — Single product
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories ( name, slug )`)
+    .eq('slug', slug)
+    .eq('is_active', true)
+    .single()
+
+  if (error) return null
+  return data as Product
+}
