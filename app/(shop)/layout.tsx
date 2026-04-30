@@ -1,15 +1,18 @@
 import Footer from "@/components/layout/Footer"
 import Navbar from "@/components/layout/Navbar"
+import { getCategoriesByGender } from '@/lib/queries/categories'
 
-
-export default function ShopLayout({
+export default async function ShopLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+
+  const menCategories = await getCategoriesByGender('men');
+
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar />
+      <Navbar menCategories={menCategories}/>
       <main className="flex-1">{children}</main>
        <Footer />
     </div>

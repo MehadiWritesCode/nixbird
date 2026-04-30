@@ -1,86 +1,101 @@
-'use client'
+"use client";
 
-import Link from 'next/link'
-import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
-import { ShoppingBag, Heart, User, Search, Menu, X } from 'lucide-react'
-import { ROUTES } from '@/constants/routes'
-import { useCartStore } from '@/store/cartStore'
-import { useWishlistStore } from '@/store/wishlistStore'
-import Image from 'next/image'
+import Link from "next/link";
+import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ShoppingBag,
+  Heart,
+  User,
+  Search,
+  Menu,
+  X,
+  ChevronDown,
+} from "lucide-react";
+import { ROUTES } from "@/constants/routes";
+import { useCartStore } from "@/store/cartStore";
+import { useWishlistStore } from "@/store/wishlistStore";
+import { Category } from "@/lib/queries/categories";
+import Image from "next/image";
 
-export default function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const router = useRouter()
+type NavbarProps = {
+  menCategories: Category[];
+};
 
-  const cartCount = useCartStore((state) => state.totalItems())
-  const wishlistCount = useWishlistStore((state) => state.totalItems())
+export default function Navbar({ menCategories }: NavbarProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenOpen] = useState(false);
+  const router = useRouter();
 
-  // Scroll shadow effect
+  const cartCount = useCartStore((state) => state.totalItems());
+  const wishlistCount = useWishlistStore((state) => state.totalItems());
+
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10)
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+    const handleScroll = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
-  // Scroll lock when mobile menu or search is open
   useEffect(() => {
-    const isLocked = mobileOpen || searchOpen
-    document.body.style.overflow = isLocked ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [mobileOpen, searchOpen])
+    const isLocked = mobileOpen || searchOpen;
+    document.body.style.overflow = isLocked ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen, searchOpen]);
 
-  // Close everything on browser back
   useEffect(() => {
     const handleRouteChange = () => {
-      setMobileOpen(false)
-      setSearchOpen(false)
-      setSearchQuery('')
-    }
-    window.addEventListener('popstate', handleRouteChange)
-    return () => window.removeEventListener('popstate', handleRouteChange)
-  }, [])
+      setMobileOpen(false);
+      setSearchOpen(false);
+      setSearchQuery("");
+      setMegaMenuOpen(false);
+    };
+    window.addEventListener("popstate", handleRouteChange);
+    return () => window.removeEventListener("popstate", handleRouteChange);
+  }, []);
 
   const handleSearch = useCallback(
     (e: React.FormEvent) => {
-      e.preventDefault()
-      if (!searchQuery.trim()) return
-      router.push(`${ROUTES.search}?q=${encodeURIComponent(searchQuery.trim())}`)
-      setSearchQuery('')
-      setSearchOpen(false)
+      e.preventDefault();
+      if (!searchQuery.trim()) return;
+      router.push(
+        `${ROUTES.search}?q=${encodeURIComponent(searchQuery.trim())}`,
+      );
+      setSearchQuery("");
+      setSearchOpen(false);
     },
-    [searchQuery, router]
-  )
+    [searchQuery, router],
+  );
 
   const closeSearch = useCallback(() => {
-    setSearchOpen(false)
-    setSearchQuery('')
-  }, [])
+    setSearchOpen(false);
+    setSearchQuery("");
+  }, []);
 
   const openSearch = useCallback(() => {
-    setMobileOpen(false)
-    setSearchOpen(true)
-  }, [])
+    setMobileOpen(false);
+    setSearchOpen(true);
+  }, []);
 
   const toggleMenu = useCallback(() => {
     setMobileOpen((prev) => {
-      if (!prev) setSearchOpen(false)
-      return !prev
-    })
-  }, [])
+      if (!prev) setSearchOpen(false);
+      return !prev;
+    });
+  }, []);
 
-  // Cap badge count at 9+
-  const formatCount = (n: number) => (n > 9 ? '9+' : String(n))
+  const formatCount = (n: number) => (n > 9 ? "9+" : String(n));
 
   const navLinks = [
-    { label: 'Men', href: ROUTES.men, active: true },
-    { label: 'Women', href: ROUTES.women, active: false },
-    { label: 'New Arrivals', href: ROUTES.men, active: true },
-    { label: 'About', href: '/about', active: true },
-  ]
+    { label: "Women", href: ROUTES.women, active: false },
+    { label: "New Arrivals", href: `${ROUTES.men}#new-arrivals`, active: true },
+    { label: "About", href: "/about", active: true },
+  ];
 
   return (
     <>
@@ -94,30 +109,28 @@ export default function Navbar() {
         role="navigation"
         aria-label="Main navigation"
         className={`sticky top-0 z-50 bg-white transition-shadow duration-300 ${
-          scrolled ? 'shadow-sm' : ''
+          scrolled ? "shadow-sm" : ""
         } border-b border-stone-200`}
       >
-        {/* Main Bar */}
         <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
-
-          {/* MOBILE LEFT — Hamburger */}
+          {/* MOBILE — Hamburger */}
           <button
             onClick={toggleMenu}
             className="md:hidden p-1.5 text-stone-600 hover:text-black transition-colors duration-200 w-9 flex justify-start"
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
-            aria-controls="mobile-menu"
           >
-            {mobileOpen
-              ? <X className="w-5 h-5" strokeWidth={1.5} />
-              : <Menu className="w-5 h-5" strokeWidth={1.5} />
-            }
+            {mobileOpen ? (
+              <X className="w-5 h-5" strokeWidth={1.5} />
+            ) : (
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
+            )}
           </button>
 
-          {/* LOGO — absolute center on mobile, normal flow on desktop */}
+          {/* LOGO */}
           <Link
             href={ROUTES.home}
-            className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 md:left-auto shrink-0"
+            className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 shrink-0"
             aria-label="Nixbird home"
           >
             <Image
@@ -126,12 +139,109 @@ export default function Navbar() {
               width={120}
               height={40}
               className="object-contain"
+              style={{ width: "auto", height: "auto" }}
               priority
             />
           </Link>
 
-          {/* DESKTOP Nav Links */}
-          <ul className="hidden md:flex items-center gap-8 list-none" role="list">
+          {/* DESKTOP Nav */}
+          <ul className="hidden md:flex items-center gap-8 list-none">
+            {/* Men — Mega Menu */}
+            <li
+              className="relative h-16 flex items-center"
+              onMouseEnter={() => setMegaMenuOpen(true)}
+              onMouseLeave={() => setMegaMenuOpen(false)}
+            >
+              <button className="flex items-center gap-1 text-[11px] tracking-[0.12em] uppercase text-stone-500 hover:text-black transition-colors duration-200 group">
+                Men
+                <ChevronDown
+                  className={`w-3 h-3 transition-transform duration-200 ${megaMenuOpen ? "rotate-180" : ""}`}
+                  strokeWidth={1.5}
+                />
+                <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-black group-hover:w-full transition-all duration-300" />
+              </button>
+
+              {/* Mega Menu */}
+              {megaMenuOpen && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 bg-white border border-stone-200 border-t-2 border-t-black min-w-[480px] p-6 shadow-lg grid grid-cols-3 gap-6 z-50">
+                  {/* Col 1 — Categories */}
+                  <div>
+                    <p className="text-[9px] tracking-[0.18em] uppercase text-stone-400 font-medium mb-4">
+                      Shop by Category
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                      <li>
+                        <Link
+                          href={ROUTES.men}
+                          className="text-[13px] text-stone-600 hover:text-black transition-colors font-medium"
+                        >
+                          All Men`s
+                        </Link>
+                      </li>
+                      {menCategories.map((cat) => (
+                        <li key={cat.id}>
+                          <Link
+                            href={ROUTES.category("men", cat.slug)}
+                            className="text-[13px] text-stone-500 hover:text-black transition-colors"
+                          >
+                            {cat.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Col 2 — Collections */}
+                  <div>
+                    <p className="text-[9px] tracking-[0.18em] uppercase text-stone-400 font-medium mb-4">
+                      Collections
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                      <li>
+                        <Link
+                          href={`${ROUTES.men}#new-arrivals`}
+                          className="text-[13px] text-stone-500 hover:text-black transition-colors"
+                        >
+                          New Arrivals
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href={ROUTES.men}
+                          className="text-[13px] text-stone-500 hover:text-black transition-colors"
+                        >
+                          Best Sellers
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+
+                  {/* Col 3 — Featured */}
+                  <div>
+                    <p className="text-[9px] tracking-[0.18em] uppercase text-stone-400 font-medium mb-4">
+                      Featured
+                    </p>
+                    <div className="bg-[#f5f0e8] p-4 flex flex-col justify-end min-h-[120px] relative overflow-hidden">
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#ede7db] to-[#d4c9b8]" />
+                      <div className="relative z-10">
+                        <p className="text-[9px] tracking-[0.15em] uppercase text-[#c4a882] mb-1">
+                          New Drop
+                        </p>
+                        <p
+                          className="text-[18px] font-light text-black"
+                          style={{ fontFamily: "var(--font-cormorant)" }}
+                        >
+                          Oversized Tee
+                        </p>
+                        <p className="text-[11px] text-stone-500">From ৳850</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </li>
+
+            {/* Other Nav Links */}
             {navLinks.map((link) =>
               link.active ? (
                 <li key={link.label}>
@@ -152,20 +262,22 @@ export default function Navbar() {
                     Soon
                   </span>
                 </li>
-              )
+              ),
             )}
           </ul>
 
           {/* Actions */}
           <div className="flex items-center gap-1 md:gap-2 shrink-0">
-
             {/* Desktop Search */}
             <form
               onSubmit={handleSearch}
               role="search"
               className="hidden md:flex items-center gap-2 bg-stone-100 border border-transparent focus-within:border-stone-300 focus-within:bg-white rounded px-3 py-1.5 transition-all duration-200 w-40"
             >
-              <Search className="w-3.5 h-3.5 text-stone-400 shrink-0" strokeWidth={1.5} />
+              <Search
+                className="w-3.5 h-3.5 text-stone-400 shrink-0"
+                strokeWidth={1.5}
+              />
               <input
                 type="search"
                 placeholder="Search..."
@@ -178,31 +290,28 @@ export default function Navbar() {
 
             <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
 
-            {/* Mobile Search toggle — becomes X when open */}
+            {/* Mobile Search */}
             <button
               onClick={searchOpen ? closeSearch : openSearch}
               className="md:hidden p-1.5 text-stone-500 hover:text-black transition-colors duration-200"
-              aria-label={searchOpen ? 'Close search' : 'Open search'}
-              aria-expanded={searchOpen}
+              aria-label={searchOpen ? "Close search" : "Open search"}
             >
-              {searchOpen
-                ? <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
-                : <Search className="w-[18px] h-[18px]" strokeWidth={1.5} />
-              }
+              {searchOpen ? (
+                <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              ) : (
+                <Search className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              )}
             </button>
 
             {/* Wishlist */}
             <Link
               href={ROUTES.wishlist}
               className="relative p-1.5 text-stone-500 hover:text-black transition-colors duration-200"
-              aria-label={`Wishlist${wishlistCount > 0 ? `, ${wishlistCount} items` : ''}`}
+              aria-label={`Wishlist${wishlistCount > 0 ? `, ${wishlistCount} items` : ""}`}
             >
               <Heart className="w-[18px] h-[18px]" strokeWidth={1.5} />
               {wishlistCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none"
-                >
+                <span className="absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none">
                   {formatCount(wishlistCount)}
                 </span>
               )}
@@ -212,20 +321,17 @@ export default function Navbar() {
             <Link
               href={ROUTES.cart}
               className="relative p-1.5 text-stone-500 hover:text-black transition-colors duration-200"
-              aria-label={`Cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
+              aria-label={`Cart${cartCount > 0 ? `, ${cartCount} items` : ""}`}
             >
               <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.5} />
               {cartCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none"
-                >
+                <span className="absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none">
                   {formatCount(cartCount)}
                 </span>
               )}
             </Link>
 
-            {/* User — desktop only */}
+            {/* User */}
             <Link
               href={ROUTES.profile}
               className="hidden md:block p-1.5 text-stone-500 hover:text-black transition-colors duration-200"
@@ -233,15 +339,20 @@ export default function Navbar() {
             >
               <User className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </Link>
-
           </div>
         </div>
 
         {/* Mobile Search Bar */}
         {searchOpen && (
           <div className="md:hidden border-t border-stone-200 bg-white px-4 py-3">
-            <form onSubmit={handleSearch} role="search" className="flex items-center gap-2 bg-stone-100 rounded-lg px-3 py-2.5">
-              <Search className="w-4 h-4 text-stone-400 shrink-0" strokeWidth={1.5} />
+            <form
+              onSubmit={handleSearch}
+              className="flex items-center gap-2 bg-stone-100 rounded-lg px-3 py-2.5"
+            >
+              <Search
+                className="w-4 h-4 text-stone-400 shrink-0"
+                strokeWidth={1.5}
+              />
               <input
                 autoFocus
                 type="search"
@@ -249,15 +360,13 @@ export default function Navbar() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 outline-none text-sm text-black placeholder:text-stone-400 bg-transparent"
-                aria-label="Search products"
               />
               {searchQuery && (
                 <>
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="p-0.5 text-stone-400 hover:text-stone-700 transition-colors"
-                    aria-label="Clear text"
+                    onClick={() => setSearchQuery("")}
+                    className="p-0.5 text-stone-400 hover:text-stone-700"
                   >
                     <X className="w-3.5 h-3.5" strokeWidth={2} />
                   </button>
@@ -267,7 +376,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={closeSearch}
-                className="shrink-0 text-[11px] tracking-wide text-stone-500 hover:text-black transition-colors font-medium"
+                className="text-[11px] text-stone-500 hover:text-black font-medium"
               >
                 Cancel
               </button>
@@ -277,14 +386,47 @@ export default function Navbar() {
 
         {/* Mobile Menu */}
         {mobileOpen && (
-          <div
-            id="mobile-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation menu"
-            className="md:hidden border-t border-stone-200 bg-white"
-          >
+          <div className="md:hidden border-t border-stone-200 bg-white">
             <div className="flex flex-col px-5 py-2">
+              {/* Men — Expandable */}
+              <div>
+                <button
+                  onClick={() => setMobileMenOpen((prev) => !prev)}
+                  className="w-full flex items-center justify-between py-4 text-[12px] tracking-[0.1em] uppercase text-stone-500 hover:text-black transition-colors"
+                >
+                  Men
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${mobileMenuOpen ? "rotate-180" : ""}`}
+                    strokeWidth={1.5}
+                  />
+                </button>
+
+                {mobileMenuOpen && (
+                  <div className="pb-2 pl-3 flex flex-col gap-3">
+                    <Link
+                      href={ROUTES.men}
+                      onClick={() => setMobileOpen(false)}
+                      className="text-[12px] tracking-wide text-stone-500 hover:text-black transition-colors"
+                    >
+                      All Men`s
+                    </Link>
+                    {menCategories.map((cat) => (
+                      <Link
+                        key={cat.id}
+                        href={ROUTES.category("men", cat.slug)}
+                        onClick={() => setMobileOpen(false)}
+                        className="text-[12px] tracking-wide text-stone-500 hover:text-black transition-colors"
+                      >
+                        {cat.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="h-px bg-stone-100" />
+
+              {/* Other Links */}
               {navLinks.map((link, i) => (
                 <div key={link.label}>
                   {link.active ? (
@@ -300,12 +442,14 @@ export default function Navbar() {
                       <span className="text-[12px] tracking-[0.1em] uppercase text-stone-300 select-none">
                         {link.label}
                       </span>
-                      <span className="text-[8px] tracking-[0.08em] uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
+                      <span className="text-[8px] uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
                         Soon
                       </span>
                     </div>
                   )}
-                  {i < navLinks.length - 1 && <div className="h-px bg-stone-100" />}
+                  {i < navLinks.length - 1 && (
+                    <div className="h-px bg-stone-100" />
+                  )}
                 </div>
               ))}
 
@@ -323,14 +467,17 @@ export default function Navbar() {
         )}
       </nav>
 
-      {/* Backdrop — tap outside to close menu or search */}
+      {/* Backdrop */}
       {(mobileOpen || searchOpen) && (
         <div
           className="fixed inset-0 z-40 bg-black/20 md:hidden"
-          onClick={() => { setMobileOpen(false); closeSearch() }}
+          onClick={() => {
+            setMobileOpen(false);
+            closeSearch();
+          }}
           aria-hidden="true"
         />
       )}
     </>
-  )
+  );
 }
