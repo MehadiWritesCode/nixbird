@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Heart, ChevronDown, RotateCcw, Truck, ArrowRight } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useCartStore } from '@/store/cartStore'
@@ -14,6 +15,7 @@ export default function ProductDetail({ product }: { product: Product }) {
   const [selectedImage, setSelectedImage] = useState(0)
   const [openAccordion, setOpenAccordion] = useState<string | null>('details')
   const [sizeError, setSizeError] = useState(false)
+  const router = useRouter()
 
   const { addItem } = useCartStore()
   const { addItem: addWishlist, removeItem, isWishlisted } = useWishlistStore()
@@ -31,22 +33,42 @@ export default function ProductDetail({ product }: { product: Product }) {
       )
     : null
 
-  const handleAddToCart = () => {
+  const validateSize = () => {
     if (!selectedSize) {
       setSizeError(true)
       setTimeout(() => setSizeError(false), 2000)
-      return
+      return false
     }
+    return true
+  }
+
+  const handleAddToCart = () => {
+    if (!validateSize()) return
     addItem({
       id: product.id,
       name: product.name,
       price: product.discount_price ?? product.price,
       image: product.images?.[0] ?? '',
-      size: selectedSize,
+      size: selectedSize!,
       gender: product.gender,
       category: category?.slug ?? '',
       slug: product.slug,
     })
+  }
+
+  const handleBuyNow = () => {
+    if (!validateSize()) return
+    addItem({
+      id: product.id,
+      name: product.name,
+      price: product.discount_price ?? product.price,
+      image: product.images?.[0] ?? '',
+      size: selectedSize!,
+      gender: product.gender,
+      category: category?.slug ?? '',
+      slug: product.slug,
+    })
+   // router.push(ROUTES.checkout)
   }
 
   const toggleWishlist = () => {
@@ -108,7 +130,7 @@ export default function ProductDetail({ product }: { product: Product }) {
   ]
 
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 bg-white">
+    <div className="w-full px-4 lg:px-16 xl:px-24 py-8 bg-white">
 
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[11px] text-stone-400 tracking-wide mb-8">
@@ -226,7 +248,9 @@ export default function ProductDetail({ product }: { product: Product }) {
           <div className="mb-5">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[10px] tracking-[0.16em] uppercase text-stone-700 font-medium">
-                Size {selectedSize && <span className="text-stone-400 normal-case tracking-normal">— {selectedSize}</span>}
+                Size {selectedSize && (
+                  <span className="text-stone-400 normal-case tracking-normal">— {selectedSize}</span>
+                )}
               </span>
               <button className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2">
                 Size guide
@@ -234,41 +258,25 @@ export default function ProductDetail({ product }: { product: Product }) {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {product.sizes && product.sizes.length > 0 ? (
-                product.sizes.map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => {
-                      setSelectedSize(size)
-                      setSizeError(false)
-                    }}
-                    className={`min-w-[48px] h-12 px-3 border text-[12px] tracking-wide transition-all duration-150 ${
-                      selectedSize === size
-                        ? 'bg-stone-800 text-white border-stone-800'
-                        : 'border-stone-200 text-stone-500 hover:border-stone-500 hover:text-stone-800 bg-white'
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))
-              ) : (
-                ['S', 'M', 'L', 'XL', 'XXL'].map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => {
-                      setSelectedSize(size)
-                      setSizeError(false)
-                    }}
-                    className={`min-w-[48px] h-12 px-3 border text-[12px] tracking-wide transition-all duration-150 ${
-                      selectedSize === size
-                        ? 'bg-stone-800 text-white border-stone-800'
-                        : 'border-stone-200 text-stone-500 hover:border-stone-500 hover:text-stone-800 bg-white'
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))
-              )}
+              {(product.sizes && product.sizes.length > 0
+                ? product.sizes
+                : ['S', 'M', 'L', 'XL', 'XXL']
+              ).map((size) => (
+                <button
+                  key={size}
+                  onClick={() => {
+                    setSelectedSize(size)
+                    setSizeError(false)
+                  }}
+                  className={`min-w-[48px] h-12 px-3 border text-[12px] tracking-wide transition-all duration-150 ${
+                    selectedSize === size
+                      ? 'bg-stone-800 text-white border-stone-800'
+                      : 'border-stone-200 text-stone-500 hover:border-stone-500 hover:text-stone-800 bg-white'
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
             </div>
 
             {sizeError && (
@@ -294,17 +302,23 @@ export default function ProductDetail({ product }: { product: Product }) {
           <div className="flex gap-2 mb-6">
             <button
               onClick={handleAddToCart}
-              className="flex-1 bg-stone-800 hover:bg-black text-white text-[12px] tracking-[0.14em] uppercase py-4 transition-colors duration-200"
+              className="flex-1 bg-white hover:bg-stone-50 text-stone-800 text-[12px] tracking-[0.14em] uppercase py-4 transition-colors duration-200 border border-stone-800"
             >
               Add to Cart
             </button>
             <button
+              onClick={handleBuyNow}
+              className="flex-1 bg-stone-800 hover:bg-black text-white text-[12px] tracking-[0.14em] uppercase py-4 transition-colors duration-200"
+            >
+              Buy Now
+            </button>
+            <button
               onClick={toggleWishlist}
-              className="w-14 h-14 border border-stone-200 hover:border-stone-400 flex items-center justify-center transition-colors bg-white"
+              className="w-14 h-14 border border-stone-200 hover:border-stone-400 flex items-center justify-center transition-colors bg-white shrink-0"
               aria-label="Add to wishlist"
             >
               <Heart
-                className="w-4.5 h-4.5"
+                className="w-4 h-4"
                 strokeWidth={1.5}
                 fill={wishlisted ? '#292524' : 'none'}
                 stroke="#292524"
