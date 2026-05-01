@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import LoginForm from '@/components/auth/LoginForm'
 
 export const metadata: Metadata = {
   title: 'Login',
@@ -6,9 +7,5 @@ export const metadata: Metadata = {
 }
 
 export default function LoginPage() {
-  return (
-    <div>
-      <h1>Login</h1>
-    </div>
-  )
+  return <LoginForm />
 }

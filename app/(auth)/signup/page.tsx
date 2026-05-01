@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import SignupForm from '@/components/auth/SignupForm'
 
 export const metadata: Metadata = {
   title: 'Sign Up',
@@ -6,9 +7,5 @@ export const metadata: Metadata = {
 }
 
 export default function SignupPage() {
-  return (
-    <div>
-      <h1>Sign Up</h1>
-    </div>
-  )
+  return <SignupForm />
 }

@@ -1,8 +1,5 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import Navbar from '@/components/layout/Navbar'
-import Footer from '@/components/layout/Footer'
-
 
 export default async function AccountLayout({
   children,
@@ -18,11 +15,11 @@ export default async function AccountLayout({
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar />
+      {/* <Navbar /> */}
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
         {children}
       </main>
-       <Footer />
+       {/* <Footer /> */}
     </div>
   )
 }
