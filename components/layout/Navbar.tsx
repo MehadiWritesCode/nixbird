@@ -22,42 +22,38 @@ type NavbarProps = {
   menCategories: Category[];
 };
 
+const formatCount = (n: number) => (n > 9 ? "9+" : String(n));
+
 export default function Navbar({ menCategories }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenOpen] = useState(false);
+  // FIX: state আর setter এর নাম এখন consistent
+  const [menAccordionOpen, setMenAccordionOpen] = useState(false);
+
   const router = useRouter();
 
   const cartCount = useCartStore((state) => state.totalItems());
   const wishlistCount = useWishlistStore((state) => state.totalItems());
 
+  // Scroll shadow
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Body scroll lock — mobile menu বা search খোলা থাকলে
   useEffect(() => {
-    const isLocked = mobileOpen || searchOpen;
-    document.body.style.overflow = isLocked ? "hidden" : "";
+    document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
   }, [mobileOpen, searchOpen]);
 
-  useEffect(() => {
-    const handleRouteChange = () => {
-      setMobileOpen(false);
-      setSearchOpen(false);
-      setSearchQuery("");
-      setMegaMenuOpen(false);
-    };
-    window.addEventListener("popstate", handleRouteChange);
-    return () => window.removeEventListener("popstate", handleRouteChange);
-  }, []);
+  // FIX: popstate listener সরানো হয়েছে — Next.js App Router এ কাজ করে না
 
   const handleSearch = useCallback(
     (e: React.FormEvent) => {
@@ -82,14 +78,17 @@ export default function Navbar({ menCategories }: NavbarProps) {
     setSearchOpen(true);
   }, []);
 
-  const toggleMenu = useCallback(() => {
+  const toggleMobileMenu = useCallback(() => {
     setMobileOpen((prev) => {
       if (!prev) setSearchOpen(false);
       return !prev;
     });
   }, []);
 
-  const formatCount = (n: number) => (n > 9 ? "9+" : String(n));
+  const closeMobileMenu = useCallback(() => {
+    setMobileOpen(false);
+    setMenAccordionOpen(false);
+  }, []);
 
   const navLinks = [
     { label: "Women", href: ROUTES.women, active: false },
@@ -116,7 +115,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
           {/* MOBILE — Hamburger */}
           <button
-            onClick={toggleMenu}
+            onClick={toggleMobileMenu}
             className="md:hidden p-1.5 text-stone-600 hover:text-black transition-colors duration-200 w-9 flex justify-start"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
@@ -147,13 +146,19 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
           {/* DESKTOP Nav */}
           <ul className="hidden md:flex items-center gap-8 list-none">
+
             {/* Men — Mega Menu */}
+            {/* FIX: CSS visibility দিয়ে control — বারবার DOM mount/unmount নেই */}
             <li
               className="relative h-16 flex items-center"
               onMouseEnter={() => setMegaMenuOpen(true)}
               onMouseLeave={() => setMegaMenuOpen(false)}
             >
-              <button className="flex items-center gap-1 text-[11px] tracking-[0.12em] uppercase text-black hover:text-gray-800 transition-colors duration-200 group">
+              <button
+                className="flex items-center gap-1 text-[11px] tracking-[0.12em] uppercase text-black hover:text-gray-800 transition-colors duration-200 relative group"
+                aria-haspopup="true"
+                aria-expanded={megaMenuOpen}
+              >
                 Men
                 <ChevronDown
                   className={`w-3 h-3 transition-transform duration-200 ${megaMenuOpen ? "rotate-180" : ""}`}
@@ -162,84 +167,94 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-black group-hover:w-full transition-all duration-300" />
               </button>
 
-              {/* Mega Menu */}
-              {megaMenuOpen && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 bg-white border border-stone-200 border-t-2 border-t-black min-w-[480px] p-6 shadow-lg grid grid-cols-3 gap-6 z-50">
-                  {/* Col 1 — Categories */}
-                  <div>
-                    <p className="text-[9px] tracking-[0.18em] uppercase text-black font-medium mb-4">
-                      Shop by Category
-                    </p>
-                    <ul className="flex flex-col gap-2">
-                      <li>
+              {/* FIX: opacity/visibility দিয়ে transition — smoother UX, কম DOM churn */}
+              {/* FIX: z-index 51 — navbar (z-50) এর উপরে থাকবে নিশ্চিতভাবে */}
+              <div
+                className={`absolute top-full left-1/2 -translate-x-1/2 bg-white border border-stone-200 border-t-2 border-t-black min-w-[480px] p-6 shadow-lg grid grid-cols-3 gap-6 z-[51] transition-all duration-200 ${
+                  megaMenuOpen
+                    ? "opacity-100 visible translate-y-0"
+                    : "opacity-0 invisible -translate-y-1 pointer-events-none"
+                }`}
+                role="menu"
+              >
+                {/* Col 1 — Categories */}
+                <div>
+                  <p className="text-[9px] tracking-[0.18em] uppercase text-black font-medium mb-4">
+                    Shop by Category
+                  </p>
+                  <ul className="flex flex-col gap-2">
+                    <li>
+                      <Link
+                        href={ROUTES.men}
+                        className="text-[13px] text-stone-600 hover:text-black transition-colors font-medium"
+                        role="menuitem"
+                      >
+                        All Men&apos;s
+                      </Link>
+                    </li>
+                    {menCategories.map((cat) => (
+                      <li key={cat.id}>
                         <Link
-                          href={ROUTES.men}
-                          className="text-[13px] text-stone-600 hover:text-black transition-colors font-medium"
-                        >
-                          All Men`s
-                        </Link>
-                      </li>
-                      {menCategories.map((cat) => (
-                        <li key={cat.id}>
-                          <Link
-                            href={ROUTES.category("men", cat.slug)}
-                            className="text-[13px] text-stone-500 hover:text-black transition-colors"
-                          >
-                            {cat.name}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Col 2 — Collections */}
-                  <div>
-                    <p className="text-[9px] tracking-[0.18em] uppercase text-black font-medium mb-4">
-                      Collections
-                    </p>
-                    <ul className="flex flex-col gap-2">
-                      <li>
-                        <Link
-                          href={`${ROUTES.men}#new-arrivals`}
-                          className="text-[13px] text-black hover:text-black transition-colors"
-                        >
-                          New Arrivals
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          href={ROUTES.men}
+                          href={ROUTES.category("men", cat.slug)}
                           className="text-[13px] text-stone-500 hover:text-black transition-colors"
+                          role="menuitem"
                         >
-                          Best Sellers
+                          {cat.name}
                         </Link>
                       </li>
-                    </ul>
-                  </div>
+                    ))}
+                  </ul>
+                </div>
 
-                  {/* Col 3 — Featured */}
-                  <div>
-                    <p className="text-[9px] tracking-[0.18em] uppercase text-stone-400 font-medium mb-4">
-                      Featured
-                    </p>
-                    <div className="bg-[#f5f0e8] p-4 flex flex-col justify-end min-h-[120px] relative overflow-hidden">
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#ede7db] to-[#d4c9b8]" />
-                      <div className="relative z-10">
-                        <p className="text-[9px] tracking-[0.15em] uppercase text-[#c4a882] mb-1">
-                          New Drop
-                        </p>
-                        <p
-                          className="text-[18px] font-light text-black"
-                          style={{ fontFamily: "var(--font-cormorant)" }}
-                        >
-                          Oversized Tee
-                        </p>
-                        <p className="text-[11px] text-stone-500">From ৳850</p>
-                      </div>
+                {/* Col 2 — Collections */}
+                <div>
+                  <p className="text-[9px] tracking-[0.18em] uppercase text-black font-medium mb-4">
+                    Collections
+                  </p>
+                  <ul className="flex flex-col gap-2">
+                    <li>
+                      <Link
+                        href={`${ROUTES.men}#new-arrivals`}
+                        className="text-[13px] text-black hover:text-black transition-colors"
+                        role="menuitem"
+                      >
+                        New Arrivals
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href={ROUTES.men}
+                        className="text-[13px] text-stone-500 hover:text-black transition-colors"
+                        role="menuitem"
+                      >
+                        Best Sellers
+                      </Link>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Col 3 — Featured */}
+                <div>
+                  <p className="text-[9px] tracking-[0.18em] uppercase text-stone-400 font-medium mb-4">
+                    Featured
+                  </p>
+                  <div className="bg-[#f5f0e8] p-4 flex flex-col justify-end min-h-[120px] relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#ede7db] to-[#d4c9b8]" />
+                    <div className="relative z-10">
+                      <p className="text-[9px] tracking-[0.15em] uppercase text-[#c4a882] mb-1">
+                        New Drop
+                      </p>
+                      <p
+                        className="text-[18px] font-light text-black"
+                        style={{ fontFamily: "var(--font-cormorant)" }}
+                      >
+                        Oversized Tee
+                      </p>
+                      <p className="text-[11px] text-stone-500">From ৳850</p>
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
             </li>
 
             {/* Other Nav Links */}
@@ -270,7 +285,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
           {/* Actions */}
           <div className="flex items-center gap-1 md:gap-2 shrink-0">
 
-            {/* Search Icon — both mobile & desktop */}
+            {/* Search */}
             <button
               onClick={searchOpen ? closeSearch : openSearch}
               className="p-1.5 text-stone-500 hover:text-black transition-colors duration-200"
@@ -328,33 +343,35 @@ export default function Navbar({ menCategories }: NavbarProps) {
         {mobileOpen && (
           <div className="md:hidden border-t border-stone-200 bg-white">
             <div className="flex flex-col px-5 py-2">
-              {/* Men — Expandable */}
+
+              {/* Men — Accordion */}
               <div>
                 <button
-                  onClick={() => setMobileMenOpen((prev) => !prev)}
+                  onClick={() => setMenAccordionOpen((prev) => !prev)}
                   className="w-full flex items-center justify-between py-4 text-[12px] tracking-[0.1em] uppercase text-stone-500 hover:text-black transition-colors"
+                  aria-expanded={menAccordionOpen}
                 >
                   Men
                   <ChevronDown
-                    className={`w-4 h-4 transition-transform duration-200 ${mobileMenuOpen ? "rotate-180" : ""}`}
+                    className={`w-4 h-4 transition-transform duration-200 ${menAccordionOpen ? "rotate-180" : ""}`}
                     strokeWidth={1.5}
                   />
                 </button>
 
-                {mobileMenuOpen && (
+                {menAccordionOpen && (
                   <div className="pb-2 pl-3 flex flex-col gap-3">
                     <Link
                       href={ROUTES.men}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={closeMobileMenu}
                       className="text-[12px] tracking-wide text-stone-500 hover:text-black transition-colors"
                     >
-                      All Men`s
+                      All Men&apos;s
                     </Link>
                     {menCategories.map((cat) => (
                       <Link
                         key={cat.id}
                         href={ROUTES.category("men", cat.slug)}
-                        onClick={() => setMobileOpen(false)}
+                        onClick={closeMobileMenu}
                         className="text-[12px] tracking-wide text-stone-500 hover:text-black transition-colors"
                       >
                         {cat.name}
@@ -372,7 +389,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                   {link.active ? (
                     <Link
                       href={link.href}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={closeMobileMenu}
                       className="flex items-center py-4 text-[12px] tracking-[0.1em] uppercase text-stone-500 hover:text-black transition-colors"
                     >
                       {link.label}
@@ -396,7 +413,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
               <div className="h-px bg-stone-100" />
               <Link
                 href={ROUTES.profile}
-                onClick={() => setMobileOpen(false)}
+                onClick={closeMobileMenu}
                 className="flex items-center gap-3 py-4 text-[12px] tracking-[0.1em] uppercase text-stone-500 hover:text-black transition-colors"
               >
                 <User className="w-4 h-4" strokeWidth={1.5} />
@@ -406,11 +423,14 @@ export default function Navbar({ menCategories }: NavbarProps) {
           </div>
         )}
 
-        {/* Search Panel — Navbar এর নিচে */}
+        {/* Search Panel */}
         {searchOpen && (
-          <div className="absolute top-full left-0 right-0 bg-white border-t border-stone-100 shadow-lg z-50">
+          <div className="absolute top-full left-0 right-0 bg-white border-t border-stone-100 shadow-lg z-[51]">
             <div className="max-w-3xl mx-auto px-4 py-6">
-              <form onSubmit={handleSearch} className="flex items-center gap-3 border-b border-stone-200 pb-3 mb-6">
+              <form
+                onSubmit={handleSearch}
+                className="flex items-center gap-3 border-b border-stone-200 pb-3"
+              >
                 <Search className="w-4 h-4 text-stone-300 shrink-0" strokeWidth={1} />
                 <input
                   autoFocus
@@ -424,14 +444,13 @@ export default function Navbar({ menCategories }: NavbarProps) {
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
                     className="text-stone-300 hover:text-stone-600 transition-colors"
                   >
                     <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 )}
               </form>
-
-
             </div>
           </div>
         )}
@@ -443,6 +462,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
           className="fixed inset-0 z-40 bg-black/20"
           onClick={() => {
             setMobileOpen(false);
+            setMenAccordionOpen(false);
             closeSearch();
           }}
           aria-hidden="true"
