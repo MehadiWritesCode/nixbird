@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getProductBySlug, getProductsByCategory } from '@/lib/queries/products'
+import { getProductBySlug} from '@/lib/queries/products'
 import ProductDetail from '@/components/product/ProductDetails'
 
 type Props = {
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const { slug, gender, category } = await params
+  const { slug} = await params
   const product = await getProductBySlug(slug)
 
   if (!product) notFound()

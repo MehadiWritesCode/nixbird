@@ -1,45 +1,25 @@
 'use client'
 
-import { useSearchParams, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import useSWR from 'swr'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Search, X, ArrowRight } from 'lucide-react'
+import { Search, ArrowRight } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { Product } from '@/lib/queries/products'
 
+const fetcher = (url: string) => fetch(url).then(res => res.json())
+
 export default function SearchResults() {
   const searchParams = useSearchParams()
-  const router = useRouter()
   const query = searchParams.get('q') ?? ''
 
-  const [results, setResults] = useState<Product[]>([])
-  const [loading, setLoading] = useState(false)
-  const [searched, setSearched] = useState(false)
+  const { data: results, isLoading } = useSWR<Product[]>(
+    query.trim() ? `/api/products?q=${encodeURIComponent(query)}` : null,
+    fetcher
+  )
 
-  useEffect(() => {
-    if (!query.trim()) {
-      setResults([])
-      setSearched(false)
-      return
-    }
-
-    const fetchResults = async () => {
-      setLoading(true)
-      try {
-        const res = await fetch(`/api/products?q=${encodeURIComponent(query)}`)
-        const data = await res.json()
-        setResults(data)
-      } catch {
-        setResults([])
-      } finally {
-        setLoading(false)
-        setSearched(true)
-      }
-    }
-
-    fetchResults()
-  }, [query])
+  const searched = results !== undefined
 
   // ── Empty Query
   if (!query) {
@@ -75,13 +55,13 @@ export default function SearchResults() {
           </div>
           {searched && (
             <p className="text-[12px] text-stone-400 tracking-wide">
-              {results.length} {results.length === 1 ? 'result' : 'results'}
+              {results!.length} {results!.length === 1 ? 'result' : 'results'}
             </p>
           )}
         </div>
 
         {/* Loading */}
-        {loading && (
+        {isLoading && (
           <div className="flex flex-col gap-3">
             {[...Array(4)].map((_, i) => (
               <div key={i} className="flex gap-4 py-4 border-b border-stone-100">
@@ -97,7 +77,7 @@ export default function SearchResults() {
         )}
 
         {/* No Results */}
-        {!loading && searched && results.length === 0 && (
+        {!isLoading && searched && results!.length === 0 && (
           <div className="py-20 text-center">
             <p
               className="text-3xl font-light text-stone-300 mb-3"
@@ -119,7 +99,7 @@ export default function SearchResults() {
         )}
 
         {/* Results — List */}
-        {!loading && results.length > 0 && (
+        {!isLoading && results && results.length > 0 && (
           <div className="divide-y divide-stone-100">
             {results.map((product) => {
               const category = product.categories
