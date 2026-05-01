@@ -344,110 +344,96 @@ export default function ProductGrid({ products, categories, title }: Props) {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 pb-20 bg-white">
+  <div className="bg-white min-h-screen">
 
-      {/* Header */}
-      <div className="flex items-end justify-between py-6 border-b border-stone-200 mb-6">
-        <div>
-          <h1
-            className="text-3xl font-light text-stone-800 tracking-wide"
-            style={{ fontFamily: 'var(--font-cormorant)' }}
-          >
-            {title}
-          </h1>
-          <p className="text-[12px] text-stone-400 tracking-wide mt-1">
-            {filteredProducts.length} products
-          </p>
-        </div>
+    {/* Header — Thin */}
+<div className="px-4 lg:px-12 xl:px-16 py-4 border-b border-stone-200">
+  <div className="flex items-center justify-between">
+    <div className="flex items-center gap-3">
+      <h1
+        className="text-[18px] font-light text-stone-800 tracking-wide"
+        style={{ fontFamily: 'var(--font-cormorant)' }}
+      >
+        {title}
+      </h1>
+    </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setMobileFilterOpen(true)}
-            className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-stone-800 border border-stone-200 px-3 py-2 transition-colors"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
-            Filter
-            {hasActiveFilters && (
-              <span className="bg-stone-800 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">
-                {selectedCategories.length +
-                  selectedSizes.length +
-                  (selectedPrice ? 1 : 0)}
-              </span>
-            )}
-          </button>
+    <div className="flex items-center gap-3">
+      {/* Mobile Filter */}
+      <button
+        onClick={() => setMobileFilterOpen(true)}
+        className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-stone-800 border border-stone-200 px-3 py-2 transition-colors"
+      >
+        <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+        Filter
+        {hasActiveFilters && (
+          <span className="bg-stone-800 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">
+            {selectedCategories.length + selectedSizes.length + (selectedPrice ? 1 : 0)}
+          </span>
+        )}
+      </button>
 
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortOption)}
-            className="text-[12px] font-sans text-stone-500 border border-stone-200 px-3 py-2 outline-none cursor-pointer hover:border-stone-400 transition-colors bg-white"
-          >
-            <option value="newest">Sort: Newest</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-          </select>
-        </div>
+      {/* Sort */}
+      <select
+        value={sort}
+        onChange={(e) => setSort(e.target.value as SortOption)}
+        className="text-[11px] font-sans text-stone-500 border border-stone-200 px-3 py-2 outline-none cursor-pointer hover:border-stone-400 transition-colors bg-white"
+      >
+        <option value="newest">Newest</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+    {/* Active Filter Tags */}
+    {hasActiveFilters && (
+      <div className="px-4 lg:px-12 xl:px-16 py-3 border-b border-stone-100 flex items-center gap-2 flex-wrap">
+        <span className="text-[11px] text-stone-400 tracking-wide">Filters:</span>
+        {selectedCategories.map((slug) => (
+          <ActiveTag
+            key={slug}
+            label={categories.find((c) => c.slug === slug)?.name ?? slug}
+            onRemove={() => toggleCategory(slug)}
+          />
+        ))}
+        {selectedSizes.map((size) => (
+          <ActiveTag
+            key={size}
+            label={`Size: ${size}`}
+            onRemove={() => toggleSize(size)}
+          />
+        ))}
+        {selectedPrice && (
+          <ActiveTag
+            label={priceRanges.find((r) => r.value === selectedPrice)?.label ?? ''}
+            onRemove={() => setSelectedPrice(null)}
+          />
+        )}
+        {onlyInStock && <ActiveTag label="In Stock" onRemove={() => setOnlyInStock(false)} />}
+        {onlyOnSale && <ActiveTag label="On Sale" onRemove={() => setOnlyOnSale(false)} />}
+        <button
+          onClick={clearFilters}
+          className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2"
+        >
+          Clear all
+        </button>
+      </div>
+    )}
+
+    {/* Main Layout — Filter + Grid */}
+    <div className="flex items-start">
+
+      {/* Desktop Filter — Left Sidebar */}
+      <div className="hidden lg:block w-64 xl:w-72 shrink-0 sticky top-0 h-screen overflow-y-auto border-r border-stone-100 px-6 py-8">
+        <FilterPanel {...filterPanelProps} />
       </div>
 
-      {/* Active Filter Tags */}
-      {hasActiveFilters && (
-        <div className="flex items-center gap-2 mb-6 flex-wrap">
-          <span className="text-[11px] text-stone-400 tracking-wide">
-            Filters:
-          </span>
-          {selectedCategories.map((slug) => (
-            <ActiveTag
-              key={slug}
-              label={categories.find((c) => c.slug === slug)?.name ?? slug}
-              onRemove={() => toggleCategory(slug)}
-            />
-          ))}
-          {selectedSizes.map((size) => (
-            <ActiveTag
-              key={size}
-              label={`Size: ${size}`}
-              onRemove={() => toggleSize(size)}
-            />
-          ))}
-          {selectedPrice && (
-            <ActiveTag
-              label={
-                priceRanges.find((r) => r.value === selectedPrice)?.label ?? ''
-              }
-              onRemove={() => setSelectedPrice(null)}
-            />
-          )}
-          {onlyInStock && (
-            <ActiveTag
-              label="In Stock"
-              onRemove={() => setOnlyInStock(false)}
-            />
-          )}
-          {onlyOnSale && (
-            <ActiveTag
-              label="On Sale"
-              onRemove={() => setOnlyOnSale(false)}
-            />
-          )}
-          <button
-            onClick={clearFilters}
-            className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2"
-          >
-            Clear all
-          </button>
-        </div>
-      )}
-
-      {/* Layout */}
-      <div className="flex gap-8 items-start">
-
-        {/* Desktop Filter */}
-        <div className="hidden lg:block w-52 shrink-0 sticky top-24">
-          <FilterPanel {...filterPanelProps} />
-        </div>
-
-        {/* Products */}
+      {/* Products — Full Remaining Width */}
+      <div className="flex-1 min-w-0 px-4 lg:px-8 xl:px-10 py-8 pb-20">
         {filteredProducts.length === 0 ? (
-          <div className="flex-1 py-24 text-center">
+          <div className="py-24 text-center">
             <p
               className="text-3xl font-light text-stone-300 mb-3"
               style={{ fontFamily: 'var(--font-cormorant)' }}
@@ -465,44 +451,46 @@ export default function ProductGrid({ products, categories, title }: Props) {
             </button>
           </div>
         ) : (
-          <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-10">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         )}
       </div>
-
-      {/* Mobile Filter Drawer */}
-      {mobileFilterOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-black/20 z-40 lg:hidden"
-            onClick={() => setMobileFilterOpen(false)}
-          />
-          <div className="fixed bottom-0 left-0 right-0 bg-white z-50 lg:hidden rounded-t-xl max-h-[80vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200">
-              <span className="text-[12px] tracking-[0.12em] uppercase font-medium text-stone-700">
-                Filters
-              </span>
-              <button onClick={() => setMobileFilterOpen(false)}>
-                <X className="w-5 h-5 text-stone-400" strokeWidth={1.5} />
-              </button>
-            </div>
-            <div className="px-5 py-4">
-              <FilterPanel {...filterPanelProps} />
-            </div>
-            <div className="px-5 py-4 border-t border-stone-100">
-              <button
-                onClick={() => setMobileFilterOpen(false)}
-                className="w-full bg-stone-800 text-white text-[12px] tracking-[0.12em] uppercase py-3 hover:bg-black transition-colors"
-              >
-                Show {filteredProducts.length} products
-              </button>
-            </div>
-          </div>
-        </>
-      )}
     </div>
+
+    {/* Mobile Filter Drawer */}
+    {mobileFilterOpen && (
+      <>
+        <div
+          className="fixed inset-0 bg-black/20 z-40 lg:hidden"
+          onClick={() => setMobileFilterOpen(false)}
+        />
+        <div className="fixed bottom-0 left-0 right-0 bg-white z-50 lg:hidden rounded-t-xl max-h-[80vh] overflow-y-auto">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200">
+            <span className="text-[12px] tracking-[0.12em] uppercase font-medium text-stone-700">
+              Filters
+            </span>
+            <button onClick={() => setMobileFilterOpen(false)}>
+              <X className="w-5 h-5 text-stone-400" strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="px-5 py-4">
+            <FilterPanel {...filterPanelProps} />
+          </div>
+          <div className="px-5 py-4 border-t border-stone-100">
+            <button
+              onClick={() => setMobileFilterOpen(false)}
+              className="w-full bg-stone-800 text-white text-[12px] tracking-[0.12em] uppercase py-3 hover:bg-black transition-colors"
+            >
+              Show {filteredProducts.length} products
+            </button>
+          </div>
+        </div>
+      </>
+    )}
+
+  </div>
   )
 }

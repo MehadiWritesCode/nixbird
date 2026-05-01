@@ -113,6 +113,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
         } border-b border-stone-200`}
       >
         <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
+
           {/* MOBILE — Hamburger */}
           <button
             onClick={toggleMenu}
@@ -268,32 +269,11 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
           {/* Actions */}
           <div className="flex items-center gap-1 md:gap-2 shrink-0">
-            {/* Desktop Search */}
-            <form
-              onSubmit={handleSearch}
-              role="search"
-              className="hidden md:flex items-center gap-2 bg-stone-100 border border-transparent focus-within:border-stone-300 focus-within:bg-white rounded px-3 py-1.5 transition-all duration-200 w-40"
-            >
-              <Search
-                className="w-3.5 h-3.5 text-stone-400 shrink-0"
-                strokeWidth={1.5}
-              />
-              <input
-                type="search"
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-transparent outline-none text-[12px] text-black placeholder:text-stone-400 w-full tracking-wide"
-                aria-label="Search products"
-              />
-            </form>
 
-            <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
-
-            {/* Mobile Search */}
+            {/* Search Icon — both mobile & desktop */}
             <button
               onClick={searchOpen ? closeSearch : openSearch}
-              className="md:hidden p-1.5 text-stone-500 hover:text-black transition-colors duration-200"
+              className="p-1.5 text-stone-500 hover:text-black transition-colors duration-200"
               aria-label={searchOpen ? "Close search" : "Open search"}
             >
               {searchOpen ? (
@@ -302,6 +282,8 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 <Search className="w-[18px] h-[18px]" strokeWidth={1.5} />
               )}
             </button>
+
+            <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
 
             {/* Wishlist */}
             <Link
@@ -341,48 +323,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
             </Link>
           </div>
         </div>
-
-        {/* Mobile Search Bar */}
-        {searchOpen && (
-          <div className="md:hidden border-t border-stone-200 bg-white px-4 py-3">
-            <form
-              onSubmit={handleSearch}
-              className="flex items-center gap-2 bg-stone-100 rounded-lg px-3 py-2.5"
-            >
-              <Search
-                className="w-4 h-4 text-stone-400 shrink-0"
-                strokeWidth={1.5}
-              />
-              <input
-                autoFocus
-                type="search"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 outline-none text-sm text-black placeholder:text-stone-400 bg-transparent"
-              />
-              {searchQuery && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="p-0.5 text-stone-400 hover:text-stone-700"
-                  >
-                    <X className="w-3.5 h-3.5" strokeWidth={2} />
-                  </button>
-                  <div className="w-px h-4 bg-stone-300 shrink-0" />
-                </>
-              )}
-              <button
-                type="button"
-                onClick={closeSearch}
-                className="text-[11px] text-stone-500 hover:text-black font-medium"
-              >
-                Cancel
-              </button>
-            </form>
-          </div>
-        )}
 
         {/* Mobile Menu */}
         {mobileOpen && (
@@ -465,12 +405,42 @@ export default function Navbar({ menCategories }: NavbarProps) {
             </div>
           </div>
         )}
+
+        {/* Search Panel — Navbar এর নিচে */}
+        {searchOpen && (
+          <div className="absolute top-full left-0 right-0 bg-white border-t border-stone-100 shadow-lg z-50">
+            <div className="max-w-3xl mx-auto px-4 py-6">
+              <form onSubmit={handleSearch} className="flex items-center gap-3 border-b border-stone-200 pb-3 mb-6">
+                <Search className="w-4 h-4 text-stone-300 shrink-0" strokeWidth={1} />
+                <input
+                  autoFocus
+                  type="search"
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="flex-1 outline-none text-[13px] text-stone-600 placeholder:text-stone-300 bg-transparent tracking-[0.08em] font-light"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-stone-300 hover:text-stone-600 transition-colors"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                )}
+              </form>
+
+
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Backdrop */}
       {(mobileOpen || searchOpen) && (
         <div
-          className="fixed inset-0 z-40 bg-black/20 md:hidden"
+          className="fixed inset-0 z-40 bg-black/20"
           onClick={() => {
             setMobileOpen(false);
             closeSearch();

@@ -9,10 +9,10 @@ type Props = {
 
 export default function NewArrivals({ products }: Props) {
   return (
-    <section className="py-20 bg-white">
+    <section className="py-5 bg-white">
       <div className="max-w-7xl mx-auto px-5 lg:px-8">
         {/* Header */}
-        <div className="flex items-end justify-between mb-10">
+        <div className="flex items-end justify-between mb-8">
           <div>
             <p className="text-[10px] tracking-[0.22em] uppercase text-[#c4a882] mb-2">
               Just dropped
@@ -39,7 +39,7 @@ export default function NewArrivals({ products }: Props) {
         {products.length === 0 ? (
           <EmptyState />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 lg:gap-4">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -81,7 +81,7 @@ function ProductCard({ product }: { product: Product }) {
   return (
     <Link href={href} className="group block">
       {/* Image */}
-      <div className="relative aspect-[3/4] bg-gray-100 overflow-hidden mb-3">
+      <div className="relative aspect-[2/3] bg-[#f0ede8] overflow-hidden mb-2">
         {product.images?.[0] ? (
           <Image
             src={product.images[0]}
@@ -91,7 +91,7 @@ function ProductCard({ product }: { product: Product }) {
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#ede9e3] to-[#d9d3c9]">
             <span
               className="text-[11px] tracking-[0.2em] uppercase text-black/20"
               style={{ fontFamily: "var(--font-cormorant)" }}
@@ -103,42 +103,21 @@ function ProductCard({ product }: { product: Product }) {
 
         {/* Discount Badge */}
         {discountPercent && (
-          <span className="absolute top-3 left-3 bg-black text-white text-[9px] tracking-[0.08em] uppercase px-2 py-1">
+          <span className="absolute top-2.5 left-2.5 bg-black text-white text-[8px] tracking-[0.1em] uppercase px-1.5 py-0.5">
             -{discountPercent}%
           </span>
         )}
 
         {/* New Badge */}
-        <span className="absolute top-3 right-3 bg-[#c4a882] text-white text-[9px] tracking-[0.08em] uppercase px-2 py-1">
+        <span className="absolute top-2.5 right-2.5 bg-[#c4a882] text-white text-[8px] tracking-[0.1em] uppercase px-1.5 py-0.5">
           New
         </span>
       </div>
 
-      {/* Info */}
-      <div className="space-y-1">
-        <p className="text-[10px] tracking-[0.12em] uppercase text-stone-400">
-          {category?.name ?? "Men"}
-        </p>
-        <p className="text-[14px] text-black tracking-wide group-hover:opacity-70 transition-opacity duration-200 line-clamp-1">
-          {product.name}
-        </p>
-        <div className="flex items-center gap-2">
-          {hasDiscount ? (
-            <>
-              <span className="text-[14px] font-medium text-black">
-                ৳{product.discount_price!.toLocaleString()}
-              </span>
-              <span className="text-[12px] text-stone-400 line-through">
-                ৳{product.price.toLocaleString()}
-              </span>
-            </>
-          ) : (
-            <span className="text-[14px] font-medium text-black">
-              ৳{product.price.toLocaleString()}
-            </span>
-          )}
-        </div>
-      </div>
+      {/* Name only */}
+      <p className="text-[12px] text-black tracking-wide group-hover:opacity-60 transition-opacity duration-200 truncate">
+        {product.name}
+      </p>
     </Link>
   );
 }

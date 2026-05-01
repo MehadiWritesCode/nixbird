@@ -73,20 +73,31 @@ export const useCartStore = create<CartStore>()(
       },
 
       // Quantity --
-      decreaseQuantity: (id, size) => {
-        set((state) => ({
-          items: state.items.map((i) =>
-            i.id === id && i.size === size && i.quantity > 1
-              ? { ...i, quantity: i.quantity - 1 }
-              : i
-          ),
-        }))
-      },
+      // store/cartStore.ts
+decreaseQuantity: (id, size) => {
+  const item = get().items.find((i) => i.id === id && i.size === size)
+  if (!item) return
+
+  if (item.quantity === 1) {
+    // Quantity 1 হলে remove করো
+    set((state) => ({
+      items: state.items.filter((i) => !(i.id === id && i.size === size)),
+    }))
+  } else {
+    set((state) => ({
+      items: state.items.map((i) =>
+        i.id === id && i.size === size
+          ? { ...i, quantity: i.quantity - 1 }
+          : i
+      ),
+    }))
+  }
+},
 
       // Cart clear — order complete
       clearCart: () => set({ items: [] }),
 
-      // Total items count — Navbar 
+      // Total items count — Navbar
       totalItems: () =>
         get().items.reduce((acc, i) => acc + i.quantity, 0),
 

@@ -67,3 +67,20 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   if (error) return null
   return data as Product
 }
+
+
+
+export async function searchProducts(query: string): Promise<Product[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories ( name, slug )`)
+    .eq('is_active', true)
+    .or(`name.ilike.%${query}%,description.ilike.%${query}%`)
+    .order('created_at', { ascending: false })
+    .limit(20)
+
+  if (error) return []
+  return data as Product[]
+}
