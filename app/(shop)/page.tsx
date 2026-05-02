@@ -1,6 +1,8 @@
 import { getNewArrivals } from '@/lib/queries/products'
 import NewArrivals from '@/components/sections/NewArrivals'
 import HeroSection from '@/components/sections/Hero'
+import BrandStory from '@/components/sections/BrandStory'
+import TrustBar from '../../components/sections/TrustBar'
 
 
 export default async function Home() {
@@ -11,6 +13,8 @@ export default async function Home() {
       <HeroSection />
       <div id="new-arrivals">
         <NewArrivals products={newArrivals} />
+        <BrandStory/>
+        <TrustBar/>
       </div>
     </main>
   )

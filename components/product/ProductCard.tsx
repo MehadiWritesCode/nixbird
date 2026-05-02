@@ -10,7 +10,7 @@ import { Product } from '@/lib/queries/products'
 export default function ProductCard({ product }: { product: Product }) {
   const { addItem, removeItem, isWishlisted } = useWishlistStore()
 
-  const category = product.categories
+  const category   = product.categories
   const wishlisted = isWishlisted(product.id)
 
   const href = ROUTES.product(
@@ -24,9 +24,7 @@ export default function ProductCard({ product }: { product: Product }) {
     product.discount_price < product.price
 
   const discountPercent = hasDiscount
-    ? Math.round(
-        ((product.price - product.discount_price!) / product.price) * 100
-      )
+    ? Math.round(((product.price - product.discount_price!) / product.price) * 100)
     : null
 
   const toggleWishlist = (e: React.MouseEvent) => {
@@ -35,22 +33,22 @@ export default function ProductCard({ product }: { product: Product }) {
       removeItem(product.id)
     } else {
       addItem({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images?.[0] ?? '',
-        gender: product.gender,
+        id:       product.id,
+        name:     product.name,
+        price:    product.price,
+        image:    product.images?.[0] ?? '',
+        gender:   product.gender,
         category: category?.slug ?? '',
-        slug: product.slug,
+        slug:     product.slug,
       })
     }
   }
 
   return (
-    <Link href={href} className="group block">
+    <Link href={href} className="group block border-r border-b border-stone-200">
 
-      {/* Image */}
-      <div className="relative aspect-[3/4] bg-stone-100 overflow-hidden mb-3">
+      {/* Image — full bleed */}
+      <div className="relative aspect-[3/4] bg-stone-100 overflow-hidden">
         {product.images?.[0] ? (
           <Image
             src={product.images[0]}
@@ -98,31 +96,36 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
 
       {/* Info */}
-      <div className="space-y-1">
+      <div className="p-3 lg:p-4 space-y-0.5">
+
         <p className="text-[10px] tracking-[0.12em] uppercase text-stone-400">
           {category?.name ?? 'Men'}
         </p>
-        <p className="text-[14px] text-stone-800 tracking-wide group-hover:text-stone-400 transition-colors duration-200 line-clamp-1">
-          {product.name}
-        </p>
-        <div className="flex items-center gap-2">
-          {hasDiscount ? (
-            <>
-              <span className="text-[14px] font-medium text-stone-800">
-                ৳{product.discount_price!.toLocaleString()}
-              </span>
-              <span className="text-[12px] text-stone-400 line-through">
+
+        {/* small: vertical stack / lg: horizontal row */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-3 pt-0.5">
+          <p className="text-[13px] text-stone-800 tracking-wide group-hover:text-stone-400 transition-colors duration-200 line-clamp-1 min-w-0">
+            {product.name}
+          </p>
+          <div className="flex items-center gap-1.5 shrink-0 mt-0.5 lg:mt-0">
+            {hasDiscount ? (
+              <>
+                <span className="text-[13px] font-medium text-stone-800">
+                  ৳{product.discount_price!.toLocaleString()}
+                </span>
+                <span className="text-[11px] text-stone-400 line-through">
+                  ৳{product.price.toLocaleString()}
+                </span>
+              </>
+            ) : (
+              <span className="text-[13px] font-medium text-stone-800">
                 ৳{product.price.toLocaleString()}
               </span>
-            </>
-          ) : (
-            <span className="text-[14px] font-medium text-stone-800">
-              ৳{product.price.toLocaleString()}
-            </span>
-          )}
+            )}
+          </div>
         </div>
-      </div>
 
+      </div>
     </Link>
   )
 }

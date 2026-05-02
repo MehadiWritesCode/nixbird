@@ -38,7 +38,7 @@ export default async function GenderPage({ params }: Props) {
     <ProductGrid
       products={products}
       categories={categories}
-      title="Men's Collection"
+      title={gender === 'men' ? "Men's Collection" : "Women's Collection"}
     />
   )
 }
