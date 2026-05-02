@@ -1,0 +1,390 @@
+"use client";
+
+import {
+  ShoppingBag,
+  ClipboardList,
+  Users,
+  TrendingUp,
+  ArrowRight,
+  Clock,
+} from "lucide-react";
+import Link from "next/link";
+import { ROUTES } from "@/constants/routes";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+import { DashboardStats, RecentOrder } from "@/lib/queries/admin";
+
+type Stats = {
+  totalProducts: number;
+  totalOrders: number;
+  totalUsers: number;
+  revenue: number;
+  recentOrders: RecentOrder[];
+  statusCounts: { status: string; count: number }[];
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  pending: "#f59e0b",
+  confirmed: "#3b82f6",
+  processing: "#8b5cf6",
+  shipped: "#06b6d4",
+  delivered: "#10b981",
+  cancelled: "#ef4444",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+  processing: "Processing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+export default function DashboardClient({ stats }: { stats: DashboardStats }) {
+  const statCards = [
+    {
+      label: "Total Revenue",
+      value: `৳${stats.revenue.toLocaleString()}`,
+      icon: TrendingUp,
+      href: ROUTES.adminOrders,
+      color: "bg-emerald-50 text-emerald-600",
+    },
+    {
+      label: "Total Orders",
+      value: stats.totalOrders,
+      icon: ClipboardList,
+      href: ROUTES.adminOrders,
+      color: "bg-blue-50 text-blue-600",
+    },
+    {
+      label: "Total Products",
+      value: stats.totalProducts,
+      icon: ShoppingBag,
+      href: ROUTES.adminProducts,
+      color: "bg-purple-50 text-purple-600",
+    },
+    {
+      label: "Total Users",
+      value: stats.totalUsers,
+      icon: Users,
+      href: ROUTES.adminUsers,
+      color: "bg-amber-50 text-amber-600",
+    },
+  ];
+
+  const pieData = stats.statusCounts.filter((s) => s.count > 0);
+
+  return (
+    <div className="p-6 lg:p-8 bg-stone-50 min-h-screen">
+      {/* Header */}
+      <div className="mb-8">
+        <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">
+          Overview
+        </p>
+        <h1
+          className="text-[28px] font-light text-stone-800 tracking-wide"
+          style={{ fontFamily: "var(--font-cormorant)" }}
+        >
+          Dashboard
+        </h1>
+      </div>
+
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+        {statCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <Link
+              key={card.label}
+              href={card.href}
+              className="bg-white border border-stone-200 p-5 hover:shadow-sm transition-shadow duration-200 group"
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div
+                  className={`w-9 h-9 rounded-sm flex items-center justify-center ${card.color}`}
+                >
+                  <Icon className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <ArrowRight
+                  className="w-3.5 h-3.5 text-stone-300 group-hover:text-stone-600 group-hover:translate-x-0.5 transition-all duration-200"
+                  strokeWidth={1.5}
+                />
+              </div>
+              <p
+                className="text-[24px] font-light text-stone-800 mb-1"
+                style={{ fontFamily: "var(--font-cormorant)" }}
+              >
+                {card.value}
+              </p>
+              <p className="text-[11px] tracking-[0.1em] uppercase text-stone-400">
+                {card.label}
+              </p>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-8">
+        {/* Bar Chart — Order Status */}
+        <div className="xl:col-span-2 bg-white border border-stone-200 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">
+                Overview
+              </p>
+              <h2
+                className="text-[18px] font-light text-stone-800"
+                style={{ fontFamily: "var(--font-cormorant)" }}
+              >
+                Orders by Status
+              </h2>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart
+              data={stats.statusCounts}
+              margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#f5f5f4" />
+              <XAxis
+                dataKey="status"
+                tick={{ fontSize: 10, fill: "#a8a29e" }}
+                tickFormatter={(v) => STATUS_LABELS[v] ?? v}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ fontSize: 10, fill: "#a8a29e" }}
+                axisLine={false}
+                tickLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  border: "1px solid #e7e5e4",
+                  borderRadius: "2px",
+                  fontSize: "12px",
+                  boxShadow: "none",
+                }}
+                formatter={(value, name) => [
+                  value,
+                  STATUS_LABELS[name as string] ?? name,
+                ]}
+                labelFormatter={(label) => STATUS_LABELS[label] ?? label}
+              />
+              <Bar dataKey="count" radius={[2, 2, 0, 0]}>
+                {stats.statusCounts.map((entry) => (
+                  <Cell
+                    key={entry.status}
+                    fill={STATUS_COLORS[entry.status] ?? "#a8a29e"}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Pie Chart — Status Distribution */}
+        <div className="bg-white border border-stone-200 p-6">
+          <div className="mb-6">
+            <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">
+              Distribution
+            </p>
+            <h2
+              className="text-[18px] font-light text-stone-800"
+              style={{ fontFamily: "var(--font-cormorant)" }}
+            >
+              Order Status
+            </h2>
+          </div>
+
+          {pieData.length > 0 ? (
+            <>
+              <ResponsiveContainer width="100%" height={140}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={40}
+                    outerRadius={65}
+                    dataKey="count"
+                    strokeWidth={0}
+                  >
+                    {pieData.map((entry) => (
+                      <Cell
+                        key={entry.status}
+                        fill={STATUS_COLORS[entry.status] ?? "#a8a29e"}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      border: "1px solid #e7e5e4",
+                      fontSize: "12px",
+                      boxShadow: "none",
+                    }}
+                    formatter={(value, name) => [
+                      value,
+                      STATUS_LABELS[name as string] ?? name,
+                    ]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+
+              {/* Legend */}
+              <div className="flex flex-col gap-2 mt-2">
+                {pieData.map((entry) => (
+                  <div
+                    key={entry.status}
+                    className="flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ background: STATUS_COLORS[entry.status] }}
+                      />
+                      <span className="text-[11px] text-stone-500 capitalize">
+                        {STATUS_LABELS[entry.status]}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-medium text-stone-700">
+                      {entry.count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-center h-40">
+              <p className="text-[12px] text-stone-300 tracking-wide">
+                No orders yet
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Recent Orders */}
+      <div className="bg-white border border-stone-200 p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">
+              Latest
+            </p>
+            <h2
+              className="text-[18px] font-light text-stone-800"
+              style={{ fontFamily: "var(--font-cormorant)" }}
+            >
+              Recent Orders
+            </h2>
+          </div>
+          <Link
+            href={ROUTES.adminOrders}
+            className="flex items-center gap-1.5 text-[11px] tracking-[0.1em] uppercase text-stone-400 hover:text-stone-700 transition-colors group"
+          >
+            View All
+            <ArrowRight
+              className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
+              strokeWidth={1.5}
+            />
+          </Link>
+        </div>
+
+        {stats.recentOrders.length === 0 ? (
+          <div className="py-12 text-center">
+            <p className="text-[12px] text-stone-300 tracking-wide">
+              No orders yet
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-stone-100">
+                  {["Order ID", "Customer", "Status", "Total", "Date"].map(
+                    (h) => (
+                      <th
+                        key={h}
+                        className="text-left pb-3 text-[10px] tracking-[0.14em] uppercase text-stone-400 font-normal"
+                      >
+                        {h}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {stats.recentOrders.map((order: RecentOrder) => (
+                  <tr
+                    key={order.id}
+                    className="border-b border-stone-50 hover:bg-stone-50 transition-colors"
+                  >
+                    <td className="py-3.5 pr-4">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="text-[12px] text-stone-600 hover:text-stone-900 font-mono tracking-wide"
+                      >
+                        #{order.id.slice(0, 8).toUpperCase()}
+                      </Link>
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <span className="text-[13px] text-stone-600">
+                        {order.profiles?.full_name ?? "Guest"}
+                      </span>
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <span
+                        className="text-[10px] tracking-[0.08em] uppercase px-2 py-1 rounded-sm font-medium"
+                        style={{
+                          background: `${STATUS_COLORS[order.status ?? "pending"]}20`,
+                          color: STATUS_COLORS[order.status ?? "pending"],
+                        }}
+                      >
+                        {STATUS_LABELS[order.status ?? "pending"] ??
+                          order.status}
+                      </span>
+                    </td>
+                    <td className="py-3.5 pr-4">
+                      <span className="text-[13px] font-medium text-stone-700">
+                        ৳{order.total_price?.toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="py-3.5">
+                      <div className="flex items-center gap-1.5 text-[12px] text-stone-400">
+                        <Clock className="w-3 h-3" strokeWidth={1.5} />
+
+                        {order.created_at
+                          ? new Date(order.created_at).toLocaleDateString(
+                              "en-US",
+                              {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )
+                          : "—"}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

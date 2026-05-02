@@ -79,7 +79,7 @@ decreaseQuantity: (id, size) => {
   if (!item) return
 
   if (item.quantity === 1) {
-    // Quantity 1 হলে remove করো
+    // Quantity 1  remove
     set((state) => ({
       items: state.items.filter((i) => !(i.id === id && i.size === size)),
     }))

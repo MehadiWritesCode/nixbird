@@ -50,7 +50,7 @@ export const useWishlistStore = create<WishlistStore>()(
       // Wishlist clear
       clearWishlist: () => set({ items: [] }),
 
-      // Total count — Navbar এ দেখাবে
+      // Total count — Navbar 
       totalItems: () => get().items.length,
     }),
     {

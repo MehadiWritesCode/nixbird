@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Heart, ChevronDown, RotateCcw, Truck, ArrowRight } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useCartStore } from '@/store/cartStore'
@@ -15,7 +14,6 @@ export default function ProductDetail({ product }: { product: Product }) {
   const [selectedImage, setSelectedImage] = useState(0)
   const [openAccordion, setOpenAccordion] = useState<string | null>('details')
   const [sizeError, setSizeError] = useState(false)
-  const router = useRouter()
 
   const { addItem } = useCartStore()
   const { addItem: addWishlist, removeItem, isWishlisted } = useWishlistStore()

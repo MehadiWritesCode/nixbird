@@ -69,18 +69,33 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 }
 
 
-
 export async function searchProducts(query: string): Promise<Product[]> {
   const supabase = await createClient()
 
+  // Short query — ilike fallback
+  if (query.trim().length < 3) {
+    const { data } = await supabase
+      .from('products')
+      .select(`*, categories(name, slug)`)
+      .eq('is_active', true)
+      .ilike('name', `%${query}%`)
+      .order('created_at', { ascending: false })
+      .limit(20)
+    return (data as Product[]) ?? []
+  }
+
+  // Full Text Search
   const { data, error } = await supabase
     .from('products')
-    .select(`*, categories ( name, slug )`)
+    .select(`*, categories(name, slug)`)
     .eq('is_active', true)
-    .or(`name.ilike.%${query}%,description.ilike.%${query}%`)
+    .textSearch('search_vector', query, {
+      type: 'websearch',
+      config: 'english',
+    })
     .order('created_at', { ascending: false })
     .limit(20)
 
   if (error) return []
-  return data as Product[]
+  return (data as Product[]) ?? []
 }

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-//import AdminSidebar from '@/components/layout/AdminSidebar'
+import AdminSidebar from '@/components/layout/AdminSidebar'
 import { ROLES } from '@/constants/roles'
 
 export default async function AdminLayout({
@@ -11,9 +11,7 @@ export default async function AdminLayout({
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) {
-    redirect('/login')
-  }
+  if (!user) redirect('/login')
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -21,14 +19,14 @@ export default async function AdminLayout({
     .eq('id', user.id)
     .single()
 
-  if (profile?.role !== ROLES.ADMIN) {
-    redirect('/')
-  }
+  if (profile?.role !== ROLES.ADMIN) redirect('/')
 
   return (
-    <div className="min-h-screen flex">
-      {/* <AdminSidebar /> */}
-      <main className="flex-1 p-8 bg-gray-50">{children}</main>
+    <div className="min-h-screen flex bg-stone-50">
+      <AdminSidebar />
+      <main className="flex-1 min-w-0 overflow-auto">
+        {children}
+      </main>
     </div>
   )
 }
