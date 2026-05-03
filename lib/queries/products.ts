@@ -99,3 +99,19 @@ export async function searchProducts(query: string): Promise<Product[]> {
   if (error) return []
   return (data as Product[]) ?? []
 }
+
+//Featured Prodcuts
+export async function getFeaturedProducts(): Promise<Product[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories(name, slug)`)
+    .eq('is_active', true)
+    .eq('is_featured', true)
+    .order('created_at', { ascending: false })
+    .limit(8)
+
+  if (error) return []
+  return data as Product[]
+}

@@ -50,11 +50,12 @@ export const useWishlistStore = create<WishlistStore>()(
       // Wishlist clear
       clearWishlist: () => set({ items: [] }),
 
-      // Total count — Navbar 
+      // Total count — Navbar
       totalItems: () => get().items.length,
     }),
     {
       name: 'nixbird-wishlist', // LocalStorage key
+      skipHydration: true, 
     }
   )
 )

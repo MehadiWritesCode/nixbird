@@ -22,6 +22,7 @@ export default function BrandStory() {
   }, [])
 
   return (
+    <>
     <section className="bg-white border-t border-stone-200">
       <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[580px]">
 
@@ -90,5 +91,6 @@ export default function BrandStory() {
 
       </div>
     </section>
+    </>
   )
 }

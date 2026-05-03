@@ -13,11 +13,12 @@ export const ROUTES = {
   forgotPassword: '/forgot-password',
   profile: '/account/profile',
   orders: '/account/orders',
-  wishlist: '/account/wishlist',
+  wishlist: '/wishlist',
   dashboard: '/admin/dashboard',
   adminProducts: '/admin/products',
   adminNewProduct: '/admin/products/new',
   adminOrders: '/admin/orders',
   adminCategories: '/admin/categories',
   adminUsers: '/admin/users',
+  checkout:'/checkout'
 } as const

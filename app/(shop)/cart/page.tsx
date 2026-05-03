@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import CartPage from '@/components/cart/CartPage'
+import CartWrapper from '@/components/cart/CartWrapper'
 
 export const metadata: Metadata = {
   title: 'Cart',
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 }
 
 export default function Cart() {
-  return <CartPage />
+  return <CartWrapper />
 }
