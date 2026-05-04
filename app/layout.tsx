@@ -59,11 +59,11 @@ export const metadata: Metadata = {
     images: ['/images/og-image.jpg'],
   },
   robots: {
-    index: true,
-    follow: true,
+    index: false, //need true later
+    follow: false,
     googleBot: {
-      index: true,
-      follow: true,
+      index: false,
+      follow: false,
       'max-image-preview': 'large',
       'max-snippet': -1,
     },
@@ -77,7 +77,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body suppressHydrationWarning 
+      <body suppressHydrationWarning
         className={`${cormorant.variable} ${dmSans.variable} antialiased`}
       >
         {children}
