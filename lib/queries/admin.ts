@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { Tables } from '@/types/database.types'
 
 
 export type RecentOrder = {
@@ -62,4 +63,44 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     recentOrders: (recentOrders ?? []) as RecentOrder[],
     statusCounts,
   }
+}
+
+
+
+
+//admin products
+// existing getDashboardStats এর নিচে add করো
+
+export type AdminProduct = Tables<'products'> & {
+  categories: Pick<Tables<'categories'>, 'id' | 'name' | 'slug'> | null
+}
+
+export async function getAdminProducts(): Promise<AdminProduct[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories ( id, name, slug )`)
+    .order('created_at', { ascending: false })
+
+  if (error) return []
+  return data as AdminProduct[]
+}
+
+export async function deleteProduct(id: string) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('products')
+    .delete()
+    .eq('id', id)
+  return { error }
+}
+
+export async function toggleProductActive(id: string, is_active: boolean) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('products')
+    .update({ is_active })
+    .eq('id', id)
+  return { error }
 }

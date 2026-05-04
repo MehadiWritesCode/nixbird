@@ -24,15 +24,6 @@ import {
 } from "recharts";
 import { DashboardStats, RecentOrder } from "@/lib/queries/admin";
 
-type Stats = {
-  totalProducts: number;
-  totalOrders: number;
-  totalUsers: number;
-  revenue: number;
-  recentOrders: RecentOrder[];
-  statusCounts: { status: string; count: number }[];
-};
-
 const STATUS_COLORS: Record<string, string> = {
   pending: "#f59e0b",
   confirmed: "#3b82f6",

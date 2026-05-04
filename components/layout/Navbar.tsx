@@ -161,16 +161,14 @@ export default function Navbar({ menCategories }: NavbarProps) {
           {/* Logo */}
           <Link
             href={ROUTES.home}
-            className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 shrink-0"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:static md:translate-x-0 md:translate-y-0 shrink-0 flex items-center"
             aria-label="Nixbird home"
           >
             <Image
-              src="/logo.png"
+              src="/nixbird_logo.svg"
               alt="Nixbird"
               width={120}
-              height={40}
-              className="object-contain"
-              style={{ width: "auto", height: "auto" }}
+              height={30}
               priority
             />
           </Link>
