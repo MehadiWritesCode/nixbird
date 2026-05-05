@@ -1,3 +1,4 @@
+"use server"
 import { createClient } from '@/lib/supabase/server'
 import { Tables } from '@/types/database.types'
 
@@ -101,6 +102,75 @@ export async function toggleProductActive(id: string, is_active: boolean) {
   const { error } = await supabase
     .from('products')
     .update({ is_active })
+    .eq('id', id)
+  return { error }
+}
+
+
+// Size stock update
+export async function updateSizeStock(
+  id: string,
+  sizeStock: Record<string, number>
+) {
+  const supabase = await createClient()
+  const stock = Object.values(sizeStock).reduce((sum, qty) => sum + qty, 0)
+  const { error } = await supabase
+    .from('products')
+    .update({ size_stock: sizeStock, stock })
+    .eq('id', id)
+  return { error }
+}
+
+// Size delete
+export async function deleteSize(
+  id: string,
+  sizes: string[],
+  sizeStock: Record<string, number>
+) {
+  const supabase = await createClient()
+  const stock = Object.values(sizeStock).reduce((sum, qty) => sum + qty, 0)
+  const { error } = await supabase
+    .from('products')
+    .update({ sizes, size_stock: sizeStock, stock })
+    .eq('id', id)
+  return { error }
+}
+
+
+
+
+// Single product fetch
+export async function getProductById(id: string): Promise<AdminProduct | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select(`*, categories(id, name, slug)`)
+    .eq('id', id)
+    .single()
+  if (error) return null
+  return data as AdminProduct
+}
+
+// Product update
+export async function updateProduct(
+  id: string,
+  updates: {
+    name?: string
+    description?: string
+    price?: number
+    discount_price?: number | null
+    category_id?: string
+    gender?: string
+    images?: string[]
+    sizes?: string[]
+    is_active?: boolean
+    is_featured?: boolean
+  }
+) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('products')
+    .update(updates)
     .eq('id', id)
   return { error }
 }

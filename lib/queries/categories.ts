@@ -16,6 +16,18 @@ export async function getCategoriesByGender(
     .order('sort_order', { ascending: true })
 
   if (error) return []
-  return data as Category[]  
+  return data as Category[]
 }
 
+
+// ─── Categories ───────────────────────────────────────────
+export async function getCategories(): Promise<Category[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('categories')
+    .select('id, name, slug, gender')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+  if (error) return []
+  return data as Category[]
+}
