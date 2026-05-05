@@ -14,7 +14,7 @@ type Product = Tables<'products'>
 
 type Props = {
   categories: Category[]
-  product?: Product  // edit mode এ থাকবে
+  product?: Product  
 }
 
 type FormData = {
