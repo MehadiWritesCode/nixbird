@@ -70,8 +70,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
 
 //admin products
-// existing getDashboardStats এর নিচে add করো
-
 export type AdminProduct = Tables<'products'> & {
   categories: Pick<Tables<'categories'>, 'id' | 'name' | 'slug'> | null
 }
@@ -174,3 +172,4 @@ export async function updateProduct(
     .eq('id', id)
   return { error }
 }
+

@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
   ShoppingBag,
-  Package,
   ClipboardList,
   Users,
   Tag,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/hooks/useAuth'
+import Image from 'next/image'
 
 const navItems = [
   {
@@ -54,10 +54,9 @@ export default function AdminSidebar() {
       <div className="px-6 py-5 border-b border-stone-100">
         <Link
           href={ROUTES.home}
-          className="text-[20px] font-light tracking-[0.2em] uppercase text-stone-800"
-          style={{ fontFamily: 'var(--font-cormorant)' }}
+          className="text-[20px] font-bold font-medium tracking-[0.2em] uppercase text-stone-800"
         >
-          Nixbird
+          NIXBIRD
         </Link>
         <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400 mt-0.5">
           Admin Panel

@@ -2,18 +2,19 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Trash2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { AdminProduct, updateProduct } from '@/lib/queries/admin'
 import { Category } from '@/lib/queries/categories'
 import { ROUTES } from '@/constants/routes'
+import { SIZES } from '@/constants/sizes'
+import ImageUpload from '@/components/admin/ImageUpload'
 
 type Props = {
   product: AdminProduct
   categories: Category[]
 }
 
-const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']
-const GENDERS = ['men', 'women', 'unisex']
+const GENDERS = ['men', 'women'] as const
 
 export default function EditProductForm({ product, categories }: Props) {
   const router = useRouter()
@@ -27,20 +28,11 @@ export default function EditProductForm({ product, categories }: Props) {
   const [categoryId, setCategoryId] = useState(product.category_id ?? '')
   const [gender, setGender] = useState(product.gender)
   const [images, setImages] = useState<string[]>(product.images ?? [])
-  const [newImage, setNewImage] = useState('')
   const [sizes, setSizes] = useState<string[]>(product.sizes ?? [])
   const [isFeatured, setIsFeatured] = useState(product.is_featured ?? false)
   const [isActive, setIsActive] = useState(product.is_active ?? true)
 
-  const handleAddImage = () => {
-    if (!newImage.trim()) return
-    setImages((prev) => [...prev, newImage.trim()])
-    setNewImage('')
-  }
-
-  const handleRemoveImage = (i: number) => {
-    setImages((prev) => prev.filter((_, idx) => idx !== i))
-  }
+  const filteredCategories = categories.filter((c) => c.gender === gender)
 
   const handleToggleSize = (size: string) => {
     setSizes((prev) =>
@@ -54,12 +46,18 @@ export default function EditProductForm({ product, categories }: Props) {
     setLoading(true)
     setError('')
 
+    if (images.length === 0) {
+      setError('At least one image is required')
+      setLoading(false)
+      return
+    }
+
     const { error } = await updateProduct(product.id, {
       name: name.trim(),
       description: description.trim(),
       price: Number(price),
       discount_price: discountPrice ? Number(discountPrice) : null,
-      category_id: categoryId || undefined,
+      category_id: categoryId,
       gender,
       images,
       sizes,
@@ -80,13 +78,16 @@ export default function EditProductForm({ product, categories }: Props) {
   const inputClass = "w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white"
 
   return (
-    <div className="p-6 lg:p-8 bg-stone-50 min-h-screen">
+    <div className="p-6 lg:p-8 bg-white min-h-screen">
 
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
           <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">Edit</p>
-          <h1 className="text-[28px] font-light text-stone-800 tracking-wide" style={{ fontFamily: 'var(--font-cormorant)' }}>
+          <h1
+            className="text-[28px] font-light text-stone-800 tracking-wide"
+            style={{ fontFamily: 'var(--font-cormorant)' }}
+          >
             {product.name}
           </h1>
         </div>
@@ -103,7 +104,7 @@ export default function EditProductForm({ product, categories }: Props) {
         {/* Name + Gender */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white border border-stone-200 p-6">
           <div>
-            <label className={labelClass}>Product Name</label>
+            <label className={labelClass}>Product Name *</label>
             <input
               type="text"
               value={name}
@@ -113,14 +114,19 @@ export default function EditProductForm({ product, categories }: Props) {
             />
           </div>
           <div>
-            <label className={labelClass}>Gender</label>
+            <label className={labelClass}>Gender *</label>
             <select
               value={gender}
-              onChange={(e) => setGender(e.target.value)}
+              onChange={(e) => {
+                setGender(e.target.value)
+                setCategoryId('')
+              }}
               className={inputClass}
             >
               {GENDERS.map((g) => (
-                <option key={g} value={g}>{g}</option>
+                <option key={g} value={g}>
+                  {g.charAt(0).toUpperCase() + g.slice(1)}
+                </option>
               ))}
             </select>
           </div>
@@ -137,10 +143,20 @@ export default function EditProductForm({ product, categories }: Props) {
           />
         </div>
 
+        {/* Images — Cloudinary Upload */}
+        <div className="bg-white border border-stone-200 p-6">
+          <label className={labelClass}>Product Images *</label>
+          <ImageUpload
+            images={images}
+            onChange={setImages}
+            maxImages={6}
+          />
+        </div>
+
         {/* Price */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white border border-stone-200 p-6">
           <div>
-            <label className={labelClass}>Price (৳)</label>
+            <label className={labelClass}>Price (৳) *</label>
             <input
               type="number"
               value={price}
@@ -163,60 +179,39 @@ export default function EditProductForm({ product, categories }: Props) {
           </div>
         </div>
 
-        {/* Category */}
-        <div className="bg-white border border-stone-200 p-6">
-          <label className={labelClass}>Category</label>
-          <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className={inputClass}
-          >
-            <option value="">Select category</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Images */}
-        <div className="bg-white border border-stone-200 p-6">
-          <label className={labelClass}>Images</label>
-          <div className="flex gap-2 mb-4">
-            <input
-              type="url"
-              value={newImage}
-              onChange={(e) => setNewImage(e.target.value)}
-              placeholder="https://..."
-              className={`${inputClass} flex-1`}
-            />
-            <button
-              type="button"
-              onClick={handleAddImage}
-              className="px-4 py-2.5 bg-stone-800 text-white text-[11px] tracking-[0.1em] uppercase hover:bg-black transition-colors flex items-center gap-1.5"
+        {/* Category + Stock */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white border border-stone-200 p-6">
+          <div>
+            <label className={labelClass}>Category *</label>
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              required
+              className={inputClass}
             >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Add
-            </button>
+              <option value="">Select category</option>
+              {filteredCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="flex flex-col gap-2">
-            {images.map((img, i) => (
-              <div key={i} className="flex items-center gap-3 bg-stone-50 px-3 py-2 border border-stone-100">
-                <span className="text-[12px] text-stone-500 truncate flex-1">{img}</span>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveImage(i)}
-                  className="text-stone-300 hover:text-red-500 transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-              </div>
-            ))}
+          <div>
+            <label className={labelClass}>Stock</label>
+            <input
+              type="number"
+              value={product.stock ?? 0}
+              min={0}
+              className={inputClass}
+              readOnly
+            />
           </div>
         </div>
 
         {/* Sizes */}
         <div className="bg-white border border-stone-200 p-6">
-          <label className={labelClass}>Sizes</label>
+          <label className={labelClass}>Available Sizes</label>
           <div className="flex flex-wrap gap-2">
             {SIZES.map((size) => (
               <button
@@ -236,29 +231,47 @@ export default function EditProductForm({ product, categories }: Props) {
         </div>
 
         {/* Toggles */}
-        <div className="bg-white border border-stone-200 p-6 flex gap-8">
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
-              className="w-4 h-4 accent-stone-800"
-            />
-            <span className="text-[12px] tracking-[0.1em] uppercase text-stone-600">Active</span>
-          </label>
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isFeatured}
-              onChange={(e) => setIsFeatured(e.target.checked)}
-              className="w-4 h-4 accent-stone-800"
-            />
-            <span className="text-[12px] tracking-[0.1em] uppercase text-stone-600">Featured</span>
-          </label>
+        <div className="bg-white border border-stone-200 p-6">
+          <label className={labelClass}>Settings</label>
+          <div className="flex flex-col gap-4">
+            <label className="flex items-center justify-between cursor-pointer">
+              <span className="text-[13px] text-stone-600 tracking-wide">Active</span>
+              <div
+                onClick={() => setIsActive((prev) => !prev)}
+                className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
+                  isActive ? 'bg-stone-800' : 'bg-stone-200'
+                }`}
+              >
+                <div
+                  className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                    isActive ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </div>
+            </label>
+
+            <label className="flex items-center justify-between cursor-pointer">
+              <span className="text-[13px] text-stone-600 tracking-wide">Featured</span>
+              <div
+                onClick={() => setIsFeatured((prev) => !prev)}
+                className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
+                  isFeatured ? 'bg-stone-800' : 'bg-stone-200'
+                }`}
+              >
+                <div
+                  className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                    isFeatured ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </div>
+            </label>
+          </div>
         </div>
 
         {error && (
-          <p className="text-[12px] text-red-500 tracking-wide">{error}</p>
+          <div className="bg-red-50 border border-red-200 px-4 py-3">
+            <p className="text-[12px] text-red-600 tracking-wide">{error}</p>
+          </div>
         )}
 
         {/* Submit */}

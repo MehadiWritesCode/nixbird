@@ -85,7 +85,7 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
         </p>
         <h1
           className="text-[28px] font-light text-stone-800 tracking-wide"
-          style={{ fontFamily: "var(--font-cormorant)" }}
+
         >
           Dashboard
         </h1>
@@ -113,9 +113,7 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                 />
               </div>
               <p
-                className="text-[24px] font-light text-stone-800 mb-1"
-                style={{ fontFamily: "var(--font-cormorant)" }}
-              >
+                className="text-[24px] font-light text-stone-800 mb-1">
                 {card.value}
               </p>
               <p className="text-[11px] tracking-[0.1em] uppercase text-stone-400">
@@ -137,7 +135,7 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
               </p>
               <h2
                 className="text-[18px] font-light text-stone-800"
-                style={{ fontFamily: "var(--font-cormorant)" }}
+
               >
                 Orders by Status
               </h2>
@@ -195,7 +193,7 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
             </p>
             <h2
               className="text-[18px] font-light text-stone-800"
-              style={{ fontFamily: "var(--font-cormorant)" }}
+
             >
               Order Status
             </h2>
@@ -277,7 +275,7 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
             </p>
             <h2
               className="text-[18px] font-light text-stone-800"
-              style={{ fontFamily: "var(--font-cormorant)" }}
+
             >
               Recent Orders
             </h2>
