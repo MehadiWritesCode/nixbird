@@ -312,7 +312,7 @@ export default function ProductGrid({ products, categories, title }: Props) {
             >
               {title}
             </h1>
-            <span className="text-[12px] text-stone-400">({filteredProducts.length})</span>
+            
           </div>
 
           <div className="flex items-center gap-3">

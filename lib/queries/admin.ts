@@ -67,8 +67,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 }
 
 
-
-
 //admin products
 export type AdminProduct = Tables<'products'> & {
   categories: Pick<Tables<'categories'>, 'id' | 'name' | 'slug'> | null
@@ -133,8 +131,6 @@ export async function deleteSize(
     .eq('id', id)
   return { error }
 }
-
-
 
 
 // Single product fetch
