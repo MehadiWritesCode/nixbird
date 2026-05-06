@@ -1,4 +1,3 @@
-// types/newArrival.ts
 
 import { Database } from './database.types'
 

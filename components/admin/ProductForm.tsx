@@ -1,104 +1,87 @@
-"use client";
+'use client'
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Loader2, ArrowLeft } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { ROUTES } from "@/constants/routes";
-import { SIZES } from "@/constants/sizes";
-import ImageUpload from "./ImageUpload";
-import { Tables } from "@/types/database.types";
-import SizeStockInput from "./SizeStockInput";
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Loader2, ArrowLeft } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { ROUTES } from '@/constants/routes'
+import ImageUpload from './ImageUpload'
+import { Tables } from '@/types/database.types'
+import SizeStockInput from './SizeStockInput'
 
-type Category = Pick<Tables<"categories">, "id" | "name" | "slug" | "gender">;
-type Product = Tables<"products">;
+type Category = Pick<Tables<'categories'>, 'id' | 'name' | 'slug' | 'gender'>
+type Product = Tables<'products'>
 
 type Props = {
-  categories: Category[];
-  product?: Product;
-};
+  categories: Category[]
+  product?: Product
+}
 
 type FormData = {
-  name: string;
-  slug: string;
-  description: string;
-  price: string;
-  discount_price: string;
-  gender: "men" | "women";
-  category_id: string;
+  name: string
+  slug: string
+  description: string
+  price: string
+  discount_price: string
+  gender: 'men' | 'women'
+  category_id: string
   size_stock: Record<string, number>
-  stock: string;
-  is_active: boolean;
-  is_featured: boolean;
-  images: string[];
-};
+  is_active: boolean
+  is_featured: boolean
+  images: string[]
+}
 
 export default function ProductForm({ categories, product }: Props) {
-  const isEdit = !!product;
-  const router = useRouter();
-  const supabase = createClient();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const isEdit = !!product
+  const router = useRouter()
+  const supabase = createClient()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const [form, setForm] = useState<FormData>({
-    name: product?.name ?? "",
-    slug: product?.slug ?? "",
-    description: product?.description ?? "",
-    price: product?.price?.toString() ?? "",
-    discount_price: product?.discount_price?.toString() ?? "",
-    gender: (product?.gender as "men" | "women") ?? "men",
-    category_id: product?.category_id ?? "",
-    size_stock: product?.size_stock as Record<string, number> ?? {},
-    stock: product?.stock?.toString() ?? "0",
+    name: product?.name ?? '',
+    slug: product?.slug ?? '',
+    description: product?.description ?? '',
+    price: product?.price?.toString() ?? '',
+    discount_price: product?.discount_price?.toString() ?? '',
+    gender: (product?.gender as 'men' | 'women') ?? 'men',
+    category_id: product?.category_id ?? '',
+    size_stock: (product?.size_stock as Record<string, number>) ?? {},
     is_active: product?.is_active ?? true,
     is_featured: product?.is_featured ?? false,
     images: product?.images ?? [],
-  });
+  })
 
-  const filteredCategories = categories.filter((c) => c.gender === form.gender);
+  const filteredCategories = categories.filter((c) => c.gender === form.gender)
 
   const generateSlug = (name: string) =>
     name
       .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .trim();
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .trim()
 
   const handleNameChange = (name: string) => {
     setForm((prev) => ({
       ...prev,
       name,
       slug: isEdit ? prev.slug : generateSlug(name),
-    }));
-  };
+    }))
+  }
+
+  // Total stock calculate
+  const totalStock = Object.values(form.size_stock).reduce((a, b) => a + b, 0)
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+    e.preventDefault()
+    setLoading(true)
+    setError('')
 
-    // Validation
-    if (!form.name.trim()) {
-      setError("Name is required");
-      setLoading(false);
-      return;
-    }
-    if (!form.price || isNaN(Number(form.price))) {
-      setError("Valid price is required");
-      setLoading(false);
-      return;
-    }
-    if (!form.category_id) {
-      setError("Category is required");
-      setLoading(false);
-      return;
-    }
-    if (form.images.length === 0) {
-      setError("At least one image is required");
-      setLoading(false);
-      return;
-    }
+    if (!form.name.trim()) { setError('Name is required'); setLoading(false); return }
+    if (!form.price || isNaN(Number(form.price))) { setError('Valid price is required'); setLoading(false); return }
+    if (!form.category_id) { setError('Category is required'); setLoading(false); return }
+    if (form.images.length === 0) { setError('At least one image is required'); setLoading(false); return }
 
     const payload = {
       name: form.name.trim(),
@@ -109,39 +92,34 @@ export default function ProductForm({ categories, product }: Props) {
       gender: form.gender,
       category_id: form.category_id,
       size_stock: form.size_stock,
-      stock: Number(form.stock),
+      // stock — trigger এ auto calculate হবে
       is_active: form.is_active,
       is_featured: form.is_featured,
       images: form.images,
-    };
+    }
 
     if (isEdit) {
       const { error } = await supabase
-        .from("products")
+        .from('products')
         .update(payload)
-        .eq("id", product.id);
+        .eq('id', product.id)
 
-      if (error) {
-        setError(error.message);
-        setLoading(false);
-        return;
-      }
+      if (error) { setError(error.message); setLoading(false); return }
     } else {
-      const { error } = await supabase.from("products").insert(payload);
+      const { error } = await supabase
+        .from('products')
+        .insert(payload)
 
-      if (error) {
-        setError(error.message);
-        setLoading(false);
-        return;
-      }
+      if (error) { setError(error.message); setLoading(false); return }
     }
 
-    router.push(ROUTES.adminProducts);
-    router.refresh();
-  };
+    router.push(ROUTES.adminProducts)
+    router.refresh()
+  }
 
   return (
     <div className="p-6 lg:p-8 bg-stone-50 min-h-screen">
+
       {/* Header */}
       <div className="flex items-center gap-4 mb-8">
         <button
@@ -152,29 +130,30 @@ export default function ProductForm({ categories, product }: Props) {
         </button>
         <div>
           <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">
-            {isEdit ? "Edit" : "New"} Product
+            {isEdit ? 'Edit' : 'New'} Product
           </p>
           <h1
             className="text-[28px] font-light text-stone-800 tracking-wide"
-            style={{ fontFamily: "var(--font-cormorant)" }}
+            style={{ fontFamily: 'var(--font-cormorant)' }}
           >
-            {isEdit ? product.name : "Add Product"}
+            {isEdit ? product.name : 'Add Product'}
           </h1>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-6">
-          {/* Left — Main Info */}
+
+          {/* Left */}
           <div className="flex flex-col gap-5">
+
             {/* Basic Info */}
             <div className="bg-white border border-stone-200 p-6">
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
                 Basic Information
               </h2>
-
               <div className="flex flex-col gap-4">
-                {/* Name */}
+
                 <div>
                   <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
                     Product Name *
@@ -189,7 +168,6 @@ export default function ProductForm({ categories, product }: Props) {
                   />
                 </div>
 
-                {/* Slug */}
                 <div>
                   <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
                     Slug *
@@ -197,31 +175,23 @@ export default function ProductForm({ categories, product }: Props) {
                   <input
                     type="text"
                     value={form.slug}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, slug: e.target.value }))
-                    }
+                    onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
                     placeholder="black-oversized-tee"
                     required
                     className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-500 outline-none focus:border-stone-400 transition-colors bg-white font-mono"
                   />
                   <p className="text-[11px] text-stone-400 mt-1">
-                    URL: /men/t-shirt/{form.slug || "slug"}
+                    URL: /{form.gender}/{form.category_id ? filteredCategories.find(c => c.id === form.category_id)?.slug : 'category'}/{form.slug || 'slug'}
                   </p>
                 </div>
 
-                {/* Description */}
                 <div>
                   <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
                     Description
                   </label>
                   <textarea
                     value={form.description}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        description: e.target.value,
-                      }))
-                    }
+                    onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
                     placeholder="Product description..."
                     rows={4}
                     className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white tracking-wide resize-none"
@@ -242,31 +212,39 @@ export default function ProductForm({ categories, product }: Props) {
               />
             </div>
 
-            {/* Sizes */}
-            {/* Sizes section replace করো */}
+            {/* Sizes & Stock */}
             <div className="bg-white border border-stone-200 p-6">
-              <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
-                Sizes & Stock
-              </h2>
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium">
+                  Sizes & Stock
+                </h2>
+                {totalStock > 0 && (
+                  <span className="text-[11px] text-emerald-600 tracking-wide">
+                    Total: {totalStock} units
+                  </span>
+                )}
+              </div>
               <SizeStockInput
                 selectedSizes={Object.keys(form.size_stock)}
                 sizeStocks={form.size_stock}
                 onSizesChange={(sizes) => {
-                  const updated: Record<string, number> = {};
+                  const updated: Record<string, number> = {}
                   sizes.forEach((s) => {
-                    updated[s] = form.size_stock[s] ?? 0;
-                  });
-                  setForm((prev) => ({ ...prev, size_stocks: updated }));
+                    updated[s] = form.size_stock[s] ?? 0
+                  })
+                  setForm((prev) => ({ ...prev, size_stock: updated }))
                 }}
                 onStocksChange={(stocks) =>
-                  setForm((prev) => ({ ...prev, size_stocks: stocks }))
+                  setForm((prev) => ({ ...prev, size_stock: stocks }))
                 }
               />
             </div>
+
           </div>
 
-          {/* Right — Sidebar */}
+          {/* Right Sidebar */}
           <div className="flex flex-col gap-5">
+
             {/* Pricing */}
             <div className="bg-white border border-stone-200 p-6">
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
@@ -280,9 +258,7 @@ export default function ProductForm({ categories, product }: Props) {
                   <input
                     type="number"
                     value={form.price}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, price: e.target.value }))
-                    }
+                    onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
                     placeholder="850"
                     min="0"
                     required
@@ -296,12 +272,7 @@ export default function ProductForm({ categories, product }: Props) {
                   <input
                     type="number"
                     value={form.discount_price}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        discount_price: e.target.value,
-                      }))
-                    }
+                    onChange={(e) => setForm((prev) => ({ ...prev, discount_price: e.target.value }))}
                     placeholder="Optional"
                     min="0"
                     className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white"
@@ -316,20 +287,18 @@ export default function ProductForm({ categories, product }: Props) {
                 Organization
               </h2>
               <div className="flex flex-col gap-4">
-                {/* Gender */}
+
                 <div>
                   <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
                     Gender *
                   </label>
                   <select
                     value={form.gender}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        gender: e.target.value as "men" | "women",
-                        category_id: "",
-                      }))
-                    }
+                    onChange={(e) => setForm((prev) => ({
+                      ...prev,
+                      gender: e.target.value as 'men' | 'women',
+                      category_id: '',
+                    }))}
                     className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white"
                   >
                     <option value="men">Men</option>
@@ -337,19 +306,13 @@ export default function ProductForm({ categories, product }: Props) {
                   </select>
                 </div>
 
-                {/* Category */}
                 <div>
                   <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
                     Category *
                   </label>
                   <select
                     value={form.category_id}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        category_id: e.target.value,
-                      }))
-                    }
+                    onChange={(e) => setForm((prev) => ({ ...prev, category_id: e.target.value }))}
                     required
                     className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white"
                   >
@@ -362,21 +325,6 @@ export default function ProductForm({ categories, product }: Props) {
                   </select>
                 </div>
 
-                {/* Stock */}
-                <div>
-                  <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
-                    Stock
-                  </label>
-                  <input
-                    type="number"
-                    value={form.stock}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, stock: e.target.value }))
-                    }
-                    min="0"
-                    className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white"
-                  />
-                </div>
               </div>
             </div>
 
@@ -385,61 +333,49 @@ export default function ProductForm({ categories, product }: Props) {
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
                 Settings
               </h2>
-              <div className="flex flex-col gap-3">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-[13px] text-stone-600 tracking-wide">
-                    Active
-                  </span>
-                  <div
-                    onClick={() =>
-                      setForm((prev) => ({
-                        ...prev,
-                        is_active: !prev.is_active,
-                      }))
-                    }
-                    className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
-                      form.is_active ? "bg-stone-800" : "bg-stone-200"
-                    }`}
-                  >
-                    <div
-                      className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
-                        form.is_active ? "translate-x-5" : "translate-x-0.5"
-                      }`}
-                    />
-                  </div>
-                </label>
+              <div className="flex flex-col gap-4">
 
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-[13px] text-stone-600 tracking-wide">
-                    Featured
-                  </span>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[13px] text-stone-600 tracking-wide">Active</p>
+                    <p className="text-[11px] text-stone-400">Visible on store</p>
+                  </div>
                   <div
-                    onClick={() =>
-                      setForm((prev) => ({
-                        ...prev,
-                        is_featured: !prev.is_featured,
-                      }))
-                    }
+                    onClick={() => setForm((prev) => ({ ...prev, is_active: !prev.is_active }))}
                     className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
-                      form.is_featured ? "bg-stone-800" : "bg-stone-200"
+                      form.is_active ? 'bg-stone-800' : 'bg-stone-200'
                     }`}
                   >
-                    <div
-                      className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
-                        form.is_featured ? "translate-x-5" : "translate-x-0.5"
-                      }`}
-                    />
+                    <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                      form.is_active ? 'translate-x-5' : 'translate-x-0.5'
+                    }`} />
                   </div>
-                </label>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[13px] text-stone-600 tracking-wide">Featured</p>
+                    <p className="text-[11px] text-stone-400">Show in homepage</p>
+                  </div>
+                  <div
+                    onClick={() => setForm((prev) => ({ ...prev, is_featured: !prev.is_featured }))}
+                    className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
+                      form.is_featured ? 'bg-stone-800' : 'bg-stone-200'
+                    }`}
+                  >
+                    <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                      form.is_featured ? 'translate-x-5' : 'translate-x-0.5'
+                    }`} />
+                  </div>
+                </div>
+
               </div>
             </div>
 
             {/* Error */}
             {error && (
               <div className="bg-red-50 border border-red-200 px-4 py-3">
-                <p className="text-[12px] text-red-600 tracking-wide">
-                  {error}
-                </p>
+                <p className="text-[12px] text-red-600 tracking-wide">{error}</p>
               </div>
             )}
 
@@ -452,14 +388,15 @@ export default function ProductForm({ categories, product }: Props) {
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
               ) : isEdit ? (
-                "Save Changes"
+                'Save Changes'
               ) : (
-                "Add Product"
+                'Add Product'
               )}
             </button>
+
           </div>
         </div>
       </form>
     </div>
-  );
+  )
 }
