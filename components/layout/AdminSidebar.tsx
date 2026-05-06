@@ -53,11 +53,18 @@ export default function AdminSidebar() {
       {/* Logo */}
       <div className="px-6 py-5 border-b border-stone-100">
         <Link
-          href={ROUTES.home}
-          className="text-[20px] font-bold font-medium tracking-[0.2em] uppercase text-stone-800"
-        >
-          NIXBIRD
-        </Link>
+              href={ROUTES.home}
+              className="flex items-center"
+               >
+              <Image
+              src="/logo.png"
+              alt="Nixbird"
+              width={120}
+              height={30}
+              priority
+             style={{ width: '120px', height: 'auto' }}
+            />
+            </Link>
         <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400 mt-0.5">
           Admin Panel
         </p>
