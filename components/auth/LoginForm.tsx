@@ -17,7 +17,6 @@ export default function LoginForm() {
   const [turnstileToken, setTurnstileToken] = useState('')
   const supabase = createClient()
 
-  // Cooldown timer
   const startCooldown = () => {
     setResendCooldown(60)
     const interval = setInterval(() => {
@@ -28,14 +27,21 @@ export default function LoginForm() {
     }, 1000)
   }
 
-  // Google Login
+  // ✅ shared helper
+  const getNextPath = () => {
+    const pathname = window.location.pathname
+    return pathname === '/login' || pathname === '/signup'
+      ? '/account'
+      : pathname
+  }
+
   const handleGoogleLogin = async () => {
     setGoogleLoading(true)
     setError('')
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/account`,  // ✅ fix
       },
     })
     if (error) {
@@ -44,7 +50,6 @@ export default function LoginForm() {
     }
   }
 
-  // Send Magic Link
   const handleSendMagicLink = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim()) return
@@ -57,11 +62,13 @@ export default function LoginForm() {
       return
     }
 
+    const nextPath = getNextPath() // ✅ fix
+
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${nextPath}`,  // ✅ fix
         captchaToken: turnstileToken,
       },
     })
@@ -79,23 +86,24 @@ export default function LoginForm() {
     setLoading(false)
   }
 
-  // Resend
   const handleResend = async () => {
     if (resendCooldown > 0) return
     setLoading(true)
     setError('')
 
     if (!turnstileToken) {
-    setError('Please complete the verification.')
-    setLoading(false)
-    return
+      setError('Please complete the verification.')
+      setLoading(false)
+      return
     }
+
+    const nextPath = getNextPath() // ✅ fix
 
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${nextPath}`,  // ✅ fix
         captchaToken: turnstileToken,
       },
     })
@@ -173,7 +181,6 @@ export default function LoginForm() {
               </div>
             </div>
 
-            {/* Turnstile - Invisible */}
             <Turnstile
               siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
               onSuccess={(token) => setTurnstileToken(token)}
@@ -201,7 +208,6 @@ export default function LoginForm() {
           </form>
         </>
       ) : (
-        /* Magic Link Sent */
         <div className="flex flex-col items-center gap-5 text-center">
           <CheckCircle className="w-10 h-10 text-stone-400" strokeWidth={1} />
 

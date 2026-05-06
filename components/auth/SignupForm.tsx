@@ -18,7 +18,6 @@ export default function SignupForm() {
   const [turnstileToken, setTurnstileToken] = useState('')
   const supabase = createClient()
 
-  // Cooldown timer
   const startCooldown = () => {
     setResendCooldown(60)
     const interval = setInterval(() => {
@@ -29,18 +28,24 @@ export default function SignupForm() {
     }, 1000)
   }
 
-  // Disposable email check
   const checkDisposableEmail = async (email: string) => {
     try {
       const res = await fetch(`https://api.mailcheck.ai/email/${email}`)
       const data = await res.json()
       return data.disposable
     } catch {
-      return false // API fail dont block
+      return false
     }
   }
 
-  // Google Signup
+  // ✅ shared helper — /signup or /login হলে /account এ পাঠাও
+  const getNextPath = () => {
+    const pathname = window.location.pathname
+    return pathname === '/login' || pathname === '/signup'
+      ? '/account'
+      : pathname
+  }
+
   const handleGoogleSignup = async () => {
     setGoogleLoading(true)
     setError('')
@@ -56,14 +61,12 @@ export default function SignupForm() {
     }
   }
 
-  // Send Magic Link
   const handleSendMagicLink = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim() || !fullName.trim()) return
     setLoading(true)
     setError('')
 
-    // Disposable email check
     const isDisposable = await checkDisposableEmail(email)
     if (isDisposable) {
       setError('Disposable email addresses are not allowed.')
@@ -71,13 +74,14 @@ export default function SignupForm() {
       return
     }
 
-    // Turnstile check
     if (!turnstileToken) {
       setError('Please complete the verification.')
       setLoading(false)
       return
     }
-    const nextPath = window.location.pathname
+
+    const nextPath = getNextPath() // ✅ fix
+
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
@@ -97,25 +101,18 @@ export default function SignupForm() {
     setLoading(false)
   }
 
-  // Resend Magic Link
   const handleResend = async () => {
     if (resendCooldown > 0) return
     setLoading(true)
     setError('')
 
     if (!turnstileToken) {
-    setError('Please complete verification again.')
-    setLoading(false)
-    return
+      setError('Please complete verification again.')
+      setLoading(false)
+      return
     }
-    const token = turnstileToken
 
-
-    const nextPath =
-    window.location.pathname === '/login' ||
-    window.location.pathname === '/signup'
-    ? '/account'
-    : window.location.pathname
+    const nextPath = getNextPath() // ✅ fix
 
     const { error } = await supabase.auth.signInWithOtp({
       email,
@@ -123,7 +120,7 @@ export default function SignupForm() {
         shouldCreateUser: true,
         data: { full_name: fullName },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${nextPath}`,
-        captchaToken: token,
+        captchaToken: turnstileToken,
       },
     })
 
@@ -217,7 +214,6 @@ export default function SignupForm() {
               </div>
             </div>
 
-            {/* Turnstile - Invisible */}
             <Turnstile
               siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
               onSuccess={(token) => setTurnstileToken(token)}
@@ -245,7 +241,6 @@ export default function SignupForm() {
           </form>
         </>
       ) : (
-        /* Magic Link Sent */
         <div className="flex flex-col items-center gap-5 text-center">
           <CheckCircle className="w-10 h-10 text-stone-400" strokeWidth={1} />
 

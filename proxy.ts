@@ -42,7 +42,6 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL('/login', request.url))
     }
 
-    // ONLY SOURCE OF TRUTH → profiles table
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')
@@ -60,6 +59,11 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith('/account')) {
     if (!user) {
       return NextResponse.redirect(new URL('/login', request.url))
+    }
+
+    // ✅ /account এ আসলে /account/profile এ পাঠাও
+    if (pathname === '/account') {
+      return NextResponse.redirect(new URL('/account/profile', request.url))
     }
   }
 
@@ -81,5 +85,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/account/:path*', '/login', '/signup'],
+  matcher: ['/admin/:path*', '/account/:path*', '/account', '/login', '/signup'], // ✅ /account যোগ
 }
