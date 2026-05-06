@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Cormorant_Garamond, DM_Sans } from 'next/font/google'
 import './globals.css'
+import FloatingContact from '@/components/ui/FloatingContact'
 
 const cormorant = Cormorant_Garamond({
   variable: '--font-cormorant',
@@ -81,6 +82,7 @@ export default function RootLayout({
         className={`${cormorant.variable} ${dmSans.variable} antialiased`}
       >
         {children}
+        <FloatingContact />
       </body>
     </html>
   )

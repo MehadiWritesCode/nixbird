@@ -53,12 +53,12 @@ type Props = {
 
 // ── Generic Helpers ──
 
-/** একটা array থেকে item toggle — category ও size দুটোতেই ব্যবহার হয় */
+/** item toggle — category ও size */
 function toggleItem<T>(arr: T[], item: T): T[] {
   return arr.includes(item) ? arr.filter((i) => i !== item) : [...arr, item]
 }
 
-/** product-এর effective price (discount থাকলে সেটা, না থাকলে regular) */
+/** product effective price  */
 function effectivePrice(p: Product): number {
   return p.discount_price ?? p.price
 }
@@ -207,7 +207,7 @@ export default function ProductGrid({ products, categories, title }: Props) {
   const [mobileFilterOpen, setMobileOpen] = useState(false)
   const [visibleCount, setVisibleCount]   = useState(PAGE_SIZE)
 
-  // ✅ filter + pagination reset একই handler-এ — React 19 batch করে single render করে
+  //  filter + pagination reset একই handler-এ — React 19 batch করে single render করে
   const updateFilter = (patch: Partial<Filters>) => {
     setFilters((prev) => ({ ...prev, ...patch }))
     setVisibleCount(PAGE_SIZE)
@@ -305,14 +305,14 @@ export default function ProductGrid({ products, categories, title }: Props) {
       {/* Header */}
       <div className="px-4 lg:px-12 xl:px-16 py-4 border-b border-stone-200">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-3">
             <h1
-              className="text-[18px] font-light text-stone-800 tracking-wide"
+              className="text-[18px] font-light text-stone-800 tracking-wide "
               style={{ fontFamily: 'var(--font-cormorant)' }}
             >
               {title}
             </h1>
-            
+
           </div>
 
           <div className="flex items-center gap-3">
@@ -342,7 +342,7 @@ export default function ProductGrid({ products, categories, title }: Props) {
         </div>
       </div>
 
-      {/* Active Filter Tags — একটাই .map() */}
+      {/* Active Filter Tags */}
       {hasActiveFilters && (
         <div className="px-4 lg:px-12 xl:px-16 py-3 border-b border-stone-100 flex items-center gap-2 flex-wrap">
           <span className="text-[11px] text-stone-400 tracking-wide">Filters:</span>
