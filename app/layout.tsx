@@ -44,7 +44,7 @@ export const metadata: Metadata = {
       'Premium minimal clothing for men. T-shirts, shirts, and jerseys crafted for the modern generation.',
     images: [
       {
-        url: '/images/og-image.jpg',
+        url: '/nixbird_logo.svg',
         width: 1200,
         height: 630,
         alt: 'Nixbird — Premium Minimal Fashion',

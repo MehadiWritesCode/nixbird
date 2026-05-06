@@ -85,11 +85,17 @@ export default function LoginForm() {
     setLoading(true)
     setError('')
 
+    if (!turnstileToken) {
+    setError('Please complete the verification.')
+    setLoading(false)
+    return
+    }
+
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
         captchaToken: turnstileToken,
       },
     })
@@ -98,6 +104,7 @@ export default function LoginForm() {
       setError(error.message)
     } else {
       startCooldown()
+      setTurnstileToken('')
     }
     setLoading(false)
   }

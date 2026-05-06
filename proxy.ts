@@ -3,9 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { ROLES } from './constants/roles'
 
 export async function proxy(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
-  })
+  let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -19,9 +17,9 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
-          supabaseResponse = NextResponse.next({
-            request,
-          })
+
+          supabaseResponse = NextResponse.next({ request })
+
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           )
@@ -34,48 +32,54 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  //  Admin routes — shudhu admin role er user
-  if (request.nextUrl.pathname.startsWith('/admin')) {
+  const pathname = request.nextUrl.pathname
+
+  // -------------------------
+  // ADMIN ROUTE PROTECTION
+  // -------------------------
+  if (pathname.startsWith('/admin')) {
     if (!user) {
       return NextResponse.redirect(new URL('/login', request.url))
     }
 
+    // ONLY SOURCE OF TRUTH → profiles table
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
-      .single()
+      .maybeSingle()
 
     if (profile?.role !== ROLES.ADMIN) {
       return NextResponse.redirect(new URL('/', request.url))
     }
   }
 
-  //  Account routes — logged in user
-  if (request.nextUrl.pathname.startsWith('/account')) {
+  // -------------------------
+  // ACCOUNT ROUTE PROTECTION
+  // -------------------------
+  if (pathname.startsWith('/account')) {
     if (!user) {
       return NextResponse.redirect(new URL('/login', request.url))
     }
   }
 
-  //  Auth routes — already logged in hole home e
-  if (
-    request.nextUrl.pathname.startsWith('/login') ||
-    request.nextUrl.pathname.startsWith('/signup')
-  ) {
-    if (user) {
-      return NextResponse.redirect(new URL('/', request.url))
-    }
+  // -------------------------
+  // AUTH ROUTES REDIRECT
+  // -------------------------
+  const isAuthPage =
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/signup')
+
+  const justLoggedIn =
+    request.nextUrl.searchParams.get('auth') === 'success'
+
+  if (isAuthPage && user && !justLoggedIn) {
+    return NextResponse.redirect(new URL('/', request.url))
   }
 
   return supabaseResponse
 }
 
 export const config = {
-  matcher: [
-    '/admin/:path*',
-    '/account/:path*',
-    '/login',
-    '/signup',
-  ],
+  matcher: ['/admin/:path*', '/account/:path*', '/login', '/signup'],
 }

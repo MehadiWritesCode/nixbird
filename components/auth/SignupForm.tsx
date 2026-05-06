@@ -77,13 +77,13 @@ export default function SignupForm() {
       setLoading(false)
       return
     }
-
+    const nextPath = window.location.pathname
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: true,
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${nextPath}`,
         captchaToken: turnstileToken,
       },
     })
@@ -103,13 +103,27 @@ export default function SignupForm() {
     setLoading(true)
     setError('')
 
+    if (!turnstileToken) {
+    setError('Please complete verification again.')
+    setLoading(false)
+    return
+    }
+    const token = turnstileToken
+
+
+    const nextPath =
+    window.location.pathname === '/login' ||
+    window.location.pathname === '/signup'
+    ? '/account'
+    : window.location.pathname
+
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: true,
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-        captchaToken: turnstileToken,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${nextPath}`,
+        captchaToken: token,
       },
     })
 
@@ -117,6 +131,7 @@ export default function SignupForm() {
       setError(error.message)
     } else {
       startCooldown()
+      setTurnstileToken('')
     }
     setLoading(false)
   }

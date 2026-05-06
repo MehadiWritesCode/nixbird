@@ -8,27 +8,36 @@ export function useAuth() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
+  const supabase = createClient()
+
   useEffect(() => {
-    const supabase = createClient()
+    let mounted = true
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-    })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null)
+    const init = async () => {
+      const { data } = await supabase.auth.getSession()
+      if (mounted) {
+        setUser(data.session?.user ?? null)
         setLoading(false)
       }
-    )
+    }
 
-    return () => subscription.unsubscribe()
+    init()
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setUser(session?.user ?? null)
+        setLoading(false)
+      })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   const signOut = async () => {
-    const supabase = createClient()
     await supabase.auth.signOut()
+    setUser(null)
   }
 
   return { user, loading, signOut }
