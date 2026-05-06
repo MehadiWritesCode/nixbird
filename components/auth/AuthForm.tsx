@@ -225,14 +225,14 @@ export default function AuthForm() {
                   placeholder="your@email.com"
                   autoComplete="email"
                   required
-                  className={`w-full border pl-10 pr-4 py-3 text-[13px] outline-none transition-colors bg-white tracking-wide ${
-                    isInteracting ? "border-stone-800" : "border-stone-200"
-                  }`}
+                  className={`w-full border pl-10 pr-4 py-3 text-[13px] text-stone-900 outline-none transition-colors bg-white tracking-wide ${
+  isInteracting ? "border-stone-800" : "border-stone-200"
+}`}
                 />
               </div>
             </div>
 
-            {/* Captcha wrapper - জায়গা দখল করবে না (Absolute) */}
+            {/* Captcha wrapper - (Absolute) */}
             <div className="relative">
               <div
                 className={`absolute left-0 right-0 z-10 transition-opacity duration-500 ${isInteracting || email.length > 3 ? "opacity-100" : "opacity-0 pointer-events-none"}`}
