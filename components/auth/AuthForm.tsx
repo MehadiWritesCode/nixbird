@@ -139,14 +139,6 @@ export default function AuthForm() {
     <div className="w-full">
       {/* Logo */}
       <div className="text-center mb-10">
-        {/* HOME BUTTON TOP LEFT */}
-        <Link
-          href={ROUTES.home}
-          className="absolute top-4 left-4 flex items-center gap-1.5 px-3 py-1.5 border border-stone-200 text-stone-400 hover:text-stone-700 hover:border-stone-400 transition-colors rounded-full"
-        >
-          <Home className="w-3.5 h-3.5" strokeWidth={1.5} />
-          <span className="text-[11px] tracking-[0.1em] uppercase">Home</span>
-        </Link>
 
         <Link href={ROUTES.home} className="inline-flex justify-center">
           <Image
