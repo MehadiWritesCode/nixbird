@@ -2,6 +2,17 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { ROLES } from './constants/roles'
 
+/**
+ * Next.js middleware
+ *
+ * Responsibilities:
+ *  1. Refresh Supabase auth session cookies on every request
+ *  2. Protect /admin — must be authenticated + have ADMIN role
+ *  3. Protect /account — must be authenticated
+ *  4. Redirect /account (root) → /account/profile
+ *  5. Redirect authenticated users away from /login and /signup
+ *     unless they just completed auth (?auth=success)
+ */
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -17,9 +28,7 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
-
           supabaseResponse = NextResponse.next({ request })
-
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           )
@@ -28,18 +37,22 @@ export async function proxy(request: NextRequest) {
     }
   )
 
+  // IMPORTANT: Always call getUser() — never getSession() in middleware.
+  // getUser() validates the token server-side; getSession() only reads cookies.
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const pathname = request.nextUrl.pathname
+  const { pathname, searchParams } = request.nextUrl
 
-  // -------------------------
+  // ─────────────────────────────────────────────────────────────────────
   // ADMIN ROUTE PROTECTION
-  // -------------------------
+  // ─────────────────────────────────────────────────────────────────────
   if (pathname.startsWith('/admin')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      return NextResponse.redirect(url)
     }
 
     const { data: profile } = await supabase
@@ -49,41 +62,53 @@ export async function proxy(request: NextRequest) {
       .maybeSingle()
 
     if (profile?.role !== ROLES.ADMIN) {
-      return NextResponse.redirect(new URL('/', request.url))
+      const url = request.nextUrl.clone()
+      url.pathname = '/'
+      return NextResponse.redirect(url)
     }
   }
 
-  // -------------------------
+  // ─────────────────────────────────────────────────────────────────────
   // ACCOUNT ROUTE PROTECTION
-  // -------------------------
+  // ─────────────────────────────────────────────────────────────────────
   if (pathname.startsWith('/account')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      return NextResponse.redirect(url)
     }
 
-    // ✅ /account এ আসলে /account/profile এ পাঠাও
+    // /account (root) → /account/profile
     if (pathname === '/account') {
-      return NextResponse.redirect(new URL('/account/profile', request.url))
+      const url = request.nextUrl.clone()
+      url.pathname = '/account/profile'
+      return NextResponse.redirect(url)
     }
   }
 
-  // -------------------------
-  // AUTH ROUTES REDIRECT
-  // -------------------------
-  const isAuthPage =
-    pathname.startsWith('/login') ||
-    pathname.startsWith('/signup')
+  // ─────────────────────────────────────────────────────────────────────
+  // AUTH ROUTE REDIRECT (already logged in)
+  // ─────────────────────────────────────────────────────────────────────
+  const isAuthPage = pathname === '/login' || pathname === '/signup'
+  // ?auth=success means the user JUST finished logging in via callback
+  // Don't redirect in that case — let the page render briefly, then
+  // the callback already redirected them to the right place.
+  const justAuthenticated = searchParams.get('auth') === 'success'
 
-  const justLoggedIn =
-    request.nextUrl.searchParams.get('auth') === 'success'
-
-  if (isAuthPage && user && !justLoggedIn) {
-    return NextResponse.redirect(new URL('/', request.url))
+  if (isAuthPage && user && !justAuthenticated) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/'
+    return NextResponse.redirect(url)
   }
 
   return supabaseResponse
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/account/:path*', '/account', '/login', '/signup'], // ✅ /account যোগ
+  matcher: [
+    '/admin/:path*',
+    '/account',
+    '/account/:path*',
+    '/login',
+  ],
 }
