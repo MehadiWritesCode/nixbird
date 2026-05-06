@@ -169,3 +169,119 @@ export async function updateProduct(
   return { error }
 }
 
+//admin orders
+
+export type AdminOrder = {
+  id: string
+  status: string | null
+  total_price: number
+  notes: string | null
+  created_at: string | null
+  updated_at: string | null
+  profiles: { full_name: string | null; phone: string | null } | null
+  addresses: {
+    full_name: string
+    phone: string
+    address_line: string
+    area: string
+    city: string
+    district: string
+  } | null
+}
+
+export async function getAdminOrders(): Promise<AdminOrder[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('orders')
+    .select(`
+      id, status, total_price, notes, created_at, updated_at,
+      profiles ( full_name, phone ),
+      addresses ( full_name, phone, address_line, area, city, district )
+    `)
+    .order('created_at', { ascending: false })
+
+  if (error) return []
+  return data as AdminOrder[]
+}
+
+export async function updateOrderStatus(id: string, status: string) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('orders')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  return { error }
+}
+
+export async function getOrderById(id: string) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('orders')
+    .select(`
+      id, status, total_price, notes, created_at, updated_at,
+      profiles ( full_name, phone ),
+      addresses ( full_name, phone, address_line, area, city, district ),
+      order_items (
+        id, product_name, product_image, size, quantity, price
+      )
+    `)
+    .eq('id', id)
+    .single()
+
+  if (error) return null
+  return data
+}
+
+export type AdminCategory = {
+  id: string
+  name: string
+  slug: string
+  gender: string
+  is_active: boolean | null
+  sort_order: number | null
+  created_at: string | null
+}
+
+export async function getAdminCategories(): Promise<AdminCategory[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*')
+    .order('gender')
+    .order('sort_order')
+
+  if (error) return []
+  return data as AdminCategory[]
+}
+
+export async function createCategory(data: {
+  name: string
+  slug: string
+  gender: string
+  sort_order: number
+}) {
+  const supabase = await createClient()
+  const { error } = await supabase.from('categories').insert(data)
+  return { error }
+}
+
+export async function updateCategory(
+  id: string,
+  data: Partial<AdminCategory>
+) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('categories')
+    .update(data)
+    .eq('id', id)
+  return { error }
+}
+
+export async function deleteCategory(id: string) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('categories')
+    .delete()
+    .eq('id', id)
+  return { error }
+}

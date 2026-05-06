@@ -1,0 +1,222 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Image from 'next/image'
+import Link from 'next/link'
+import { ArrowLeft, ChevronDown } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { getOrderById } from '@/lib/queries/admin'
+
+const STATUS_OPTIONS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']
+type OrderDetail = NonNullable<Awaited<ReturnType<typeof getOrderById>>>
+const STATUS_COLORS: Record<string, string> = {
+  pending: 'bg-amber-50 text-amber-600',
+  confirmed: 'bg-blue-50 text-blue-600',
+  processing: 'bg-purple-50 text-purple-600',
+  shipped: 'bg-cyan-50 text-cyan-600',
+  delivered: 'bg-emerald-50 text-emerald-600',
+  cancelled: 'bg-red-50 text-red-500',
+}
+
+export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
+  const [status, setStatus] = useState(order.status ?? 'pending')
+  const [loading, setLoading] = useState(false)
+  const router = useRouter()
+  const supabase = createClient()
+
+
+  const handleStatusUpdate = async (newStatus: string) => {
+    setLoading(true)
+    setStatus(newStatus)
+    await supabase
+      .from('orders')
+      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .eq('id', order.id)
+    setLoading(false)
+    router.refresh()
+
+  }
+
+  return (
+    <div className="p-6 lg:p-8 bg-stone-50 min-h-screen">
+
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-8">
+        <Link
+          href="/admin/orders"
+          className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-sm transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+        </Link>
+        <div>
+          <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">
+            Order
+          </p>
+          <h1
+            className="text-[28px] font-light text-stone-800 tracking-wide"
+            style={{ fontFamily: 'var(--font-cormorant)' }}
+          >
+            #{order.id.slice(0, 8).toUpperCase()}
+          </h1>
+        </div>
+
+        {/* Status Badge */}
+        <div className="ml-auto relative">
+          <select
+            value={status}
+            onChange={(e) => handleStatusUpdate(e.target.value)}
+            disabled={loading}
+            className={`text-[11px] tracking-[0.08em] uppercase px-3 py-2 rounded-sm border-none outline-none cursor-pointer appearance-none pr-8 font-medium disabled:opacity-50 ${
+              STATUS_COLORS[status]
+            }`}
+          >
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s} className="text-stone-700 bg-white normal-case text-[12px]">
+                {s.charAt(0).toUpperCase() + s.slice(1)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 pointer-events-none opacity-60" strokeWidth={1.5} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+
+        {/* Order Items */}
+        <div className="flex flex-col gap-5">
+          <div className="bg-white border border-stone-200 p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
+              Order Items
+            </h2>
+            <div className="divide-y divide-stone-100">
+              {order.order_items?.map((item) => (
+                <div key={item.id} className="flex items-center gap-4 py-4">
+                  <div className="relative w-14 h-16 bg-stone-100 shrink-0 overflow-hidden">
+                    {item.product_image ? (
+                      <Image
+                        src={item.product_image}
+                        alt={item.product_name}
+                        fill
+                        className="object-cover"
+                        sizes="56px"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <span className="text-[8px] text-stone-300">IMG</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] text-stone-700 font-medium tracking-wide line-clamp-1">
+                      {item.product_name}
+                    </p>
+                    <p className="text-[11px] text-stone-400 mt-0.5">
+                      Size: {item.size} · Qty: {item.quantity}
+                    </p>
+                  </div>
+                  <p className="text-[13px] font-medium text-stone-700 shrink-0">
+                    ৳{(item.price * item.quantity).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Total */}
+            <div className="flex justify-between pt-4 mt-2 border-t border-stone-200">
+              <span className="text-[11px] tracking-[0.12em] uppercase text-stone-500 font-medium">
+                Total
+              </span>
+              <span className="text-[18px] font-light text-stone-800"
+                style={{ fontFamily: 'var(--font-cormorant)' }}
+              >
+                ৳{order.total_price.toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          {/* Notes */}
+          {order.notes && (
+            <div className="bg-white border border-stone-200 p-6">
+              <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3">
+                Notes
+              </h2>
+              <p className="text-[13px] text-stone-600 tracking-wide leading-relaxed">
+                {order.notes}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Sidebar */}
+        <div className="flex flex-col gap-5">
+
+          {/* Customer */}
+          <div className="bg-white border border-stone-200 p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4">
+              Customer
+            </h2>
+            <div className="flex flex-col gap-2">
+              <p className="text-[14px] text-stone-700 font-medium">
+                {order.profiles?.full_name ?? 'Guest'}
+              </p>
+              {order.profiles?.phone && (
+                <p className="text-[13px] text-stone-500">
+                  {order.profiles.phone}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Delivery Address */}
+          <div className="bg-white border border-stone-200 p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4">
+              Delivery Address
+            </h2>
+            {order.addresses ? (
+              <div className="flex flex-col gap-1.5 text-[13px] text-stone-600">
+                <p className="font-medium text-stone-700">{order.addresses.full_name}</p>
+                <p>{order.addresses.phone}</p>
+                <p>{order.addresses.address_line}</p>
+                <p>{order.addresses.area}, {order.addresses.city}</p>
+                <p>{order.addresses.district}</p>
+              </div>
+            ) : (
+              <p className="text-[13px] text-stone-400">No address</p>
+            )}
+          </div>
+
+          {/* Timeline */}
+          <div className="bg-white border border-stone-200 p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4">
+              Timeline
+            </h2>
+            <div className="flex flex-col gap-2 text-[12px] text-stone-500">
+              <div className="flex justify-between">
+                <span>Created</span>
+                <span>
+                  {order.created_at
+                    ? new Date(order.created_at).toLocaleDateString('en-US', {
+                        day: 'numeric', month: 'short', year: 'numeric',
+                      })
+                    : '—'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Updated</span>
+                <span>
+                  {order.updated_at
+                    ? new Date(order.updated_at).toLocaleDateString('en-US', {
+                        day: 'numeric', month: 'short', year: 'numeric',
+                      })
+                    : '—'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  )
+}
