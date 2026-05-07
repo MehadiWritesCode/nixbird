@@ -139,12 +139,12 @@ export default function AdminSidebar() {
       </div>
 
       {/* Mobile: hamburger button */}
-      <button
-        onClick={() => setOpen(true)}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white border border-stone-200 rounded-sm shadow-sm active:scale-95 transition-all"
-      >
-        <Menu className="w-5 h-5 text-stone-700" strokeWidth={1.5} />
-      </button>
+<button
+  onClick={() => setOpen(true)}
+  className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white border border-stone-200 active:scale-95 transition-all"
+>
+  <Menu className="w-5 h-5 text-stone-700" strokeWidth={1.5} />
+</button>
 
       {/* Mobile: overlay drawer */}
       {open && (
