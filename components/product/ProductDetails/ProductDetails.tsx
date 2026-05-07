@@ -19,6 +19,7 @@ import { Product } from "@/lib/queries/products";
 import ImageZoomModal from "./ImageZoomModal";
 import RecentlyViewed from "./RecentlyViewed";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
+import SizeGuideDrawer from "../../ui/SizeguideDrawer";
 
 export default function ProductDetail({ product }: { product: Product }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
@@ -26,6 +27,7 @@ export default function ProductDetail({ product }: { product: Product }) {
   const [openAccordion, setOpenAccordion] = useState<string | null>("details");
   const [sizeError, setSizeError] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const router = useRouter();
 
   const { addItem } = useCartStore();
@@ -167,6 +169,13 @@ export default function ProductDetail({ product }: { product: Product }) {
 
   return (
     <>
+      <SizeGuideDrawer
+        open={sizeGuideOpen}
+        onClose={() => setSizeGuideOpen(false)}
+        categorySlug={category?.slug ?? ""}
+        categoryName={category?.name ?? ""}
+      />
+
       {/* Image Zoom Modal */}
       {zoomOpen && images.length > 0 && (
         <ImageZoomModal
@@ -340,7 +349,10 @@ export default function ProductDetail({ product }: { product: Product }) {
                     </span>
                   )}
                 </span>
-                <button className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2">
+                <button
+                  onClick={() => setSizeGuideOpen(true)}
+                  className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2"
+                >
                   Size guide
                 </button>
               </div>
