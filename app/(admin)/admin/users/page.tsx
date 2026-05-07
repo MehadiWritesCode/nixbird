@@ -1,5 +1,7 @@
+// app/(admin)/admin/users/page.tsx
+
 import { Metadata } from 'next'
-import { createClient } from '@/lib/supabase/server'
+import { supabaseAdmin } from '@/lib/supabase/admin'
 import AdminUsersClient from '@/components/admin/AdminUsersClient'
 
 export const metadata: Metadata = {
@@ -18,12 +20,21 @@ export type AdminUser = {
 }
 
 export default async function AdminUsersPage() {
-  const supabase = await createClient()
-
-  const { data: profiles } = await supabase
+  const { data: profiles } = await supabaseAdmin
     .from('profiles')
     .select('*')
     .order('created_at', { ascending: false })
 
-  return <AdminUsersClient users={profiles ?? []} />
+  const { data: authData } = await supabaseAdmin.auth.admin.listUsers()
+
+  const emailMap = Object.fromEntries(
+    (authData?.users ?? []).map((u) => [u.id, u.email])
+  )
+
+  const users: AdminUser[] = (profiles ?? []).map((p) => ({
+    ...p,
+    email: emailMap[p.id] ?? undefined,
+  }))
+
+  return <AdminUsersClient users={users} />
 }

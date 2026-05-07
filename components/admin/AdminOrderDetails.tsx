@@ -19,12 +19,11 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-red-50 text-red-500',
 }
 
-export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
+export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
   const [status, setStatus] = useState(order.status ?? 'pending')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const supabase = createClient()
-
 
   const handleStatusUpdate = async (newStatus: string) => {
     setLoading(true)
@@ -35,41 +34,42 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
       .eq('id', order.id)
     setLoading(false)
     router.refresh()
-
   }
 
   return (
-    <div className="p-6 lg:p-8 bg-stone-50 min-h-screen">
+    <div className="p-4 sm:p-6 lg:p-8 bg-stone-50 min-h-screen">
 
       {/* Header */}
-      <div className="flex items-center gap-4 mb-8">
-        <Link
-          href="/admin/orders"
-          className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-sm transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-        </Link>
-        <div>
-          <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">
-            Order
-          </p>
-          <h1
-            className="text-[28px] font-light text-stone-800 tracking-wide"
-            style={{ fontFamily: 'var(--font-cormorant)' }}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 mb-6 sm:mb-8">
+
+        {/* Back + Title row */}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/orders"
+            className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-sm transition-colors shrink-0"
           >
-            #{order.id.slice(0, 8).toUpperCase()}
-          </h1>
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+          </Link>
+          <div>
+            <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-0.5">
+              Order
+            </p>
+            <h1
+              className="text-[22px] sm:text-[28px] font-light text-stone-800 tracking-wide"
+              style={{ fontFamily: 'var(--font-cormorant)' }}
+            >
+              #{order.id.slice(0, 8).toUpperCase()}
+            </h1>
+          </div>
         </div>
 
-        {/* Status Badge */}
-        <div className="ml-auto relative">
+        {/* Status Badge — mobile: left aligned, sm+: ml-auto */}
+        <div className="relative sm:ml-auto">
           <select
             value={status}
             onChange={(e) => handleStatusUpdate(e.target.value)}
             disabled={loading}
-            className={`text-[11px] tracking-[0.08em] uppercase px-3 py-2 rounded-sm border-none outline-none cursor-pointer appearance-none pr-8 font-medium disabled:opacity-50 ${
-              STATUS_COLORS[status]
-            }`}
+            className={`text-[11px] tracking-[0.08em] uppercase px-3 py-2 rounded-sm border-none outline-none cursor-pointer appearance-none pr-8 font-medium disabled:opacity-50 ${STATUS_COLORS[status]}`}
           >
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s} className="text-stone-700 bg-white normal-case text-[12px]">
@@ -77,22 +77,25 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
               </option>
             ))}
           </select>
-          <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 pointer-events-none opacity-60" strokeWidth={1.5} />
+          <ChevronDown
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 pointer-events-none opacity-60"
+            strokeWidth={1.5}
+          />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
 
         {/* Order Items */}
-        <div className="flex flex-col gap-5">
-          <div className="bg-white border border-stone-200 p-6">
-            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
+        <div className="flex flex-col gap-4">
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4 sm:mb-5">
               Order Items
             </h2>
             <div className="divide-y divide-stone-100">
               {order.order_items?.map((item) => (
-                <div key={item.id} className="flex items-center gap-4 py-4">
-                  <div className="relative w-14 h-16 bg-stone-100 shrink-0 overflow-hidden">
+                <div key={item.id} className="flex items-center gap-3 sm:gap-4 py-3 sm:py-4">
+                  <div className="relative w-12 h-14 sm:w-14 sm:h-16 bg-stone-100 shrink-0 overflow-hidden">
                     {item.product_image ? (
                       <Image
                         src={item.product_image}
@@ -108,14 +111,14 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[13px] text-stone-700 font-medium tracking-wide line-clamp-1">
+                    <p className="text-[12px] sm:text-[13px] text-stone-700 font-medium tracking-wide line-clamp-2">
                       {item.product_name}
                     </p>
                     <p className="text-[11px] text-stone-400 mt-0.5">
                       Size: {item.size} · Qty: {item.quantity}
                     </p>
                   </div>
-                  <p className="text-[13px] font-medium text-stone-700 shrink-0">
+                  <p className="text-[12px] sm:text-[13px] font-medium text-stone-700 shrink-0">
                     ৳{(item.price * item.quantity).toLocaleString()}
                   </p>
                 </div>
@@ -127,7 +130,8 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
               <span className="text-[11px] tracking-[0.12em] uppercase text-stone-500 font-medium">
                 Total
               </span>
-              <span className="text-[18px] font-light text-stone-800"
+              <span
+                className="text-[16px] sm:text-[18px] font-light text-stone-800"
                 style={{ fontFamily: 'var(--font-cormorant)' }}
               >
                 ৳{order.total_price.toLocaleString()}
@@ -137,7 +141,7 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
 
           {/* Notes */}
           {order.notes && (
-            <div className="bg-white border border-stone-200 p-6">
+            <div className="bg-white border border-stone-200 p-4 sm:p-6">
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3">
                 Notes
               </h2>
@@ -148,15 +152,15 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
           )}
         </div>
 
-        {/* Sidebar */}
-        <div className="flex flex-col gap-5">
+        {/* Sidebar cards — stacks below on mobile, side on lg */}
+        <div className="flex flex-col gap-4">
 
           {/* Customer */}
-          <div className="bg-white border border-stone-200 p-6">
-            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4">
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
               Customer
             </h2>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               <p className="text-[14px] text-stone-700 font-medium">
                 {order.profiles?.full_name ?? 'Guest'}
               </p>
@@ -169,8 +173,8 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
           </div>
 
           {/* Delivery Address */}
-          <div className="bg-white border border-stone-200 p-6">
-            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4">
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
               Delivery Address
             </h2>
             {order.addresses ? (
@@ -187,8 +191,8 @@ export default function AdminOrderDetail({ order }: { order:OrderDetail}) {
           </div>
 
           {/* Timeline */}
-          <div className="bg-white border border-stone-200 p-6">
-            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4">
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
               Timeline
             </h2>
             <div className="flex flex-col gap-2 text-[12px] text-stone-500">
