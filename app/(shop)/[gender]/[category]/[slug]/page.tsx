@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getProductBySlug} from '@/lib/queries/products'
-import ProductDetail from '@/components/product/ProductDetails'
+import ProductDetail from '@/components/product/ProductDetails/ProductDetails'
 
 type Props = {
   params: Promise<{ gender: string; category: string; slug: string }>

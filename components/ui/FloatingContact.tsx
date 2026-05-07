@@ -3,9 +3,9 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 
-const WHATSAPP_NUMBER = '880XXXXXXXXXX'
+const WHATSAPP_NUMBER = '8801724953889'
 const MESSENGER_PAGE  = 'YOUR_PAGE'
-const EMAIL_ADDRESS   = 'hello@yourdomain.com'
+const EMAIL_ADDRESS   = 'nixbird.fashion@gmail.com'
 
 export default function FloatingContact() {
   const [open, setOpen] = useState(false)
