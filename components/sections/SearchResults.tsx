@@ -4,15 +4,51 @@ import useSWR from 'swr'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Search, ArrowRight } from 'lucide-react'
+import { Search, ArrowRight, ChevronDown } from 'lucide-react'
+import { useState, useMemo } from 'react'
 import { ROUTES } from '@/constants/routes'
 import { Product } from '@/lib/queries/products'
 
 const fetcher = (url: string) => fetch(url).then(res => res.json())
 
+type SortKey = 'relevance' | 'price_asc' | 'price_desc' | 'newest'
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'relevance', label: 'Relevance' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'newest', label: 'Newest' },
+]
+
+function sortProducts(products: Product[], key: SortKey): Product[] {
+  const arr = [...products]
+  switch (key) {
+    case 'price_asc':
+      return arr.sort((a, b) => {
+        const pa = a.discount_price ?? a.price
+        const pb = b.discount_price ?? b.price
+        return pa - pb
+      })
+    case 'price_desc':
+      return arr.sort((a, b) => {
+        const pa = a.discount_price ?? a.price
+        const pb = b.discount_price ?? b.price
+        return pb - pa
+      })
+    case 'newest':
+      return arr.sort((a, b) =>
+        new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()
+      )
+    default:
+      return arr
+  }
+}
+
 export default function SearchResults() {
   const searchParams = useSearchParams()
   const query = searchParams.get('q') ?? ''
+  const [sortKey, setSortKey] = useState<SortKey>('relevance')
+  const [sortOpen, setSortOpen] = useState(false)
 
   const { data: results, isLoading } = useSWR<Product[]>(
     query.trim() ? `/api/products?q=${encodeURIComponent(query)}` : null,
@@ -20,6 +56,11 @@ export default function SearchResults() {
   )
 
   const searched = results !== undefined
+
+  const sortedResults = useMemo(
+    () => (results ? sortProducts(results, sortKey) : []),
+    [results, sortKey]
+  )
 
   // ── Empty Query
   if (!query) {
@@ -41,7 +82,7 @@ export default function SearchResults() {
       <div className="max-w-5xl mx-auto px-4 lg:px-8 py-8 pb-20">
 
         {/* Header */}
-        <div className="flex items-center justify-between mb-8 pb-5 border-b border-stone-200">
+        <div className="flex items-end justify-between mb-8 pb-5 border-b border-stone-200 gap-4">
           <div>
             <p className="text-[11px] tracking-[0.14em] uppercase text-stone-400 mb-1">
               Search results for
@@ -53,11 +94,62 @@ export default function SearchResults() {
               {query}
             </h1>
           </div>
-          {searched && (
-            <p className="text-[12px] text-stone-400 tracking-wide">
-              {results!.length} {results!.length === 1 ? 'result' : 'results'}
-            </p>
-          )}
+
+          {/* Right side: count + sort */}
+          <div className="flex items-center gap-4 shrink-0">
+            {searched && !isLoading && (
+              <p className="text-[12px] text-stone-400 tracking-wide">
+                {results!.length} {results!.length === 1 ? 'result' : 'results'}
+              </p>
+            )}
+
+            {/* Sort Dropdown */}
+            {searched && results!.length > 1 && (
+              <div className="relative">
+                <button
+                  onClick={() => setSortOpen((p) => !p)}
+                  className="flex items-center gap-1.5 text-[11px] tracking-[0.08em] uppercase text-stone-600 hover:text-black transition-colors border border-stone-200 hover:border-stone-400 px-3 py-2 group"
+                >
+                  <span>{SORT_OPTIONS.find(o => o.value === sortKey)?.label}</span>
+                  <ChevronDown
+                    className={`w-3 h-3 text-stone-400 transition-transform duration-200 ${sortOpen ? 'rotate-180' : ''}`}
+                    strokeWidth={1.5}
+                  />
+                </button>
+
+                {sortOpen && (
+                  <>
+                    {/* backdrop */}
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => setSortOpen(false)}
+                    />
+                    <div className="absolute right-0 top-full mt-1 bg-white border border-stone-200 shadow-md z-20 min-w-[180px]">
+                      {SORT_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.value}
+                          onClick={() => {
+                            setSortKey(opt.value)
+                            setSortOpen(false)
+                          }}
+                          className={`w-full text-left px-4 py-2.5 text-[12px] tracking-wide transition-colors ${
+                            sortKey === opt.value
+                              ? 'text-black font-medium bg-stone-50'
+                              : 'text-stone-500 hover:text-black hover:bg-stone-50'
+                          }`}
+                        >
+                          {opt.value === sortKey && (
+                            <span className="inline-block w-1 h-1 rounded-full bg-black mr-2 mb-0.5" />
+                          )}
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Loading */}
@@ -99,9 +191,9 @@ export default function SearchResults() {
         )}
 
         {/* Results — List */}
-        {!isLoading && results && results.length > 0 && (
+        {!isLoading && sortedResults.length > 0 && (
           <div className="divide-y divide-stone-100">
-            {results.map((product) => {
+            {sortedResults.map((product) => {
               const category = product.categories
               const href = ROUTES.product(
                 product.gender,

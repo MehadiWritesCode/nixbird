@@ -1,5 +1,5 @@
 import Footer from "@/components/layout/Footer"
-import Navbar from "@/components/layout/Navbar"
+import Navbar from "@/components/layout/navbar/Navbar"
 import { getCategoriesByGender } from '@/lib/queries/categories'
 
 export default async function ShopLayout({

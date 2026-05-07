@@ -1,0 +1,281 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { useState, useEffect, useCallback, startTransition } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { ShoppingBag, Heart, User, Search, Menu, X } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
+import { ROLES } from "@/constants/roles";
+import { useCartStore } from "@/store/cartStore";
+import { useWishlistStore } from "@/store/wishlistStore";
+import { Category } from "@/lib/queries/categories";
+import MegaMenu from "./MegaMenu";
+import SearchPanel from "./SearchPanel";
+import MobileSidebar from "./MobileSidebar";
+
+type NavbarProps = { menCategories: Category[] };
+
+const formatCount = (n: number) => (n > 9 ? "9+" : String(n));
+const iconClass = "w-[18px] h-[18px]";
+const actionBtnClass = "p-1.5 text-stone-500 hover:text-black transition-colors duration-200";
+const badgeClass =
+  "absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none";
+
+async function getRoleDestination(userId: string) {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .single();
+  return Number(data?.role) === Number(ROLES.ADMIN) ? ROUTES.dashboard : ROUTES.profile;
+}
+
+const NAV_LINKS = [
+  { label: "Women", href: ROUTES.women, active: false },
+  { label: "New Arrivals", href: `${ROUTES.men}#new-arrivals`, active: true },
+  { label: "About", href: "/about", active: true },
+];
+
+export default function Navbar({ menCategories }: NavbarProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const cartCount = useCartStore((s) => s.totalItems());
+  const wishlistCount = useWishlistStore((s) => s.totalItems());
+
+  // Close on route change
+  useEffect(() => {
+    startTransition(() => {
+      setMobileOpen(false);
+      setSearchOpen(false);
+      setSearchQuery("");
+    });
+  }, [pathname]);
+
+  // Scroll shadow
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", fn, { passive: true });
+    return () => window.removeEventListener("scroll", fn);
+  }, []);
+
+  // Rehydrate stores
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      useCartStore.persist.rehydrate();
+      useWishlistStore.persist.rehydrate();
+      setMounted(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Lock body scroll
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [mobileOpen, searchOpen]);
+
+  const closeSearch = useCallback(() => {
+    startTransition(() => {
+      setSearchOpen(false);
+      setSearchQuery("");
+    });
+  }, []);
+
+  const openSearch = useCallback(() => {
+    startTransition(() => {
+      setMobileOpen(false);
+      setSearchOpen(true);
+    });
+  }, []);
+
+  const handleUserClick = useCallback(
+    async (onBeforeNav?: () => void) => {
+      onBeforeNav?.();
+      if (!user) { router.push(ROUTES.login); return; }
+      const dest = await getRoleDestination(user.id);
+      router.push(dest);
+    },
+    [user, router]
+  );
+
+  return (
+    <>
+      {/* Announcement Bar */}
+      <div className="bg-black text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
+        Free shipping on orders over ৳2,000 — Bangladesh wide
+      </div>
+
+      <nav
+        role="navigation"
+        aria-label="Main navigation"
+        className={`sticky top-0 z-50 bg-white transition-shadow duration-300 border-b border-stone-200 ${
+          scrolled ? "shadow-sm" : ""
+        }`}
+      >
+        <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
+
+          {/* Logo */}
+          <Link href={ROUTES.home} className="shrink-0 flex items-center" aria-label="Nixbird home">
+            <Image
+              src="/logo.png"
+              alt="Nixbird"
+              width={120}
+              height={30}
+              priority
+              style={{ width: "120px", height: "auto" }}
+            />
+          </Link>
+
+          {/* Desktop Nav */}
+          <ul className="hidden md:flex items-center gap-8 list-none">
+            <MegaMenu menCategories={menCategories} />
+
+            {NAV_LINKS.map((link) => {
+              const isActive =
+                link.active &&
+                (pathname === link.href || pathname.startsWith(link.href + "/"));
+              return link.active ? (
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`text-[13px] tracking-[0.1em] font-medium uppercase transition-colors relative group ${
+                      isActive ? "text-black" : "text-stone-600 hover:text-black"
+                    }`}
+                  >
+                    {link.label}
+                    <span
+                      className={`absolute -bottom-0.5 left-0 h-px bg-black transition-all duration-300 ${
+                        isActive ? "w-full" : "w-0 group-hover:w-full"
+                      }`}
+                    />
+                  </Link>
+                </li>
+              ) : (
+                <li key={link.label} className="flex items-center gap-1.5">
+                  <span className="text-[13px] tracking-[0.1em] font-medium uppercase text-stone-300 cursor-default select-none">
+                    {link.label}
+                  </span>
+                  <span className="text-[8px] tracking-[0.08em] font-medium uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
+                    Soon
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Action Icons */}
+          <div className="flex items-center gap-1 md:gap-2 shrink-0">
+            <button
+              onClick={searchOpen ? closeSearch : openSearch}
+              className={actionBtnClass}
+              aria-label={searchOpen ? "Close search" : "Open search"}
+            >
+              {searchOpen ? (
+                <X className={iconClass} strokeWidth={1.5} />
+              ) : (
+                <Search className={iconClass} strokeWidth={1.5} />
+              )}
+            </button>
+
+            <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
+
+            {/* Wishlist */}
+            <Link
+              href={ROUTES.wishlist}
+              className={`relative ${actionBtnClass} ${pathname === ROUTES.wishlist ? "text-black" : ""}`}
+              aria-label="Wishlist"
+              aria-current={pathname === ROUTES.wishlist ? "page" : undefined}
+            >
+              <Heart
+                className={iconClass}
+                strokeWidth={1.5}
+                fill={pathname === ROUTES.wishlist ? "currentColor" : "none"}
+              />
+              {mounted && wishlistCount > 0 && (
+                <span className={badgeClass}>{formatCount(wishlistCount)}</span>
+              )}
+            </Link>
+
+            {/* Cart */}
+            <Link
+              href={ROUTES.cart}
+              className={`relative ${actionBtnClass} ${pathname === ROUTES.cart ? "text-black" : ""}`}
+              aria-label="Cart"
+              aria-current={pathname === ROUTES.cart ? "page" : undefined}
+            >
+              <ShoppingBag
+                className={iconClass}
+                strokeWidth={1.5}
+                fill={pathname === ROUTES.cart ? "currentColor" : "none"}
+              />
+              {mounted && cartCount > 0 && (
+                <span className={badgeClass}>{formatCount(cartCount)}</span>
+              )}
+            </Link>
+
+            {/* User — Desktop */}
+            {loading ? (
+              <div className="hidden md:block p-1.5">
+                <User className="w-[18px] h-[18px] text-stone-300" strokeWidth={1.5} />
+              </div>
+            ) : (
+              <button
+                onClick={() => handleUserClick()}
+                className={`hidden md:block ${actionBtnClass}`}
+                aria-label="My account"
+              >
+                <User className={iconClass} strokeWidth={1.5} />
+              </button>
+            )}
+
+            {/* Hamburger — Mobile */}
+            <button
+              onClick={() => setMobileOpen((p) => !p)}
+              className="md:hidden p-1.5 text-stone-600 hover:text-black transition-colors"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? (
+                <X className="w-5 h-5" strokeWidth={1.5} />
+              ) : (
+                <Menu className="w-5 h-5" strokeWidth={1.5} />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Search Panel */}
+        {searchOpen && (
+          <SearchPanel
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            onClose={closeSearch}
+          />
+        )}
+      </nav>
+
+      {/* Mobile Sidebar */}
+      <MobileSidebar
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        menCategories={menCategories}
+        navLinks={NAV_LINKS}
+        user={user}
+        loading={loading}
+        onUserClick={handleUserClick}
+      />
+    </>
+  );
+}
