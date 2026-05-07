@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { Tables } from '@/types/database.types'
+import { createStaticClient } from '../supabase/static'
 
 export type Product = Tables<'products'> & {
   categories: Pick<Tables<'categories'>, 'name' | 'slug'> | null
@@ -118,13 +119,19 @@ export async function getFeaturedProducts(): Promise<Product[]> {
 
 
 // generateStaticParams
-export async function getAllProducts(): Promise<Product[]> {
-  const supabase = await createClient()
+type StaticProduct = {
+  slug: string
+  gender: string
+  categories: { name: string; slug: string } | null
+}
+
+export async function getAllProducts(): Promise<StaticProduct[]> {
+  const supabase = createStaticClient()
   const { data, error } = await supabase
     .from('products')
     .select(`slug, gender, categories ( name, slug )`)
     .eq('is_active', true)
 
   if (error) return []
-  return data as Product[]
+  return data as unknown as StaticProduct[]
 }
