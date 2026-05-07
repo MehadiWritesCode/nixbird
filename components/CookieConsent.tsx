@@ -1,116 +1,98 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, startTransition } from 'react'
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false)
+  const [hiding, setHiding] = useState(false)
 
   useEffect(() => {
     const consent = localStorage.getItem('nixbird_cookie_consent')
     if (!consent) {
-      const timer = setTimeout(() => setVisible(true), 1500)
+      const timer = setTimeout(() => {
+        startTransition(() => setVisible(true))
+      }, 1500)
       return () => clearTimeout(timer)
     }
   }, [])
 
-  const handleAccept = () => {
-    localStorage.setItem('nixbird_cookie_consent', 'accepted')
-    setVisible(false)
-  }
-
-  const handleDecline = () => {
-    localStorage.setItem('nixbird_cookie_consent', 'declined')
-    setVisible(false)
+  const dismiss = (choice: 'accepted' | 'declined') => {
+    localStorage.setItem('nixbird_cookie_consent', choice)
+    setHiding(true)
+    setTimeout(() => startTransition(() => setVisible(false)), 400)
   }
 
   if (!visible) return null
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: '2rem',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 9999,
-        width: '90%',
-        maxWidth: '600px',
-        backgroundColor: '#111',
-        color: '#f5f5f5',
-        padding: '1.5rem 2rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.25rem',
-        fontFamily: 'var(--font-dm-sans, sans-serif)',
-        letterSpacing: '0.02em',
-        boxShadow: '0 8px 40px rgba(0,0,0,0.25)',
-        animation: 'slideUp 0.4s ease',
-      }}
-    >
+    <>
       <style>{`
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateX(-50%) translateY(20px); }
-          to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        @keyframes nb-slide-up {
+          from { opacity: 0; transform: translateY(24px); }
+          to   { opacity: 1; transform: translateY(0); }
         }
+        @keyframes nb-slide-down {
+          from { opacity: 1; transform: translateY(0); }
+          to   { opacity: 0; transform: translateY(24px); }
+        }
+        .nb-slide-up { animation: nb-slide-up 0.45s cubic-bezier(0.16,1,0.3,1) forwards; }
+        .nb-slide-down { animation: nb-slide-down 0.4s ease forwards; }
       `}</style>
 
-      {/* Top row */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
-        <div>
-          <p style={{ fontSize: '0.65rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#888', marginBottom: '0.4rem' }}>
+      <div
+        className={`fixed bottom-0 left-0 right-0 z-[9999] px-4 pb-5 ${hiding ? 'nb-slide-down' : 'nb-slide-up'}`}
+      >
+        <div className="max-w-3xl mx-auto bg-white border border-gray-200 shadow-[0_4px_32px_rgba(0,0,0,0.08)] px-6 py-5">
+
+          {/* Label */}
+          <p className="text-[0.6rem] tracking-[0.18em] uppercase text-gray-300 mb-2 font-[family-name:var(--font-dm-sans)]">
             Cookie Preferences
           </p>
-          <p style={{ fontSize: '0.85rem', lineHeight: '1.6', color: '#ccc', maxWidth: '420px' }}>
-            We use cookies to analyse traffic and improve your experience. By continuing, you agree to our use of Google Analytics and Meta Pixel.
-          </p>
-        </div>
-        {/* Nixbird wordmark accent */}
-        <span style={{ fontSize: '0.65rem', letterSpacing: '0.2em', color: '#444', flexShrink: 0, paddingTop: '2px' }}>
-          NIXBIRD
-        </span>
-      </div>
 
-      {/* Buttons */}
-      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-        <button
-          onClick={handleAccept}
-          style={{
-            backgroundColor: '#f5f5f5',
-            color: '#111',
-            border: 'none',
-            padding: '0.6rem 1.75rem',
-            fontSize: '0.7rem',
-            letterSpacing: '0.15em',
-            textTransform: 'uppercase',
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            transition: 'background 0.2s',
-          }}
-          onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#fff')}
-          onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#f5f5f5')}
-        >
-          Accept All
-        </button>
-        <button
-          onClick={handleDecline}
-          style={{
-            backgroundColor: 'transparent',
-            color: '#888',
-            border: '1px solid #333',
-            padding: '0.6rem 1.75rem',
-            fontSize: '0.7rem',
-            letterSpacing: '0.15em',
-            textTransform: 'uppercase',
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            transition: 'color 0.2s, border-color 0.2s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.color = '#f5f5f5'; e.currentTarget.style.borderColor = '#666' }}
-          onMouseLeave={e => { e.currentTarget.style.color = '#888'; e.currentTarget.style.borderColor = '#333' }}
-        >
-          Decline
-        </button>
+          {/* Inner row */}
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+
+            {/* Text */}
+            <p className="text-[0.8rem] leading-relaxed text-gray-400 font-[family-name:var(--font-dm-sans)] m-0 flex-1">
+              We use cookies to analyse traffic and personalise your experience via{' '}
+              <span className="text-gray-900 font-medium">Google Analytics</span> and{' '}
+              <span className="text-gray-900 font-medium">Meta Pixel</span>.
+              You can accept or decline at any time.
+            </p>
+
+            {/* Divider - desktop only */}
+            <div className="hidden sm:block w-px h-9 bg-gray-100 shrink-0" />
+
+            {/* Buttons */}
+            <div className="flex gap-2 w-full sm:w-auto">
+              <button
+                onClick={() => dismiss('declined')}
+                className="flex-1 sm:flex-none text-[0.65rem] tracking-[0.14em] uppercase px-5 py-2.5 border border-gray-200 text-gray-400 bg-white font-[family-name:var(--font-dm-sans)] cursor-pointer transition-all duration-150 hover:bg-gray-50 hover:text-gray-700 hover:border-gray-300 active:scale-95 active:bg-gray-100 active:text-gray-900"
+              >
+                Decline
+              </button>
+
+              <button
+                onClick={() => dismiss('accepted')}
+                className="flex-1 sm:flex-none text-[0.65rem] tracking-[0.14em] uppercase px-6 py-2.5 bg-gray-900 text-white border border-gray-900 font-[family-name:var(--font-dm-sans)] cursor-pointer transition-all duration-150 hover:bg-gray-700 active:scale-95 active:bg-black"
+              >
+                Accept All
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom branding */}
+          <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+            <span className="text-[0.58rem] tracking-[0.2em] uppercase text-gray-400 font-[family-name:var(--font-dm-sans)]">
+              Nixbird — Considered Menswear
+            </span>
+            <span className="text-[0.58rem] tracking-wide text-gray-400 font-[family-name:var(--font-dm-sans)]">
+              nixbird.com
+            </span>
+          </div>
+
+        </div>
       </div>
-    </div>
+    </>
   )
 }

@@ -3,6 +3,7 @@ import { Cormorant_Garamond, DM_Sans } from 'next/font/google'
 import './globals.css'
 import FloatingContact from '@/components/ui/FloatingContact'
 import Analytics from '@/components/analytics'
+import CookieConsent from '../components/CookieConsent'
 const cormorant = Cormorant_Garamond({
   variable: '--font-cormorant',
   subsets: ['latin'],
@@ -82,6 +83,7 @@ export default function RootLayout({
         className={`${cormorant.variable} ${dmSans.variable} antialiased`}
       >
         <Analytics />
+        <CookieConsent/>
         {children}
         <FloatingContact />
       </body>
