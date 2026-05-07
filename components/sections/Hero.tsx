@@ -27,8 +27,10 @@ export default function Hero() {
     const tick = () => {
       currentX += (targetX - currentX) * 0.06;
       const shift = currentX * 14;
-      if (leftRef.current)  leftRef.current.style.transform  = `translateX(${shift * -0.6}px) scale(1.06)`;
-      if (rightRef.current) rightRef.current.style.transform = `translateX(${shift *  0.6}px) scale(1.06)`;
+      if (leftRef.current)
+        leftRef.current.style.transform = `translateX(${shift * -0.6}px) scale(1.06)`;
+      if (rightRef.current)
+        rightRef.current.style.transform = `translateX(${shift * 0.6}px) scale(1.06)`;
       rafId = requestAnimationFrame(tick);
     };
 
@@ -44,10 +46,10 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative w-full h-screen min-h-[640px] overflow-hidden bg-[#0c0c0c] flex">
+    <section className="relative w-full h-[100dvh] min-h-[600px] overflow-hidden bg-[#0c0c0c] flex">
 
       {/* Left image */}
-      <div className="relative flex-1 overflow-hidden hero-panel-left">
+      <div className="relative flex-1 overflow-hidden opacity-0 animate-[panelRevealLeft_1.4s_cubic-bezier(0.16,1,0.3,1)_forwards]">
         <div ref={leftRef} className="absolute inset-[-6%] will-change-transform">
           <Image
             src="/hero-left.jpg"
@@ -62,7 +64,7 @@ export default function Hero() {
       </div>
 
       {/* Right image */}
-      <div className="relative flex-1 overflow-hidden hero-panel-right">
+      <div className="relative flex-1 overflow-hidden opacity-0 animate-[panelRevealRight_1.4s_cubic-bezier(0.16,1,0.3,1)_0.1s_forwards]">
         <div ref={rightRef} className="absolute inset-[-6%] will-change-transform">
           <Image
             src="/hero-right.jpg"
@@ -77,68 +79,72 @@ export default function Hero() {
       </div>
 
       {/* Center reveal line */}
-      <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-white/10 z-10 hero-line-fade" />
+      <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-white/10 z-10 opacity-0 animate-[lineFade_0.8s_ease_1.3s_forwards]" />
 
-      {/* Center text */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center z-20 px-6 text-center">
+      {/* Center content */}
+      {/* Mobile: pt-[30dvh] puts headline ~30% from top → button lands ~55-60% = thumb zone */}
+      {/* Desktop: justify-center keeps it centered */}
+      <div className="absolute inset-0 flex flex-col items-center z-20 px-6 text-center justify-start pt-[30dvh] sm:justify-center sm:pt-0">
 
-        <p
-          className="text-[8px] tracking-[0.35em] uppercase text-white/40 mb-8 hero-fade"
-          style={{ animationDelay: "0.8s" }}
-        >
+        <p className="text-[8px] tracking-[0.35em] uppercase text-white/40 mb-6 sm:mb-8 opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_0.8s_forwards]">
           Nixbird — SS &apos;25
         </p>
 
         <h1
-          className="text-white font-light leading-[0.88] mb-6 hero-line"
+          className="text-white font-light leading-[0.88] mb-5 sm:mb-6 opacity-0 animate-[heroReveal_1.2s_cubic-bezier(0.16,1,0.3,1)_0.6s_forwards]"
           style={{
             fontFamily: "'Cormorant Garamond', 'Cormorant', Georgia, serif",
-            fontSize: "clamp(64px, 9vw, 130px)",
+            fontSize: "clamp(52px, 9vw, 130px)",
             letterSpacing: "-0.02em",
-            animationDelay: "0.6s",
           }}
         >
           The New<br />
           <em className="not-italic text-white/50">Quiet.</em>
         </h1>
 
-        <div
-          className="w-px bg-white/20 mb-6 hero-fade"
-          style={{ animationDelay: "1s", height: "40px" }}
-        />
+        <div className="w-px h-8 bg-white/20 mb-5 sm:mb-6 opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_1s_forwards]" />
 
-        <p
-          className="text-[10px] tracking-[0.18em] uppercase text-stone-300 font-light mb-10 hero-fade"
-          style={{ animationDelay: "1.1s" }}
-        >
+        <p className="text-[10px] tracking-[0.18em] uppercase text-stone-300 font-light mb-8 sm:mb-10 opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_1.1s_forwards]">
           Considered Menswear
         </p>
 
+        {/* CTA Button — Glassmorphism */}
         <Link
           href={ROUTES.men}
-          className="group relative inline-flex items-center justify-center hero-fade"
-          style={{ animationDelay: "1.25s" }}
+          className="
+            group relative inline-flex items-center justify-center
+            opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_1.25s_forwards]
+            active:scale-[0.97] transition-all duration-150
+            rounded-sm overflow-hidden
+            bg-white/10 backdrop-blur-md
+            border border-white/25
+            hover:bg-white/[0.18] hover:border-white/45
+            active:bg-white/25 active:border-white/60
+            shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_4px_24px_rgba(0,0,0,0.25)]
+          "
         >
-          <span className="absolute inset-0 border border-stone-300 group-hover:border-white/50 transition-colors duration-500" />
-          <span className="text-[9px] tracking-[0.28em] uppercase text-stone-300 group-hover:text-white transition-colors duration-400 px-8 py-4 font-light">
+          {/* Subtle top sheen line */}
+          <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+          {/* Label */}
+          <span className="relative text-[9px] tracking-[0.28em] uppercase font-light transition-colors duration-300 text-white/80 group-hover:text-white group-active:text-white px-10 py-5 sm:px-8 sm:py-4">
             Shop Collection
           </span>
         </Link>
+
+
       </div>
 
-      {/* Scroll hint */}
-      <div
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 z-20 hero-fade"
-        style={{ animationDelay: "1.5s" }}
-      >
+      {/* Scroll hint — desktop only */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 hidden sm:flex flex-col items-center gap-2 opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_1.5s_forwards]">
         <div className="w-px h-8 bg-white/15 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full bg-white/40 scroll-line" />
+          <div className="absolute top-0 left-0 w-full bg-white/40 animate-[scrollLine_2.2s_ease-in-out_infinite]" />
         </div>
         <span className="text-[7px] tracking-[0.28em] uppercase text-white/20">
           Scroll
         </span>
       </div>
 
+      {/* Only @keyframes remain — these cannot be expressed in Tailwind without tailwind.config extension */}
       <style>{`
         @keyframes panelRevealLeft {
           from { transform: translateX(-100%); opacity: 0; }
@@ -160,30 +166,6 @@ export default function Hero() {
           0%   { height: 0%;   top: 0%; }
           50%  { height: 100%; top: 0%; }
           100% { height: 0%;   top: 100%; }
-        }
-        .hero-panel-left {
-          opacity: 0;
-          animation: panelRevealLeft 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .hero-panel-right {
-          opacity: 0;
-          animation: panelRevealRight 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
-        }
-        .hero-line-fade {
-          opacity: 0;
-          animation: lineFade 0.8s ease forwards;
-          animation-delay: 1.3s;
-        }
-        .hero-line {
-          opacity: 0;
-          animation: heroReveal 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .hero-fade {
-          opacity: 0;
-          animation: heroReveal 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .scroll-line {
-          animation: scrollLine 2.2s ease-in-out infinite;
         }
       `}</style>
     </section>
