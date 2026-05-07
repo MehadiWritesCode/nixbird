@@ -1,3 +1,18 @@
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  const [menCategories, womenCategories] = await Promise.all([
+    getCategoriesByGender('men'),
+    getCategoriesByGender('women'),
+  ])
+
+  return [
+    ...menCategories.map((cat) => ({ gender: 'men', category: cat.slug })),
+    ...womenCategories.map((cat) => ({ gender: 'women', category: cat.slug })),
+  ]
+}
+
+
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import ProductGrid from '@/components/product/ProductGrid'

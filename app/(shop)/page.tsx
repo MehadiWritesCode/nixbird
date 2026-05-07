@@ -1,3 +1,4 @@
+export const revalidate = 3600
 import { getFeaturedProducts, getNewArrivals } from '@/lib/queries/products'
 import NewArrivals from '@/components/sections/NewArrivals'
 import HeroSection from '@/components/sections/Hero'

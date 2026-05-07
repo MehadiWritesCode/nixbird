@@ -1,6 +1,7 @@
 "use server"
 import { createClient } from '@/lib/supabase/server'
 import { Tables } from '@/types/database.types'
+import { revalidatePath } from 'next/cache'
 
 
 export type RecentOrder = {
@@ -90,6 +91,7 @@ export async function deleteProduct(id: string) {
     .from('products')
     .delete()
     .eq('id', id)
+    if (!error) revalidateShop()
   return { error }
 }
 
@@ -99,6 +101,7 @@ export async function toggleProductActive(id: string, is_active: boolean) {
     .from('products')
     .update({ is_active })
     .eq('id', id)
+    if (!error) revalidateShop()
   return { error }
 }
 
@@ -114,6 +117,7 @@ export async function updateSizeStock(
     .from('products')
     .update({ size_stock: sizeStock, stock })
     .eq('id', id)
+    if (!error) revalidateShop()
   return { error }
 }
 
@@ -129,6 +133,7 @@ export async function deleteSize(
     .from('products')
     .update({ sizes, size_stock: sizeStock, stock })
     .eq('id', id)
+    if (!error) revalidateShop()
   return { error }
 }
 
@@ -166,6 +171,7 @@ export async function updateProduct(
     .from('products')
     .update(updates)
     .eq('id', id)
+    if (!error) revalidateShop()
   return { error }
 }
 
@@ -262,6 +268,7 @@ export async function createCategory(data: {
 }) {
   const supabase = await createClient()
   const { error } = await supabase.from('categories').insert(data)
+  if (!error) revalidateShop()
   return { error }
 }
 
@@ -274,6 +281,7 @@ export async function updateCategory(
     .from('categories')
     .update(data)
     .eq('id', id)
+    if (!error) revalidateShop()
   return { error }
 }
 
@@ -283,5 +291,15 @@ export async function deleteCategory(id: string) {
     .from('categories')
     .delete()
     .eq('id', id)
+    if (!error) revalidateShop()
   return { error }
+}
+
+
+//revalidate
+function revalidateShop() {
+  revalidatePath('/')
+  revalidatePath('/[gender]', 'page')
+  revalidatePath('/[gender]/[category]', 'page')
+  revalidatePath('/[gender]/[category]/[slug]', 'page')
 }

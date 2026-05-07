@@ -1,3 +1,16 @@
+export const revalidate = 3600 
+
+import { getAllProducts } from '@/lib/queries/products'
+
+export async function generateStaticParams() {
+  const products = await getAllProducts()
+  return products.map((product) => ({
+    gender: product.gender,
+    category: product.categories?.slug,
+    slug: product.slug,
+  }))
+}
+
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getProductBySlug} from '@/lib/queries/products'

@@ -1,3 +1,9 @@
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  return [{ gender: 'men' }, { gender: 'women' }]
+}
+
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import ProductGrid from '@/components/product/ProductGrid'

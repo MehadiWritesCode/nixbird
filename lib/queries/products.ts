@@ -115,3 +115,16 @@ export async function getFeaturedProducts(): Promise<Product[]> {
   if (error) return []
   return data as Product[]
 }
+
+
+// generateStaticParams
+export async function getAllProducts(): Promise<Product[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('products')
+    .select(`slug, gender, categories ( name, slug )`)
+    .eq('is_active', true)
+
+  if (error) return []
+  return data as Product[]
+}
