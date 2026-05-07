@@ -135,3 +135,6 @@ export async function getAllProducts(): Promise<StaticProduct[]> {
   if (error) return []
   return data as unknown as StaticProduct[]
 }
+
+
+

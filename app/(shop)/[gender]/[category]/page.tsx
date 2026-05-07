@@ -1,9 +1,11 @@
+import { getCategoriesByGenderStatic } from '@/lib/queries/categories'
+
 export const revalidate = 3600
 
 export async function generateStaticParams() {
   const [menCategories, womenCategories] = await Promise.all([
-    getCategoriesByGender('men'),
-    getCategoriesByGender('women'),
+    getCategoriesByGenderStatic('men'),
+    getCategoriesByGenderStatic('women'),
   ])
 
   return [
