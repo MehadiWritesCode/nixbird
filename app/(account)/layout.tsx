@@ -14,8 +14,8 @@ export default async function AccountLayout({
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
+    <div className="min-h-screen bg-stone-50">
+      <main className="flex-1">
         {children}
       </main>
     </div>

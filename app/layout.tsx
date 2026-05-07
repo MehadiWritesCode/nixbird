@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Cormorant_Garamond, DM_Sans } from 'next/font/google'
 import './globals.css'
 import FloatingContact from '@/components/ui/FloatingContact'
-
+import Analytics from '@/components/analytics'
 const cormorant = Cormorant_Garamond({
   variable: '--font-cormorant',
   subsets: ['latin'],
@@ -81,6 +81,7 @@ export default function RootLayout({
       <body suppressHydrationWarning
         className={`${cormorant.variable} ${dmSans.variable} antialiased`}
       >
+        <Analytics />
         {children}
         <FloatingContact />
       </body>
