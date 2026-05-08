@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { Minus, Plus, X, ShoppingBag, ArrowRight } from 'lucide-react'
+import { Minus, Plus, X, ShoppingBag, ArrowRight, Shield, RotateCcw, Truck } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useCartStore } from '@/store/cartStore'
 import { useRouter } from 'next/navigation'
@@ -18,32 +18,44 @@ export default function CartPage() {
     totalPrice,
   } = useCartStore()
 
+  const router = useRouter()
   const shipping = totalPrice() >= 2000 ? 0 : 120
   const total = totalPrice() + shipping
-   const router = useRouter()
+  const freeShippingProgress = Math.min((totalPrice() / 2000) * 100, 100)
+
   if (items.length === 0) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-8 px-4 bg-white">
-        <div className="w-20 h-20 border border-stone-200 rounded-full flex items-center justify-center">
-          <ShoppingBag className="w-8 h-8 text-stone-300" strokeWidth={1} />
+      <div className="min-h-[80vh] flex flex-col items-center justify-center gap-8 px-4 bg-white">
+        <div className="relative">
+          <div className="w-24 h-24 border border-stone-200 rounded-full flex items-center justify-center bg-stone-50">
+            <ShoppingBag className="w-9 h-9 text-stone-300" strokeWidth={1} />
+          </div>
+          <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#c4a882] rounded-full flex items-center justify-center">
+            <span className="text-white text-[10px] font-medium">0</span>
+          </div>
         </div>
-        <div className="text-center">
+
+        <div className="text-center space-y-2">
           <p
-            className="text-4xl font-light text-stone-800 mb-3 tracking-wide"
+            className="text-[38px] font-light text-stone-800 tracking-wide leading-tight"
             style={{ fontFamily: 'var(--font-cormorant)' }}
           >
             Your bag is empty
           </p>
-          <p className="text-[12px] uppercase tracking-[0.14em] text-stone-400">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-stone-400">
             Looks like you haven&apos;t added anything yet
           </p>
         </div>
+
         <Link
           href={ROUTES.men}
-          className="flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-stone-800 border-b border-stone-300 pb-0.5 hover:border-stone-800 transition-colors group"
+          className="group inline-flex items-center gap-2.5 text-[11px] tracking-[0.16em] uppercase text-white bg-stone-800 hover:bg-black px-8 py-3.5 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-800 focus-visible:ring-offset-2"
         >
           Shop Men&apos;s Collection
-          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200" strokeWidth={1.5} />
+          <ArrowRight
+            className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200"
+            strokeWidth={1.5}
+          />
         </Link>
       </div>
     )
@@ -51,29 +63,29 @@ export default function CartPage() {
 
   return (
     <div className="bg-white min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-10 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-24">
 
         {/* Header */}
-        <div className="flex items-end justify-between mb-10 pb-6 border-b border-stone-100">
+        <div className="flex items-end justify-between mb-8 sm:mb-10 pb-5 border-b border-stone-100">
           <div>
-            <p className="text-[10px] tracking-[0.2em] uppercase text-[#c4a882] mb-2">
+            <p className="text-[10px] tracking-[0.22em] uppercase text-[#c4a882] mb-1.5 font-medium">
               Your Selection
             </p>
             <h1
-              className="text-[32px] font-light text-stone-800 tracking-wide leading-none"
+              className="text-[28px] sm:text-[34px] font-light text-stone-800 tracking-wide leading-none"
               style={{ fontFamily: 'var(--font-cormorant)' }}
             >
               Shopping Bag
             </h1>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-[12px] text-stone-400 tracking-wide">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <span className="text-[11px] text-stone-400 tracking-wide hidden sm:block">
               {totalItems()} {totalItems() === 1 ? 'item' : 'items'}
             </span>
-            <div className="w-px h-4 bg-stone-200" />
+            <div className="w-px h-4 bg-stone-200 hidden sm:block" />
             <button
               onClick={clearCart}
-              className="text-[11px] tracking-[0.1em] uppercase text-stone-400 hover:text-stone-700 transition-colors"
+              className="text-[11px] tracking-[0.1em] uppercase text-stone-400 hover:text-red-500 transition-colors duration-150 focus:outline-none focus-visible:underline focus-visible:decoration-red-400"
             >
               Clear all
             </button>
@@ -81,19 +93,17 @@ export default function CartPage() {
         </div>
 
         {/* Main Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10 xl:gap-14 items-start">
 
-          {/* Items */}
+          {/* Items Column */}
           <div>
 
-            {/* Desktop Header */}
-            <div className="hidden md:grid grid-cols-[1fr_130px_130px_48px] gap-4 pb-4">
+            {/* Desktop Table Header */}
+            <div className="hidden md:grid grid-cols-[1fr_130px_110px_40px] gap-4 pb-3 mb-1">
               {['Product', 'Quantity', 'Total', ''].map((label, i) => (
                 <span
                   key={i}
-                  className={`text-[10px] tracking-[0.16em] uppercase text-stone-400 ${
-                    i === 2 ? 'text-right' : ''
-                  }`}
+                  className={`text-[10px] tracking-[0.18em] uppercase text-stone-400 ${i === 2 ? 'text-right' : ''}`}
                 >
                   {label}
                 </span>
@@ -105,22 +115,23 @@ export default function CartPage() {
               {items.map((item) => (
                 <div
                   key={`${item.id}-${item.size}`}
-                  className="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_130px_130px_48px] gap-4 items-start md:items-center py-6"
+                  className="group grid grid-cols-[1fr_auto] md:grid-cols-[1fr_130px_110px_40px] gap-4 items-start md:items-center py-5 sm:py-6 transition-colors duration-150 hover:bg-stone-50/60 -mx-2 px-2 rounded-sm"
                 >
                   {/* Product Info */}
-                  <div className="flex gap-4">
+                  <div className="flex gap-3 sm:gap-4">
                     <Link
                       href={ROUTES.product(item.gender, item.category, item.slug)}
-                      className="shrink-0 group"
+                      className="shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-1 rounded-sm"
+                      tabIndex={0}
                     >
-                      <div className="relative w-[72px] h-[90px] bg-stone-50 overflow-hidden">
+                      <div className="relative w-[68px] h-[85px] sm:w-[76px] sm:h-[95px] bg-stone-50 overflow-hidden border border-stone-100">
                         {item.image ? (
                           <Image
                             src={item.image}
                             alt={item.name}
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-500"
-                            sizes="72px"
+                            sizes="80px"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
@@ -135,71 +146,52 @@ export default function CartPage() {
                       </div>
                     </Link>
 
-                    <div className="flex flex-col gap-1.5 min-w-0 pt-1">
+                    <div className="flex flex-col gap-1 min-w-0 pt-0.5">
                       <Link
                         href={ROUTES.product(item.gender, item.category, item.slug)}
-                        className="text-[14px] text-stone-800 hover:text-stone-500 transition-colors tracking-wide leading-snug line-clamp-2"
+                        className="text-[13px] sm:text-[14px] text-stone-800 hover:text-[#c4a882] transition-colors duration-150 tracking-wide leading-snug line-clamp-2 focus:outline-none focus-visible:underline"
                       >
                         {item.name}
                       </Link>
                       <span className="text-[11px] text-stone-400 tracking-wide">
-                        Size: <span className="text-stone-600">{item.size}</span>
+                        Size:{' '}
+                        <span className="text-stone-600 font-medium">{item.size}</span>
                       </span>
-                      <span className="text-[13px] font-medium text-stone-700">
+                      <span className="text-[13px] font-medium text-stone-700 mt-0.5">
                         ৳{item.price.toLocaleString()}
                       </span>
 
                       {/* Mobile Quantity */}
-                      <div className="flex items-center border border-stone-200 w-fit mt-2 md:hidden">
-                        <button
-                          onClick={() => decreaseQuantity(item.id, item.size)}
-                          className="w-9 h-9 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 transition-colors"
-                        >
-                          <Minus className="w-3 h-3" strokeWidth={1.5} />
-                        </button>
-                        <span className="w-9 text-center text-[13px] text-stone-700 font-medium border-x border-stone-200">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() => increaseQuantity(item.id, item.size)}
-                          className="w-9 h-9 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 transition-colors"
-                        >
-                          <Plus className="w-3 h-3" strokeWidth={1.5} />
-                        </button>
+                      <div className="flex items-center mt-2.5 md:hidden">
+                        <QuantityControl
+                          quantity={item.quantity}
+                          onDecrease={() => decreaseQuantity(item.id, item.size)}
+                          onIncrease={() => increaseQuantity(item.id, item.size)}
+                        />
                       </div>
                     </div>
                   </div>
 
                   {/* Desktop Quantity */}
-                  <div className="hidden md:flex items-center border border-stone-200 w-fit mx-auto">
-                    <button
-                      onClick={() => decreaseQuantity(item.id, item.size)}
-                      className="w-9 h-9 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 transition-colors"
-                    >
-                      <Minus className="w-3 h-3" strokeWidth={1.5} />
-                    </button>
-                    <span className="w-9 text-center text-[13px] text-stone-700 font-medium border-x border-stone-200">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() => increaseQuantity(item.id, item.size)}
-                      className="w-9 h-9 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 transition-colors"
-                    >
-                      <Plus className="w-3 h-3" strokeWidth={1.5} />
-                    </button>
+                  <div className="hidden md:flex items-center">
+                    <QuantityControl
+                      quantity={item.quantity}
+                      onDecrease={() => decreaseQuantity(item.id, item.size)}
+                      onIncrease={() => increaseQuantity(item.id, item.size)}
+                    />
                   </div>
 
                   {/* Desktop Total */}
-                  <p className="hidden md:block text-right text-[14px] font-medium text-stone-800">
+                  <p className="hidden md:block text-right text-[14px] font-medium text-stone-800 tabular-nums">
                     ৳{(item.price * item.quantity).toLocaleString()}
                   </p>
 
-                  {/* Remove */}
+                  {/* Remove Button */}
                   <div className="flex justify-end md:justify-center">
                     <button
                       onClick={() => removeItem(item.id, item.size)}
-                      className="w-8 h-8 flex items-center justify-center text-stone-300 hover:text-stone-600 transition-colors rounded-full hover:bg-stone-100"
-                      aria-label="Remove item"
+                      aria-label={`Remove ${item.name}`}
+                      className="w-8 h-8 flex items-center justify-center text-stone-300 hover:text-red-400 hover:bg-red-50 transition-all duration-150 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-1 active:scale-95"
                     >
                       <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
@@ -209,10 +201,10 @@ export default function CartPage() {
             </div>
 
             {/* Continue Shopping */}
-            <div className="mt-6 pt-6 border-t border-stone-100">
+            <div className="mt-6 pt-5 border-t border-stone-100">
               <Link
                 href={ROUTES.men}
-                className="flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-stone-400 hover:text-stone-700 transition-colors group w-fit"
+                className="inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-stone-400 hover:text-stone-700 transition-colors duration-150 group focus:outline-none focus-visible:text-stone-700"
               >
                 <ArrowRight
                   className="w-3.5 h-3.5 rotate-180 group-hover:-translate-x-1 transition-transform duration-200"
@@ -224,77 +216,82 @@ export default function CartPage() {
           </div>
 
           {/* Order Summary */}
-          <div className="lg:sticky lg:top-24">
-            <div className="border border-stone-200 p-6 mb-3">
+          <div className="lg:sticky lg:top-24 space-y-3">
+            <div className="border border-stone-200 p-5 sm:p-6">
+
               <h2
-                className="text-xl font-light text-stone-800 mb-6 tracking-wide pb-4 border-b border-stone-100"
+                className="text-[22px] font-light text-stone-800 mb-5 tracking-wide pb-4 border-b border-stone-100"
                 style={{ fontFamily: 'var(--font-cormorant)' }}
               >
                 Order Summary
               </h2>
 
-              <div className="flex flex-col gap-3 mb-5">
-                <div className="flex justify-between">
-                  <span className="text-[13px] text-stone-500">
-                    Subtotal ({totalItems()} items)
+              {/* Line Items */}
+              <div className="space-y-3 mb-5">
+                <div className="flex justify-between items-center">
+                  <span className="text-[12px] text-stone-500 tracking-wide">
+                    Subtotal ({totalItems()} {totalItems() === 1 ? 'item' : 'items'})
                   </span>
-                  <span className="text-[13px] text-stone-700 font-medium">
+                  <span className="text-[13px] text-stone-700 font-medium tabular-nums">
                     ৳{totalPrice().toLocaleString()}
                   </span>
                 </div>
 
-                <div className="flex justify-between">
-                  <span className="text-[13px] text-stone-500">Shipping</span>
-                  <span className="text-[13px] font-medium">
-                    {shipping === 0 ? (
-                      <span className="text-emerald-600">Free</span>
-                    ) : (
-                      <span className="text-stone-700">৳{shipping}</span>
-                    )}
-                  </span>
+                <div className="flex justify-between items-center">
+                  <span className="text-[12px] text-stone-500 tracking-wide">Shipping</span>
+                  {shipping === 0 ? (
+                    <span className="text-[12px] font-semibold text-emerald-600 tracking-wide">Free</span>
+                  ) : (
+                    <span className="text-[13px] text-stone-700 font-medium tabular-nums">৳{shipping}</span>
+                  )}
                 </div>
 
+                {/* Free shipping progress */}
                 {shipping > 0 && (
-                  <div className="mt-1">
-                    <p className="text-[11px] text-stone-400 mb-1.5">
-                      ৳{(2000 - totalPrice()).toLocaleString()} away from free shipping
+                  <div className="pt-1 space-y-1.5">
+                    <p className="text-[11px] text-stone-400 leading-relaxed">
+                      Add{' '}
+                      <span className="text-stone-600 font-medium">
+                        ৳{(2000 - totalPrice()).toLocaleString()}
+                      </span>{' '}
+                      more for free shipping
                     </p>
-                    <div className="h-0.5 bg-stone-100 rounded-full overflow-hidden">
+                    <div className="h-[3px] bg-stone-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-stone-800 transition-all duration-300"
-                        style={{
-                          width: `${Math.min((totalPrice() / 2000) * 100, 100)}%`,
-                        }}
+                        className="h-full bg-gradient-to-r from-stone-600 to-stone-800 rounded-full transition-all duration-500 ease-out"
+                        style={{ width: `${freeShippingProgress}%` }}
                       />
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="flex justify-between items-center pt-4 border-t border-stone-200 mb-6">
-                <span className="text-[11px] tracking-[0.12em] uppercase text-stone-600 font-medium">
+              {/* Total */}
+              <div className="flex justify-between items-center pt-4 border-t border-stone-200 mb-5">
+                <span className="text-[11px] tracking-[0.14em] uppercase text-stone-600 font-semibold">
                   Total
                 </span>
                 <span
-                  className="text-[20px] font-light text-stone-800"
-                  style={{ fontFamily: 'var(--font-cormorant)' }}
+                  className="text-[22px] font-light text-stone-800 tabular-nums"
                 >
                   ৳{total.toLocaleString()}
                 </span>
               </div>
 
+              {/* Checkout Button */}
               <button
-  onClick={() => router.push(ROUTES.checkout)}
-  className="w-full bg-stone-800 hover:bg-black text-white..."
->
-  Proceed to Checkout
-</button>
+                onClick={() => router.push(ROUTES.checkout)}
+                className="w-full bg-stone-800 hover:bg-black active:bg-stone-900 active:scale-[0.99] text-white text-[11px] tracking-[0.16em] uppercase py-4 transition-all duration-150 mb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-800 focus-visible:ring-offset-2 font-medium"
+              >
+                Proceed to Checkout
+              </button>
 
-              <div className="flex items-center justify-center gap-2">
+              {/* Payment Methods */}
+              <div className="flex items-center justify-center gap-1.5 flex-wrap">
                 {['bKash', 'Nagad', 'SSL', 'COD'].map((method) => (
                   <span
                     key={method}
-                    className="text-[9px] tracking-[0.06em] uppercase text-stone-400 border border-stone-200 px-2 py-1"
+                    className="text-[9px] tracking-[0.08em] uppercase text-stone-400 border border-stone-200 px-2.5 py-1 rounded-sm"
                   >
                     {method}
                   </span>
@@ -302,21 +299,55 @@ export default function CartPage() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 px-2">
+            {/* Trust Signals */}
+            <div className="border border-stone-100 p-4 space-y-3">
               {[
-                'Free returns within 7 days',
-                'Secure checkout',
-                'Bangladesh wide delivery',
-              ].map((text) => (
-                <div key={text} className="flex items-center gap-2">
-                  <div className="w-1 h-1 bg-stone-300 rounded-full shrink-0" />
-                  <span className="text-[11px] text-stone-400 tracking-wide">{text}</span>
+                { icon: RotateCcw, text: 'Free returns within 7 days' },
+                { icon: Shield, text: 'Secure checkout' },
+                { icon: Truck, text: 'Bangladesh wide delivery' },
+              ].map(({ icon: Icon, text }) => (
+                <div key={text} className="flex items-center gap-3">
+                  <Icon className="w-3.5 h-3.5 text-[#c4a882] shrink-0" strokeWidth={1.5} />
+                  <span className="text-[11px] text-stone-500 tracking-wide">{text}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/* ─── Quantity Control Sub-component ─── */
+function QuantityControl({
+  quantity,
+  onDecrease,
+  onIncrease,
+}: {
+  quantity: number
+  onDecrease: () => void
+  onIncrease: () => void
+}) {
+  return (
+    <div className="inline-flex items-center border border-stone-200 hover:border-stone-300 transition-colors duration-150">
+      <button
+        onClick={onDecrease}
+        aria-label="Decrease quantity"
+        className="w-9 h-9 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 active:bg-stone-100 transition-all duration-100 focus:outline-none focus-visible:bg-stone-100 focus-visible:text-stone-800"
+      >
+        <Minus className="w-3 h-3" strokeWidth={1.5} />
+      </button>
+      <span className="w-9 text-center text-[13px] text-stone-700 font-medium border-x border-stone-200 select-none tabular-nums">
+        {quantity}
+      </span>
+      <button
+        onClick={onIncrease}
+        aria-label="Increase quantity"
+        className="w-9 h-9 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 active:bg-stone-100 transition-all duration-100 focus:outline-none focus-visible:bg-stone-100 focus-visible:text-stone-800"
+      >
+        <Plus className="w-3 h-3" strokeWidth={1.5} />
+      </button>
     </div>
   )
 }
