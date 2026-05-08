@@ -66,3 +66,25 @@ export async function updateUserProfile(
     .eq('id', userId)
   return { error }
 }
+
+
+//Invoice
+
+export async function getUserOrderById(
+  orderId: string,
+  userId: string
+): Promise<UserOrder | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('orders')
+    .select(`
+      id, status, total_price, created_at,
+      order_items ( id, product_name, product_image, size, quantity, price )
+    `)
+    .eq('id', orderId)
+    .eq('user_id', userId)   // security — অন্য user এর order দেখতে পাবে না
+    .single()
+
+  if (error || !data) return null
+  return data as UserOrder
+}

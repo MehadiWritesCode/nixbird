@@ -1,11 +1,14 @@
-// components/account/OrdersClient.tsx
 'use client'
 
+import React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ShoppingBag, ArrowRight, Package, ChevronRight } from 'lucide-react'
+import { ShoppingBag, ArrowRight, Package, ChevronRight, Download } from 'lucide-react'
 import { UserOrder } from '@/lib/queries/account'
 import { ROUTES } from '@/constants/routes'
+
+// ── শুধু এই status গুলোতে invoice download হবে ──
+const INVOICE_ALLOWED = ['confirmed', 'shipped', 'delivered']
 
 const STATUS_CONFIG: Record<string, { bg: string; text: string; dot: string }> = {
   pending:    { bg: 'bg-amber-50',   text: 'text-amber-700',   dot: 'bg-amber-400' },
@@ -16,6 +19,59 @@ const STATUS_CONFIG: Record<string, { bg: string; text: string; dot: string }> =
   cancelled:  { bg: 'bg-red-50',     text: 'text-red-600',     dot: 'bg-red-400' },
 }
 
+// ── Download Button ──
+function DownloadInvoiceButton({ orderId }: { orderId: string }) {
+  const [loading, setLoading] = React.useState(false)
+
+  const handleDownload = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch(`/api/invoice/${orderId}`)
+      if (!res.ok) throw new Error('Failed')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `nixbird-invoice-${orderId.slice(0, 8)}.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      alert('Invoice download failed. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <button
+      onClick={handleDownload}
+      disabled={loading}
+      className="
+        group inline-flex items-center gap-2
+        text-[9px] tracking-[0.2em] uppercase font-medium
+        text-stone-400 hover:text-stone-900
+        border border-stone-200 hover:border-stone-900
+        px-3 py-2 sm:px-4
+        transition-all duration-200
+        disabled:opacity-40 disabled:cursor-not-allowed
+        active:scale-95
+      "
+    >
+      <Download
+        className="w-3 h-3 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5"
+        strokeWidth={1.5}
+      />
+      <span className="hidden sm:inline">
+        {loading ? 'Generating…' : 'Invoice'}
+      </span>
+      <span className="sm:hidden">
+        {loading ? '…' : 'Invoice'}
+      </span>
+    </button>
+  )
+}
+
+// ── Main Component ──
 export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
   return (
     <div className="min-h-screen bg-stone-50">
@@ -108,6 +164,7 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
             {orders.map((order) => {
               const status = order.status ?? 'pending'
               const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending
+              const canDownload = INVOICE_ALLOWED.includes(status)
 
               return (
                 <div key={order.id} className="bg-white overflow-hidden">
@@ -142,13 +199,21 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                       </div>
                     </div>
 
-                    {/* Status badge */}
-                    <span
-                      className={`flex items-center gap-1.5 text-[9px] tracking-[0.1em] uppercase px-3 py-1.5 rounded-full font-semibold mt-0.5 ${cfg.bg} ${cfg.text}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                      {status.charAt(0).toUpperCase() + status.slice(1)}
-                    </span>
+                    {/* Right side — status + download */}
+                    <div className="flex flex-col items-end gap-2 mt-0.5">
+                      {/* Status badge */}
+                      <span
+                        className={`flex items-center gap-1.5 text-[9px] tracking-[0.1em] uppercase px-3 py-1.5 rounded-full font-semibold ${cfg.bg} ${cfg.text}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                      </span>
+
+                      {/* Invoice download — শুধু allowed status এ */}
+                      {canDownload && (
+                        <DownloadInvoiceButton orderId={order.id} />
+                      )}
+                    </div>
                   </div>
 
                   {/* Divider */}
