@@ -13,7 +13,7 @@ export default function RecentlyViewed({ items }: RecentlyViewedProps) {
   if (items.length === 0) return null;
 
   return (
-    <div className="mt-16 pt-12 border-t border-stone-100">
+    <div className="mt-8 pt-8 border-t border-stone-100">
       <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-6">
         Recently Viewed
       </p>
