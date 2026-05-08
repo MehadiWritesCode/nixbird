@@ -5,12 +5,12 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
 
   const code = searchParams.get('code')
+  const callbackUrl = searchParams.get('callbackUrl') ?? '/account/profile'
 
   const supabase = await createClient()
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-
     if (error) {
       return NextResponse.redirect(`${origin}/login`)
     }
@@ -22,5 +22,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login`)
   }
 
-  return NextResponse.redirect(`${origin}/account/profile`)
+  // ── open redirect থেকে বাঁচতে validate ──
+  const isSafe = callbackUrl.startsWith('/') && !callbackUrl.startsWith('//')
+  const redirectTo = isSafe ? callbackUrl : '/account/profile'
+
+  return NextResponse.redirect(`${origin}${redirectTo}`)
 }
