@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { Minus, Plus, X, ShoppingBag, ArrowRight } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useCartStore } from '@/store/cartStore'
+import { useRouter } from 'next/navigation'
 
 export default function CartPage() {
   const {
@@ -19,7 +20,7 @@ export default function CartPage() {
 
   const shipping = totalPrice() >= 2000 ? 0 : 120
   const total = totalPrice() + shipping
-
+   const router = useRouter()
   if (items.length === 0) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center gap-8 px-4 bg-white">
@@ -282,13 +283,12 @@ export default function CartPage() {
                 </span>
               </div>
 
-              <button className="w-full bg-stone-800 hover:bg-black text-white text-[11px] tracking-[0.16em] uppercase py-4 transition-colors duration-200 flex items-center justify-center gap-2 group mb-4">
-                Proceed to Checkout
-                <ArrowRight
-                  className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200"
-                  strokeWidth={1.5}
-                />
-              </button>
+              <button
+  onClick={() => router.push(ROUTES.checkout)}
+  className="w-full bg-stone-800 hover:bg-black text-white..."
+>
+  Proceed to Checkout
+</button>
 
               <div className="flex items-center justify-center gap-2">
                 {['bKash', 'Nagad', 'SSL', 'COD'].map((method) => (

@@ -112,7 +112,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
   return (
     <>
       {/* Announcement Bar */}
-      <div className="bg-black text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
+      <div className="bg-[#1a1a1a] text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
         Free shipping on orders over ৳2,000 — Bangladesh wide
       </div>
 
