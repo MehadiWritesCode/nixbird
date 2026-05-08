@@ -7,9 +7,10 @@ export async function generateStaticParams() {
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import ProductGrid from '@/components/product/ProductGrid'
-import WomensComingSoon from '@/components/sections/WomenComingSoon'
+const WomensComingSoon = dynamic(() => import('@/components/sections/WomenComingSoon'))
 import { getProductsByGender } from '@/lib/queries/products'
 import { getCategoriesByGender } from '@/lib/queries/categories'
+import dynamic from 'next/dynamic'
 
 type Props = {
   params: Promise<{ gender: string }>
@@ -27,16 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function GenderPage({ params }: Props) {
   const { gender } = await params
-
   if (!['men', 'women'].includes(gender)) notFound()
+  if (gender === 'women') return <WomensComingSoon />
 
-  // Women — Coming Soon
-  if (gender === 'women') {
-    return <WomensComingSoon />
-  }
-
-  const [products, categories] = await Promise.all([
-    getProductsByGender(gender),
+  const [{ products, count }, categories] = await Promise.all([
+    getProductsByGender(gender, 1, 20),
     getCategoriesByGender(gender as 'men' | 'women'),
   ])
 
@@ -45,6 +41,8 @@ export default async function GenderPage({ params }: Props) {
       products={products}
       categories={categories}
       title={gender === 'men' ? "Men's Collection" : "Women's Collection"}
+      totalCount={count}
+      gender={gender}
     />
   )
 }

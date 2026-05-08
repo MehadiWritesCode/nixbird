@@ -1,3 +1,5 @@
+export const dynamic = 'force-static'
+
 import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
 import Link from "next/link";

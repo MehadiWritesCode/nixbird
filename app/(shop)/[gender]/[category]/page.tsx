@@ -46,11 +46,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params }: Props) {
   const { gender, category } = await params
-
   if (!['men', 'women'].includes(gender)) notFound()
 
-  const [products, categories] = await Promise.all([
-    getProductsByCategory(gender, category),
+  const [{ products, count }, categories] = await Promise.all([
+    getProductsByCategory(gender, category, 1, 20),
     getCategoriesByGender(gender as 'men' | 'women'),
   ])
 
@@ -59,13 +58,14 @@ export default async function CategoryPage({ params }: Props) {
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
 
-  const title = `${gender === 'men' ? "Men's" : "Women's"} ${catLabel}`
-
   return (
     <ProductGrid
       products={products}
       categories={categories}
-      title={title}
+      title={`${gender === 'men' ? "Men's" : "Women's"} ${catLabel}`}
+      totalCount={count}
+      gender={gender}
+      categorySlug={category}
     />
   )
 }

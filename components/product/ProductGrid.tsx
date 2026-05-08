@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useTransition, useCallback } from 'react'
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import ProductCard from './ProductCard'
 import { Product } from '@/lib/queries/products'
@@ -8,9 +8,7 @@ import { SIZES } from '@/constants/sizes'
 import { Category } from '@/lib/queries/categories'
 import { useIntersection } from '@/hooks/useInterSection'
 
-// ── Constants ──
-
-const PAGE_SIZE = 12
+const PAGE_SIZE = 20
 
 const PRICE_RANGES = [
   { label: 'Under ৳500',        value: '0-500'       },
@@ -24,8 +22,6 @@ const SORT_OPTIONS = [
   { label: 'Price: Low to High', value: 'price-asc'  },
   { label: 'Price: High to Low', value: 'price-desc' },
 ] as const
-
-// ── Types ──
 
 type SortOption = (typeof SORT_OPTIONS)[number]['value']
 
@@ -49,21 +45,18 @@ type Props = {
   products: Product[]
   categories: Category[]
   title: string
+  totalCount: number
+  gender: string
+  categorySlug?: string
 }
 
-// ── Generic Helpers ──
-
-/** item toggle — category ও size */
 function toggleItem<T>(arr: T[], item: T): T[] {
   return arr.includes(item) ? arr.filter((i) => i !== item) : [...arr, item]
 }
 
-/** product effective price  */
 function effectivePrice(p: Product): number {
   return p.discount_price ?? p.price
 }
-
-// ── Small UI Components ──
 
 function FilterSection({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(true)
@@ -122,8 +115,6 @@ function ActiveTag({ label, onRemove }: { label: string; onRemove: () => void })
   )
 }
 
-// ── Filter Panel ──
-
 type FilterPanelProps = {
   categories: Category[]
   filters: Filters
@@ -135,7 +126,6 @@ type FilterPanelProps = {
 function FilterPanel({ categories, filters, hasActiveFilters, updateFilter, clearFilters }: FilterPanelProps) {
   return (
     <aside className="w-full">
-
       <FilterSection title="Category">
         <div className="flex flex-col gap-2.5">
           {categories.map((cat) => (
@@ -199,29 +189,20 @@ function FilterPanel({ categories, filters, hasActiveFilters, updateFilter, clea
   )
 }
 
-// ── Main Component ──
-
-export default function ProductGrid({ products, categories, title }: Props) {
+export default function ProductGrid({
+  products: initialProducts,
+  categories,
+  title,
+  totalCount,
+  gender,
+  categorySlug,
+}: Props) {
   const [filters, setFilters]             = useState<Filters>(DEFAULT_FILTERS)
   const [sort, setSort]                   = useState<SortOption>('newest')
   const [mobileFilterOpen, setMobileOpen] = useState(false)
-  const [visibleCount, setVisibleCount]   = useState(PAGE_SIZE)
-
-  //  filter + pagination reset একই handler-এ — React 19 batch করে single render করে
-  const updateFilter = (patch: Partial<Filters>) => {
-    setFilters((prev) => ({ ...prev, ...patch }))
-    setVisibleCount(PAGE_SIZE)
-  }
-
-  const clearFilters = () => {
-    setFilters(DEFAULT_FILTERS)
-    setVisibleCount(PAGE_SIZE)
-  }
-
-  const handleSortChange = (value: SortOption) => {
-    setSort(value)
-    setVisibleCount(PAGE_SIZE)
-  }
+  const [allProducts, setAllProducts]     = useState<Product[]>(initialProducts)
+  const [loadedCount, setLoadedCount]     = useState(initialProducts.length)
+  const [isFetchingMore, startFetch]      = useTransition()
 
   const hasActiveFilters =
     filters.categories.length > 0 ||
@@ -230,51 +211,61 @@ export default function ProductGrid({ products, categories, title }: Props) {
     filters.inStock               ||
     filters.onSale
 
-  const activeFilterCount =
-    filters.categories.length + filters.sizes.length + (filters.price ? 1 : 0)
-
   const filteredProducts = useMemo(() => {
-    let result = [...products]
+    let result = [...allProducts]
 
     if (filters.categories.length > 0)
       result = result.filter((p) => filters.categories.includes(p.categories?.slug ?? ''))
-
     if (filters.sizes.length > 0)
       result = result.filter((p) => filters.sizes.some((s) => p.sizes?.includes(s)))
-
     if (filters.price) {
       const [min, max] = filters.price.split('-').map(Number)
-      result = result.filter((p) => {
-        const price = effectivePrice(p)
-        return price >= min && price <= max
-      })
+      result = result.filter((p) => { const ep = effectivePrice(p); return ep >= min && ep <= max })
     }
-
     if (filters.inStock) result = result.filter((p) => (p.stock ?? 0) > 0)
     if (filters.onSale)  result = result.filter((p) => p.discount_price !== null && p.discount_price < p.price)
-
     if (sort === 'price-asc')  result.sort((a, b) => effectivePrice(a) - effectivePrice(b))
     if (sort === 'price-desc') result.sort((a, b) => effectivePrice(b) - effectivePrice(a))
 
     return result
-  }, [products, filters, sort])
+  }, [allProducts, filters, sort])
 
-  const visibleProducts = filteredProducts.slice(0, visibleCount)
-  const hasMore         = visibleCount < filteredProducts.length
+  const serverHasMore = !hasActiveFilters && loadedCount < totalCount
 
-  // Infinite scroll
-  const { ref: loaderRef, isIntersecting } = useIntersection({ threshold: 0.1, rootMargin: '200px' })
+  const loadMoreFromServer = useCallback(() => {
+    if (isFetchingMore || !serverHasMore) return
+    startFetch(async () => {
+      const nextPage = Math.floor(loadedCount / PAGE_SIZE) + 1
+      const params = new URLSearchParams({
+        gender,
+        page: String(nextPage),
+        limit: String(PAGE_SIZE),
+        ...(categorySlug ? { category: categorySlug } : {}),
+      })
+      try {
+        const res = await fetch(`/api/products?${params}`)
+        if (!res.ok) return
+        const { products: newProducts }: { products: Product[] } = await res.json()
+        setAllProducts((prev) => {
+          const ids = new Set(prev.map((p) => p.id))
+          return [...prev, ...newProducts.filter((p) => !ids.has(p.id))]
+        })
+        setLoadedCount((prev) => prev + newProducts.length)
+      } catch { /* silently fail */ }
+    })
+  }, [isFetchingMore, serverHasMore, loadedCount, gender, categorySlug])
+
+  const { ref: loaderRef, isIntersecting } = useIntersection({ threshold: 0.1, rootMargin: '300px' })
 
   useEffect(() => {
-    if (!isIntersecting || !hasMore) return
-    const t = setTimeout(
-      () => setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredProducts.length)),
-      100,
-    )
-    return () => clearTimeout(t)
-  }, [isIntersecting, hasMore, filteredProducts.length])
+    if (!isIntersecting || hasActiveFilters) return
+    loadMoreFromServer()
+  }, [isIntersecting, hasActiveFilters, loadMoreFromServer])
 
-  // Active tags — data-driven array, JSX-এ একটাই .map()
+  const updateFilter  = (patch: Partial<Filters>) => setFilters((prev) => ({ ...prev, ...patch }))
+  const clearFilters  = () => setFilters(DEFAULT_FILTERS)
+  const activeFilterCount = filters.categories.length + filters.sizes.length + (filters.price ? 1 : 0)
+
   const activeTags = [
     ...filters.categories.map((slug) => ({
       key: `cat-${slug}`,
@@ -286,40 +277,28 @@ export default function ProductGrid({ products, categories, title }: Props) {
       label: `Size: ${size}`,
       onRemove: () => updateFilter({ sizes: filters.sizes.filter((s) => s !== size) }),
     })),
-    ...(filters.price ? [{
-      key: 'price',
-      label: PRICE_RANGES.find((r) => r.value === filters.price)?.label ?? '',
-      onRemove: () => updateFilter({ price: null }),
-    }] : []),
+    ...(filters.price ? [{ key: 'price', label: PRICE_RANGES.find((r) => r.value === filters.price)?.label ?? '', onRemove: () => updateFilter({ price: null }) }] : []),
     ...(filters.inStock ? [{ key: 'inStock', label: 'In Stock', onRemove: () => updateFilter({ inStock: false }) }] : []),
     ...(filters.onSale  ? [{ key: 'onSale',  label: 'On Sale',  onRemove: () => updateFilter({ onSale:  false }) }] : []),
   ]
 
-  const filterPanelProps: FilterPanelProps = {
-    categories, filters, hasActiveFilters, updateFilter, clearFilters,
-  }
+  const filterPanelProps: FilterPanelProps = { categories, filters, hasActiveFilters, updateFilter, clearFilters }
 
   return (
     <div className="bg-white min-h-screen">
-
       {/* Header */}
       <div className="px-4 lg:px-12 xl:px-16 py-4 border-b border-stone-200">
         <div className="flex items-center justify-between">
           <div className="hidden md:flex items-center gap-3">
-            <h1
-              className="text-[18px] font-light text-stone-800 tracking-wide "
-              style={{ fontFamily: 'var(--font-cormorant)' }}
-            >
+            <h1 className="text-[18px] font-light text-stone-800 tracking-wide" style={{ fontFamily: 'var(--font-cormorant)' }}>
               {title}
             </h1>
-
+            <span className="text-[11px] text-stone-400 tracking-wide">
+              {hasActiveFilters ? `${filteredProducts.length} of ${totalCount}` : `${totalCount} products`}
+            </span>
           </div>
-
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-stone-800 border border-stone-200 px-3 py-2 transition-colors"
-            >
+            <button onClick={() => setMobileOpen(true)} className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-stone-800 border border-stone-200 px-3 py-2 transition-colors">
               <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
               Filter
               {hasActiveFilters && (
@@ -328,15 +307,8 @@ export default function ProductGrid({ products, categories, title }: Props) {
                 </span>
               )}
             </button>
-
-            <select
-              value={sort}
-              onChange={(e) => handleSortChange(e.target.value as SortOption)}
-              className="text-[11px] font-sans text-stone-500 border border-stone-200 px-3 py-2 outline-none cursor-pointer hover:border-stone-400 transition-colors bg-white"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortOption)} className="text-[11px] font-sans text-stone-500 border border-stone-200 px-3 py-2 outline-none cursor-pointer hover:border-stone-400 transition-colors bg-white">
+              {SORT_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
             </select>
           </div>
         </div>
@@ -346,21 +318,12 @@ export default function ProductGrid({ products, categories, title }: Props) {
       {hasActiveFilters && (
         <div className="px-4 lg:px-12 xl:px-16 py-3 border-b border-stone-100 flex items-center gap-2 flex-wrap">
           <span className="text-[11px] text-stone-400 tracking-wide">Filters:</span>
-          {activeTags.map((tag) => (
-            <ActiveTag key={tag.key} label={tag.label} onRemove={tag.onRemove} />
-          ))}
-          <button
-            onClick={clearFilters}
-            className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2"
-          >
-            Clear all
-          </button>
+          {activeTags.map((tag) => <ActiveTag key={tag.key} label={tag.label} onRemove={tag.onRemove} />)}
+          <button onClick={clearFilters} className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2">Clear all</button>
         </div>
       )}
 
-      {/* Main Layout */}
       <div className="flex items-start">
-
         {/* Desktop Sidebar */}
         <div className="hidden lg:block w-64 xl:w-72 shrink-0 sticky top-0 self-start h-screen overflow-y-auto border-r border-stone-100 px-6 py-8 bg-white">
           <FilterPanel {...filterPanelProps} />
@@ -370,42 +333,28 @@ export default function ProductGrid({ products, categories, title }: Props) {
         <div className="flex-1 min-w-0 overflow-hidden">
           {filteredProducts.length === 0 ? (
             <div className="py-24 text-center">
-              <p
-                className="text-3xl font-light text-stone-300 mb-3"
-                style={{ fontFamily: 'var(--font-cormorant)' }}
-              >
-                No products found
-              </p>
-              <p className="text-[12px] uppercase tracking-[0.1em] text-stone-400 mb-4">
-                Try adjusting your filters
-              </p>
-              <button
-                onClick={clearFilters}
-                className="text-[11px] tracking-[0.12em] uppercase text-stone-800 border-b border-stone-800 pb-0.5 hover:opacity-60 transition-opacity"
-              >
-                Clear filters
-              </button>
+              <p className="text-3xl font-light text-stone-300 mb-3" style={{ fontFamily: 'var(--font-cormorant)' }}>No products found</p>
+              <p className="text-[12px] uppercase tracking-[0.1em] text-stone-400 mb-4">Try adjusting your filters</p>
+              <button onClick={clearFilters} className="text-[11px] tracking-[0.12em] uppercase text-stone-800 border-b border-stone-800 pb-0.5 hover:opacity-60 transition-opacity">Clear filters</button>
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 border-l border-t border-stone-200">
-              {visibleProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+              {filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)}
 
-              {hasMore && (
+              {serverHasMore && (
                 <div ref={loaderRef} className="col-span-full flex justify-center py-10 border-r border-b border-stone-200">
-                  <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-400">
-                    <div className="w-4 h-4 border border-stone-300 border-t-stone-700 rounded-full animate-spin" />
-                    Loading more
-                  </div>
+                  {isFetchingMore && (
+                    <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-400">
+                      <div className="w-4 h-4 border border-stone-300 border-t-stone-700 rounded-full animate-spin" />
+                      Loading more
+                    </div>
+                  )}
                 </div>
               )}
 
-              {!hasMore && filteredProducts.length > PAGE_SIZE && (
+              {!serverHasMore && !hasActiveFilters && allProducts.length > PAGE_SIZE && (
                 <div className="col-span-full text-center py-10 border-r border-b border-stone-200">
-                  <p className="text-[11px] tracking-[0.1em] uppercase text-stone-300">
-                    All {filteredProducts.length} products shown
-                  </p>
+                  <p className="text-[11px] tracking-[0.1em] uppercase text-stone-300">All {totalCount} products shown</p>
                 </div>
               )}
             </div>
@@ -420,18 +369,11 @@ export default function ProductGrid({ products, categories, title }: Props) {
           <div className="fixed bottom-0 left-0 right-0 bg-white z-50 lg:hidden rounded-t-xl max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200">
               <span className="text-[12px] tracking-[0.12em] uppercase font-medium text-stone-700">Filters</span>
-              <button onClick={() => setMobileOpen(false)}>
-                <X className="w-5 h-5 text-stone-400" strokeWidth={1.5} />
-              </button>
+              <button onClick={() => setMobileOpen(false)}><X className="w-5 h-5 text-stone-400" strokeWidth={1.5} /></button>
             </div>
-            <div className="px-5 py-4">
-              <FilterPanel {...filterPanelProps} />
-            </div>
+            <div className="px-5 py-4"><FilterPanel {...filterPanelProps} /></div>
             <div className="px-5 py-4 border-t border-stone-100">
-              <button
-                onClick={() => setMobileOpen(false)}
-                className="w-full bg-stone-800 text-white text-[12px] tracking-[0.12em] uppercase py-3 hover:bg-black transition-colors"
-              >
+              <button onClick={() => setMobileOpen(false)} className="w-full bg-stone-800 text-white text-[12px] tracking-[0.12em] uppercase py-3 hover:bg-black transition-colors">
                 Show {filteredProducts.length} products
               </button>
             </div>

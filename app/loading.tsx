@@ -27,10 +27,35 @@
 // }
 
 
+// export default function Loading() {
+//   return (
+//     <div className="min-h-screen bg-white flex items-center justify-center">
+//       <div className="w-8 h-8 border border-stone-200 border-t-stone-800 rounded-full animate-spin" />
+//     </div>
+//   )
+// }
+
+
+// export default function Loading() {
+//   return (
+//     <div className="min-h-screen bg-white flex items-center justify-center">
+//       <span
+//         className="text-[11px] tracking-[0.3em] uppercase text-stone-300 animate-pulse"
+//         style={{ fontFamily: 'var(--font-cormorant)' }}
+//       >
+//         Nixbird
+//       </span>
+//     </div>
+//   )
+// }
+
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center">
-      <div className="w-8 h-8 border border-stone-200 border-t-stone-800 rounded-full animate-spin" />
+    <div className="min-h-screen bg-white">
+      {/* Top progress bar */}
+      <div className="fixed top-0 left-0 right-0 h-[2px] bg-stone-100 z-50">
+        <div className="h-full bg-stone-800 animate-[loading_1s_ease-in-out_infinite]" />
+      </div>
     </div>
   )
 }

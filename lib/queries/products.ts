@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
-import { Tables } from '@/types/database.types'
 import { createStaticClient } from '../supabase/static'
+import { Tables } from '@/types/database.types'
 
 export type Product = Tables<'products'> & {
   categories: Pick<Tables<'categories'>, 'name' | 'slug'> | null
@@ -11,7 +11,7 @@ export async function getNewArrivals(limit: number = 8): Promise<Product[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
-    .select(`*, categories ( name, slug )`)
+    .select(`id, name, slug, price, discount_price, images, sizes, stock, gender, categories(name, slug)`)
     .eq('is_active', true)
     .order('created_at', { ascending: false })
     .limit(limit)
@@ -20,47 +20,64 @@ export async function getNewArrivals(limit: number = 8): Promise<Product[]> {
   return data as Product[]
 }
 
-// /men — Gender  products
-export async function getProductsByGender(gender: string): Promise<Product[]> {
+// /men — Gender products with pagination
+export async function getProductsByGender(
+  gender: string,
+  page: number = 1,
+  limit: number = 20
+): Promise<{ products: Product[]; count: number }> {
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const from = (page - 1) * limit
+
+  const { data, error, count } = await supabase
     .from('products')
-    .select(`*, categories ( name, slug )`)
+    .select(
+      `id, name, slug, price, discount_price, images, sizes, stock, gender, categories(name, slug)`,
+      { count: 'exact' }
+    )
     .eq('gender', gender)
     .eq('is_active', true)
     .order('created_at', { ascending: false })
+    .range(from, from + limit - 1)
 
-  if (error) return []
-  return data as Product[]
+  if (error) return { products: [], count: 0 }
+  return { products: data as Product[], count: count ?? 0 }
 }
 
-// /men/t-shirt — Category products
+// /men/t-shirts — Category products with pagination
 export async function getProductsByCategory(
   gender: string,
-  categorySlug: string
-): Promise<Product[]> {
+  categorySlug: string,
+  page: number = 1,
+  limit: number = 20
+): Promise<{ products: Product[]; count: number }> {
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const from = (page - 1) * limit
+
+  const { data, error, count } = await supabase
     .from('products')
-    .select(`*, categories ( name, slug )`)
+    .select(
+      `id, name, slug, price, discount_price, images, sizes, stock, gender, categories!inner(name, slug)`,
+      { count: 'exact' }
+    )
     .eq('gender', gender)
     .eq('is_active', true)
+    .eq('categories.slug', categorySlug)
     .order('created_at', { ascending: false })
+    .range(from, from + limit - 1)
 
-  if (error) return []
-
-  // Client side filter by category slug
-  return (data as Product[]).filter(
-    (p) => p.categories?.slug === categorySlug
-  )
+  if (error) return { products: [], count: 0 }
+  return { products: data as Product[], count: count ?? 0 }
 }
 
-// /men/t-shirt/[slug] — Single product
+// /men/t-shirts/[slug] — Single product
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
-    .select(`*, categories ( name, slug )`)
+    .select(
+      `id, name, slug, description, price, discount_price, images, sizes, stock, size_stock, gender, categories(name, slug)`
+    )
     .eq('slug', slug)
     .eq('is_active', true)
     .single()
@@ -69,15 +86,14 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return data as Product
 }
 
-
+// Search
 export async function searchProducts(query: string): Promise<Product[]> {
   const supabase = await createClient()
 
-  // Short query — ilike fallback
   if (query.trim().length < 3) {
     const { data } = await supabase
       .from('products')
-      .select(`*, categories(name, slug)`)
+      .select(`id, name, slug, price, discount_price, images, gender, categories(name, slug)`)
       .eq('is_active', true)
       .ilike('name', `%${query}%`)
       .order('created_at', { ascending: false })
@@ -85,15 +101,11 @@ export async function searchProducts(query: string): Promise<Product[]> {
     return (data as Product[]) ?? []
   }
 
-  // Full Text Search
   const { data, error } = await supabase
     .from('products')
-    .select(`*, categories(name, slug)`)
+    .select(`id, name, slug, price, discount_price, images, gender, categories(name, slug)`)
     .eq('is_active', true)
-    .textSearch('search_vector', query, {
-      type: 'websearch',
-      config: 'english',
-    })
+    .textSearch('search_vector', query, { type: 'websearch', config: 'english' })
     .order('created_at', { ascending: false })
     .limit(20)
 
@@ -101,13 +113,12 @@ export async function searchProducts(query: string): Promise<Product[]> {
   return (data as Product[]) ?? []
 }
 
-//Featured Prodcuts
+// Featured Products
 export async function getFeaturedProducts(): Promise<Product[]> {
   const supabase = await createClient()
-
   const { data, error } = await supabase
     .from('products')
-    .select(`*, categories(name, slug)`)
+    .select(`id, name, slug, price, discount_price, images, sizes, stock, gender, categories(name, slug)`)
     .eq('is_active', true)
     .eq('is_featured', true)
     .order('created_at', { ascending: false })
@@ -116,7 +127,6 @@ export async function getFeaturedProducts(): Promise<Product[]> {
   if (error) return []
   return data as Product[]
 }
-
 
 // generateStaticParams
 type StaticProduct = {
@@ -129,12 +139,9 @@ export async function getAllProducts(): Promise<StaticProduct[]> {
   const supabase = createStaticClient()
   const { data, error } = await supabase
     .from('products')
-    .select(`slug, gender, categories ( name, slug )`)
+    .select(`slug, gender, categories(name, slug)`)
     .eq('is_active', true)
 
   if (error) return []
   return data as unknown as StaticProduct[]
 }
-
-
-

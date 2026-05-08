@@ -2,7 +2,11 @@ import { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getUserAddresses } from '@/lib/queries/account'
-import CheckoutWrapper from '@/components/checkout/CheckoutWrapper'
+import dynamic from 'next/dynamic'
+import { CheckoutSkeleton } from '@/components/checkout/CheckoutSkeleton'
+const CheckoutWrapper = dynamic(() => import('@/components/checkout/CheckoutWrapper'), {
+  loading: () => <CheckoutSkeleton />,
+})
 
 export const metadata: Metadata = {
   title: 'Checkout',

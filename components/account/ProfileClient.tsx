@@ -15,6 +15,7 @@ import { ROUTES } from '@/constants/routes'
 import LocationSelector from '@/components/ui/LocationSelector'
 import type { LocationState } from '@/hooks/useBangladeshLocation'
 import { BackLink } from '../ui/BackLink'
+import { compressImage } from '@/lib/utils/ImageCompress'
 
 type AddressLabel = 'home' | 'office' | 'other'
 
@@ -150,49 +151,52 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
 
   const handleAvatarClick = () => fileInputRef.current?.click()
 
-  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0]
+  if (!file) return
 
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Image must be under 5 MB.', 'error')
-      return
-    }
-    if (!file.type.startsWith('image/')) {
-      showToast('Please upload a valid image file.', 'error')
-      return
-    }
-
-    setAvatarUploading(true)
-    const ext  = file.name.split('.').pop()
-    const path = `avatars/${user.id}.${ext}`
-
-    const { error: uploadError } = await supabase.storage
-      .from('avatars')
-      .upload(path, file, { upsert: true })
-
-    if (uploadError) {
-      showToast('Failed to upload image. Please try again.', 'error')
-      setAvatarUploading(false)
-      return
-    }
-
-    const { data } = supabase.storage.from('avatars').getPublicUrl(path)
-    const { error: updateError } = await supabase
-      .from('profiles')
-      .update({ avatar_url: data.publicUrl })
-      .eq('id', user.id)
-
-    setAvatarUploading(false)
-
-    if (updateError) {
-      showToast('Failed to save avatar. Please try again.', 'error')
-      return
-    }
-
-    showToast('Avatar updated')
-    router.refresh()
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('Image must be under 5 MB.', 'error')
+    return
   }
+  if (!file.type.startsWith('image/')) {
+    showToast('Please upload a valid image file.', 'error')
+    return
+  }
+
+  setAvatarUploading(true)
+
+  const compressed = await compressImage(file, 400, 0.85)
+
+  const path = `avatars/${user.id}.webp`
+
+  const { error: uploadError } = await supabase.storage
+    .from('avatars')
+    .upload(path, compressed, { upsert: true, contentType: 'image/webp' })
+
+  if (uploadError) {
+    showToast('Failed to upload image. Please try again.', 'error')
+    setAvatarUploading(false)
+    return
+  }
+
+  const { data } = supabase.storage.from('avatars').getPublicUrl(path)
+
+  const { error: updateError } = await supabase
+    .from('profiles')
+    .update({ avatar_url: data.publicUrl })
+    .eq('id', user.id)
+
+  setAvatarUploading(false)
+
+  if (updateError) {
+    showToast('Failed to save avatar. Please try again.', 'error')
+    return
+  }
+
+  showToast('Avatar updated')
+  router.refresh()
+}
 
   const validateAddress = (): boolean => {
     const errors: typeof addressErrors = {}
