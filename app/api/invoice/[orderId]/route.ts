@@ -1,4 +1,4 @@
-// app/api/invoice/[orderId]/route.ts
+// app/api/invoice/[orderId]/route.tsx
 import { NextRequest, NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { orderId: string } }
+  { params }: { params: Promise<{ orderId: string }> }  // ← Promise wrap
 ) {
+  const { orderId } = await params  // ← await করতে হবে
+
   // ── Auth check ──
   const supabase = await createClient();
   const {
@@ -27,7 +29,7 @@ export async function GET(
       order_items ( id, product_name, product_image, size, quantity, price ),
       addresses ( full_name, phone, address_line, upazila, district, division )
     `)
-    .eq("id", params.orderId)
+    .eq("id", orderId)
     .eq("user_id", user.id)
     .single();
 
@@ -72,7 +74,7 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="nixbird-invoice-${params.orderId.slice(0, 8)}.pdf"`,
+      "Content-Disposition": `attachment; filename="nixbird-invoice-${orderId.slice(0, 8)}.pdf"`,
       "Cache-Control": "private, no-cache",
     },
   });
