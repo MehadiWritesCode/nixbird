@@ -1,5 +1,3 @@
-// components/checkout/CheckoutSkeleton.tsx
-
 function Shimmer({ className = "" }: { className?: string }) {
   return (
     <div

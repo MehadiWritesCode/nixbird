@@ -52,3 +52,24 @@ body {
 }
 
 
+@theme {
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-shimmer-bar: shimmer-bar 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes shimmer-bar {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(400%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+

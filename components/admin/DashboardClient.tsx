@@ -10,6 +10,7 @@ import {
   ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
 import { DashboardStats, RecentOrder } from "@/lib/queries/admin";
+import AdminNotifications from "./AdminNotification";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "#f59e0b",
@@ -67,11 +68,16 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
     <div className="p-4 sm:p-6 lg:p-8 bg-stone-50 min-h-screen">
 
       {/* Header */}
-      <div className="mb-6 sm:mb-8">
-        <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">Overview</p>
-        <h1 className="text-[24px] sm:text-[28px] font-light text-stone-800 tracking-wide">
-          Dashboard
-        </h1>
+      <div className="mb-6 sm:mb-8 flex items-start justify-between">
+        <div>
+          <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">Overview</p>
+          <h1 className="text-[24px] sm:text-[28px] font-light text-stone-800 tracking-wide">
+            Dashboard
+          </h1>
+        </div>
+
+        {/* Notification Bell — top right */}
+        <AdminNotifications />
       </div>
 
       {/* Stat Cards — 2 cols on mobile, 4 on xl */}
