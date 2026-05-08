@@ -173,22 +173,28 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
           </div>
 
           {/* Delivery Address */}
-          <div className="bg-white border border-stone-200 p-4 sm:p-6">
-            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
-              Delivery Address
-            </h2>
-            {order.addresses ? (
-              <div className="flex flex-col gap-1.5 text-[13px] text-stone-600">
-                <p className="font-medium text-stone-700">{order.addresses.full_name}</p>
-                <p>{order.addresses.phone}</p>
-                <p>{order.addresses.address_line}</p>
-                <p>{order.addresses.area}, {order.addresses.city}</p>
-                <p>{order.addresses.district}</p>
-              </div>
-            ) : (
-              <p className="text-[13px] text-stone-400">No address</p>
-            )}
-          </div>
+          {/* Delivery Address */}
+<div className="bg-white border border-stone-200 p-4 sm:p-6">
+  <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
+    Delivery Address
+  </h2>
+  {order.addresses ? (
+    <div className="flex flex-col gap-1.5 text-[13px] text-stone-600">
+      <p className="font-medium text-stone-700">{order.addresses.full_name}</p>
+      <p>{order.addresses.phone}</p>
+      <p>{order.addresses.address_line}</p>
+      <p>
+        {[
+          order.addresses.upazila,
+          order.addresses.district,
+          order.addresses.division,
+        ].filter(Boolean).join(', ')}
+      </p>
+    </div>
+  ) : (
+    <p className="text-[13px] text-stone-400">No address</p>
+  )}
+</div>
 
           {/* Timeline */}
           <div className="bg-white border border-stone-200 p-4 sm:p-6">

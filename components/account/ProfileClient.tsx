@@ -6,13 +6,15 @@ import { useRouter } from 'next/navigation'
 import {
   MapPin, Plus, Trash2, Loader2, Check,
   LogOut, Camera, User, Shield, ChevronRight, AlertCircle,
-  Home,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { UserProfile, UserAddress } from '@/lib/queries/account'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import Link from 'next/link'
 import { ROUTES } from '@/constants/routes'
+import LocationSelector from '@/components/ui/LocationSelector'
+import type { LocationState } from '@/hooks/useBangladeshLocation'
+import { BackLink } from '../ui/BackLink'
 
 type AddressLabel = 'home' | 'office' | 'other'
 
@@ -44,7 +46,7 @@ function Toast({ message, type }: { message: string; type: ToastType }) {
 }
 
 // ─────────────────────────────────────────
-// Delete Modal (replaces browser confirm())
+// Delete Modal
 // ─────────────────────────────────────────
 function DeleteModal({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
   return (
@@ -74,39 +76,44 @@ function DeleteModal({ onConfirm, onCancel }: { onConfirm: () => void; onCancel:
 // ─────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────
+const EMPTY_LOCATION: LocationState = {
+  divisionId: '', division:   '',
+  districtId: '', district:   '',
+  upazilaId:  '', upazila:    '',
+  unionId:    '', union_name: '',
+}
+
 const EMPTY_ADDRESS = {
-  full_name: '',
-  phone: '',
-  label: 'home' as AddressLabel,
+  full_name:    '',
+  phone:        '',
+  label:        'home' as AddressLabel,
   address_line: '',
-  area: '',
-  city: '',
-  district: '',
-  is_default: false,
+  is_default:   false,
 }
 
 // ─────────────────────────────────────────
 // Main Component
 // ─────────────────────────────────────────
 export default function ProfileClient({ user, profile, addresses }: Props) {
-  const router = useRouter()
-  const supabase = createClient()
+  const router       = useRouter()
+  const supabase     = createClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Profile state
-  const [fullName, setFullName] = useState(profile?.full_name ?? '')
-  const [phone, setPhone] = useState(profile?.phone ?? '')
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [fullName,        setFullName]        = useState(profile?.full_name ?? '')
+  const [phone,           setPhone]           = useState(profile?.phone ?? '')
+  const [saving,          setSaving]          = useState(false)
+  const [saved,           setSaved]           = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
 
   // Address state
   const [showAddAddress, setShowAddAddress] = useState(false)
-  const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS)
-  const [addressErrors, setAddressErrors] = useState<Partial<Record<keyof typeof EMPTY_ADDRESS, string>>>({})
+  const [addressForm,    setAddressForm]    = useState(EMPTY_ADDRESS)
+  const [locationForm,   setLocationForm]   = useState<LocationState>(EMPTY_LOCATION)
+  const [addressErrors,  setAddressErrors]  = useState<Partial<Record<keyof typeof EMPTY_ADDRESS | 'address_line', string>>>({})
   const [addressLoading, setAddressLoading] = useState(false)
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deletingId,     setDeletingId]     = useState<string | null>(null)
 
   // Toast state
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null)
@@ -123,8 +130,8 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     const { error } = await supabase
       .from('profiles')
       .update({
-        full_name: fullName.trim(),
-        phone: phone.trim(),
+        full_name:  fullName.trim(),
+        phone:      phone.trim(),
         updated_at: new Date().toISOString(),
       })
       .eq('id', user.id)
@@ -157,8 +164,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     }
 
     setAvatarUploading(true)
-
-    const ext = file.name.split('.').pop()
+    const ext  = file.name.split('.').pop()
     const path = `avatars/${user.id}.${ext}`
 
     const { error: uploadError } = await supabase.storage
@@ -172,7 +178,6 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     }
 
     const { data } = supabase.storage.from('avatars').getPublicUrl(path)
-
     const { error: updateError } = await supabase
       .from('profiles')
       .update({ avatar_url: data.publicUrl })
@@ -190,8 +195,8 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
   }
 
   const validateAddress = (): boolean => {
-    const errors: Partial<Record<keyof typeof EMPTY_ADDRESS, string>> = {}
-    if (!addressForm.full_name.trim()) errors.full_name = 'Required'
+    const errors: typeof addressErrors = {}
+    if (!addressForm.full_name.trim())    errors.full_name    = 'Required'
     if (!addressForm.phone.trim()) {
       errors.phone = 'Required'
     } else if (!/^01[3-9]\d{8}$/.test(addressForm.phone.trim())) {
@@ -208,7 +213,18 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setAddressLoading(true)
     const { error } = await supabase
       .from('addresses')
-      .insert({ ...addressForm, user_id: user.id })
+      .insert({
+        full_name:    addressForm.full_name.trim(),
+        phone:        addressForm.phone.trim(),
+        label:        addressForm.label,
+        address_line: addressForm.address_line.trim(),
+        is_default:   addressForm.is_default,
+        division:     locationForm.division,
+        district:     locationForm.district,
+        upazila:      locationForm.upazila,
+        union_name:   locationForm.union_name,
+        user_id:      user.id,
+      })
     setAddressLoading(false)
 
     if (error) {
@@ -218,6 +234,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
 
     setShowAddAddress(false)
     setAddressForm(EMPTY_ADDRESS)
+    setLocationForm(EMPTY_LOCATION)
     setAddressErrors({})
     showToast('Address saved')
     router.refresh()
@@ -272,15 +289,15 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setShowAddAddress(false)
     setAddressErrors({})
     setAddressForm(EMPTY_ADDRESS)
+    setLocationForm(EMPTY_LOCATION)
   }
 
   const initials = (profile?.full_name ?? user.email ?? 'U')
     .split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
-  const inputBase = 'w-full bg-transparent border-b px-0 py-3 text-[13px] text-stone-700 outline-none transition-all placeholder:text-stone-300 rounded-none'
+  const inputBase  = 'w-full bg-transparent border-b px-0 py-3 text-[13px] text-stone-700 outline-none transition-all placeholder:text-stone-300 rounded-none'
   const inputClass = (hasError?: boolean) =>
     `${inputBase} ${hasError ? 'border-red-400 focus:border-red-500' : 'border-stone-200 focus:border-stone-800'}`
-
   const labelClass = 'text-[10px] tracking-[0.14em] uppercase text-stone-400 block mb-1 font-medium'
 
   return (
@@ -309,15 +326,10 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
       {/* ── Sticky Top Nav ── */}
       <div className="bg-white sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 lg:px-10 flex items-center justify-between h-12">
-          <Link
-  href="/"
-  className="text-[10px] tracking-[0.18em] uppercase text-stone-400 hover:text-stone-700 transition-colors"
->
-  ← Back
-</Link>
+          <BackLink/>
           <button
             onClick={handleSignOut}
-            className=" border bg-black  py-2 px-3 group flex items-center gap-2 text-[10px] tracking-[0.12em] uppercase text-white hover:text-red-400 transition-colors"
+            className="border py-2 px-3 bg-black group flex items-center gap-2 text-[10px] tracking-[0.12em] uppercase text-white hover:text-red-400 transition-colors"
           >
             <LogOut className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.5} />
             Sign Out
@@ -340,11 +352,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
                 {profile?.avatar_url
                   ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={profile.avatar_url}
-                      alt="Profile photo"
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={profile.avatar_url} alt="Profile photo" className="w-full h-full object-cover" />
                   )
                   : initials}
               </div>
@@ -525,9 +533,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
                   >
                     <div className="flex items-center justify-between mb-4">
                       <span className={`text-[9px] tracking-[0.14em] uppercase px-2.5 py-1 font-medium ${
-                        addr.is_default
-                          ? 'bg-white/10 text-white/70'
-                          : 'bg-white text-stone-500'
+                        addr.is_default ? 'bg-white/10 text-white/70' : 'bg-white text-stone-500'
                       }`}>
                         {addr.label}
                       </span>
@@ -547,7 +553,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
                     </p>
                     <p className={`text-[12px] leading-relaxed ${addr.is_default ? 'text-white/60' : 'text-stone-400'}`}>
                       {addr.address_line}<br />
-                      {addr.area}, {addr.city}, {addr.district}
+                      {[addr.upazila, addr.district, addr.division].filter(Boolean).join(', ')}
                     </p>
 
                     <div className={`flex items-center gap-3 mt-4 pt-4 border-t ${
@@ -580,11 +586,12 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
             </div>
           )}
 
-          {/* Add address form */}
+          {/* ── Add address form ── */}
           {showAddAddress && (
             <>
               {addresses.length > 0 && <div className="h-px bg-stone-100" />}
               <div className="px-6 lg:px-10 py-8">
+
                 <div className="flex items-center justify-between mb-8">
                   <p className="text-[10px] tracking-[0.18em] uppercase text-stone-600 font-semibold">
                     New Address
@@ -598,8 +605,9 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
                 </div>
 
                 <div className="space-y-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6">
 
+                  {/* Row 1 — name / phone / label */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-6">
                     <div>
                       <label className={labelClass}>Full Name *</label>
                       <input
@@ -644,54 +652,21 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
                         <option value="other">Other</option>
                       </select>
                     </div>
-
-                    <div>
-                      <label className={labelClass}>Address Line *</label>
-                      <input
-                        value={addressForm.address_line}
-                        onChange={(e) => {
-                          setAddressForm(p => ({ ...p, address_line: e.target.value }))
-                          if (addressErrors.address_line) setAddressErrors(p => ({ ...p, address_line: undefined }))
-                        }}
-                        className={inputClass(!!addressErrors.address_line)}
-                        placeholder="House no, Road..."
-                      />
-                      {addressErrors.address_line && (
-                        <p className="text-[10px] text-red-400 mt-1">{addressErrors.address_line}</p>
-                      )}
-                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-6">
-                    <div>
-                      <label className={labelClass}>Area / Thana</label>
-                      <input
-                        value={addressForm.area}
-                        onChange={(e) => setAddressForm(p => ({ ...p, area: e.target.value }))}
-                        className={inputClass()}
-                        placeholder="Gulshan"
-                      />
-                    </div>
-                    <div>
-                      <label className={labelClass}>City</label>
-                      <input
-                        value={addressForm.city}
-                        onChange={(e) => setAddressForm(p => ({ ...p, city: e.target.value }))}
-                        className={inputClass()}
-                        placeholder="Dhaka"
-                      />
-                    </div>
-                    <div>
-                      <label className={labelClass}>District</label>
-                      <input
-                        value={addressForm.district}
-                        onChange={(e) => setAddressForm(p => ({ ...p, district: e.target.value }))}
-                        className={inputClass()}
-                        placeholder="Dhaka"
-                      />
-                    </div>
-                  </div>
+                  {/* Row 2 — 4 location dropdowns + address line */}
+                  <LocationSelector
+                    onChange={setLocationForm}
+                    addressLineValue={addressForm.address_line}
+                    onAddressLineChange={(val) => {
+                      setAddressForm(p => ({ ...p, address_line: val }))
+                      if (addressErrors.address_line) setAddressErrors(p => ({ ...p, address_line: undefined }))
+                    }}
+                    addressLineError={addressErrors.address_line}
+                    addressLinePlaceholder="House no, Road, Block..."
+                  />
 
+                  {/* Default checkbox */}
                   <div className="flex items-center gap-3">
                     <input
                       type="checkbox"
@@ -705,6 +680,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
                     </label>
                   </div>
 
+                  {/* Actions */}
                   <div className="flex gap-4 pt-2">
                     <button
                       onClick={handleAddAddress}

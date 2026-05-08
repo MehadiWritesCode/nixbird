@@ -163,8 +163,10 @@ export default function AdminOrdersClient({ orders }: Props) {
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-[12px] text-stone-500 max-w-[180px] line-clamp-2">
-                        {order.addresses ? `${order.addresses.area}, ${order.addresses.city}` : '—'}
-                      </p>
+  {order.addresses
+    ? [order.addresses.upazila, order.addresses.district, order.addresses.division].filter(Boolean).join(', ')
+    : '—'}
+</p>
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-[13px] font-medium text-stone-700">
@@ -227,8 +229,8 @@ export default function AdminOrdersClient({ orders }: Props) {
                 </p>
                 {order.addresses && (
                   <p className="text-[11px] text-stone-400 mt-0.5">
-                    {order.addresses.area}, {order.addresses.city}
-                  </p>
+  {[order.addresses.upazila, order.addresses.district, order.addresses.division].filter(Boolean).join(', ')}
+</p>
                 )}
               </div>
 

@@ -17,43 +17,46 @@ export type Database = {
       addresses: {
         Row: {
           address_line: string
-          area: string
-          city: string
           created_at: string | null
           district: string
+          division: string
           full_name: string
           id: string
           is_default: boolean | null
           label: string | null
           phone: string
+          union_name: string
+          upazila: string
           updated_at: string | null
           user_id: string
         }
         Insert: {
           address_line: string
-          area: string
-          city: string
           created_at?: string | null
           district: string
+          division?: string
           full_name: string
           id?: string
           is_default?: boolean | null
           label?: string | null
           phone: string
+          union_name?: string
+          upazila?: string
           updated_at?: string | null
           user_id: string
         }
         Update: {
           address_line?: string
-          area?: string
-          city?: string
           created_at?: string | null
           district?: string
+          division?: string
           full_name?: string
           id?: string
           is_default?: boolean | null
           label?: string | null
           phone?: string
+          union_name?: string
+          upazila?: string
           updated_at?: string | null
           user_id?: string
         }
@@ -272,6 +275,7 @@ export type Database = {
           id: string
           phone: string | null
           role: number | null
+          tier: string | null
           updated_at: string | null
         }
         Insert: {
@@ -281,6 +285,7 @@ export type Database = {
           id: string
           phone?: string | null
           role?: number | null
+          tier?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -290,6 +295,7 @@ export type Database = {
           id?: string
           phone?: string | null
           role?: number | null
+          tier?: string | null
           updated_at?: string | null
         }
         Relationships: []

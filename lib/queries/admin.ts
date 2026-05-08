@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/server'
 import { Tables } from '@/types/database.types'
 import { revalidatePath } from 'next/cache'
 
-
 export type RecentOrder = {
   id: string
   status: string | null
@@ -67,78 +66,50 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   }
 }
 
-
-//admin products
 export type AdminProduct = Tables<'products'> & {
   categories: Pick<Tables<'categories'>, 'id' | 'name' | 'slug'> | null
 }
 
 export async function getAdminProducts(): Promise<AdminProduct[]> {
   const supabase = await createClient()
-
   const { data, error } = await supabase
     .from('products')
     .select(`*, categories ( id, name, slug )`)
     .order('created_at', { ascending: false })
-
   if (error) return []
   return data as AdminProduct[]
 }
 
 export async function deleteProduct(id: string) {
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('products')
-    .delete()
-    .eq('id', id)
-    if (!error) revalidateShop()
+  const { error } = await supabase.from('products').delete().eq('id', id)
+  if (!error) revalidateShop()
   return { error }
 }
 
 export async function toggleProductActive(id: string, is_active: boolean) {
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('products')
-    .update({ is_active })
-    .eq('id', id)
-    if (!error) revalidateShop()
+  const { error } = await supabase.from('products').update({ is_active }).eq('id', id)
+  if (!error) revalidateShop()
   return { error }
 }
 
-
-// Size stock update
-export async function updateSizeStock(
-  id: string,
-  sizeStock: Record<string, number>
-) {
+export async function updateSizeStock(id: string, sizeStock: Record<string, number>) {
   const supabase = await createClient()
   const stock = Object.values(sizeStock).reduce((sum, qty) => sum + qty, 0)
-  const { error } = await supabase
-    .from('products')
-    .update({ size_stock: sizeStock, stock })
-    .eq('id', id)
-    if (!error) revalidateShop()
+  const { error } = await supabase.from('products').update({ size_stock: sizeStock, stock }).eq('id', id)
+  if (!error) revalidateShop()
   return { error }
 }
 
-// Size delete
-export async function deleteSize(
-  id: string,
-  sizes: string[],
-  sizeStock: Record<string, number>
-) {
+export async function deleteSize(id: string, sizes: string[], sizeStock: Record<string, number>) {
   const supabase = await createClient()
   const stock = Object.values(sizeStock).reduce((sum, qty) => sum + qty, 0)
-  const { error } = await supabase
-    .from('products')
-    .update({ sizes, size_stock: sizeStock, stock })
-    .eq('id', id)
-    if (!error) revalidateShop()
+  const { error } = await supabase.from('products').update({ sizes, size_stock: sizeStock, stock }).eq('id', id)
+  if (!error) revalidateShop()
   return { error }
 }
 
-
-// Single product fetch
 export async function getProductById(id: string): Promise<AdminProduct | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -150,7 +121,6 @@ export async function getProductById(id: string): Promise<AdminProduct | null> {
   return data as AdminProduct
 }
 
-// Product update
 export async function updateProduct(
   id: string,
   updates: {
@@ -167,15 +137,10 @@ export async function updateProduct(
   }
 ) {
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('products')
-    .update(updates)
-    .eq('id', id)
-    if (!error) revalidateShop()
+  const { error } = await supabase.from('products').update(updates).eq('id', id)
+  if (!error) revalidateShop()
   return { error }
 }
-
-//admin orders
 
 export type AdminOrder = {
   id: string
@@ -189,9 +154,9 @@ export type AdminOrder = {
     full_name: string
     phone: string
     address_line: string
-    area: string
-    city: string
+    upazila: string
     district: string
+    division: string
   } | null
 }
 
@@ -202,10 +167,9 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
     .select(`
       id, status, total_price, notes, created_at, updated_at,
       profiles ( full_name, phone ),
-      addresses ( full_name, phone, address_line, area, city, district )
+      addresses ( full_name, phone, address_line, upazila, district, division )
     `)
     .order('created_at', { ascending: false })
-
   if (error) return []
   return data as AdminOrder[]
 }
@@ -226,14 +190,13 @@ export async function getOrderById(id: string) {
     .select(`
       id, status, total_price, notes, created_at, updated_at,
       profiles ( full_name, phone ),
-      addresses ( full_name, phone, address_line, area, city, district ),
+      addresses ( full_name, phone, address_line, upazila, district, division ),
       order_items (
         id, product_name, product_image, size, quantity, price
       )
     `)
     .eq('id', id)
     .single()
-
   if (error) return null
   return data
 }
@@ -255,7 +218,6 @@ export async function getAdminCategories(): Promise<AdminCategory[]> {
     .select('*')
     .order('gender')
     .order('sort_order')
-
   if (error) return []
   return data as AdminCategory[]
 }
@@ -272,31 +234,20 @@ export async function createCategory(data: {
   return { error }
 }
 
-export async function updateCategory(
-  id: string,
-  data: Partial<AdminCategory>
-) {
+export async function updateCategory(id: string, data: Partial<AdminCategory>) {
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('categories')
-    .update(data)
-    .eq('id', id)
-    if (!error) revalidateShop()
+  const { error } = await supabase.from('categories').update(data).eq('id', id)
+  if (!error) revalidateShop()
   return { error }
 }
 
 export async function deleteCategory(id: string) {
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('categories')
-    .delete()
-    .eq('id', id)
-    if (!error) revalidateShop()
+  const { error } = await supabase.from('categories').delete().eq('id', id)
+  if (!error) revalidateShop()
   return { error }
 }
 
-
-//revalidate
 function revalidateShop() {
   revalidatePath('/')
   revalidatePath('/[gender]', 'page')
