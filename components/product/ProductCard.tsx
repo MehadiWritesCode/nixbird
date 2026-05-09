@@ -45,7 +45,7 @@ export default function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <Link href={href} className="group block border-r border-b border-stone-200">
+    <Link href={href} className="group block">
 
       {/* Image — full bleed */}
       <div className="relative aspect-[3/4] bg-stone-100 overflow-hidden">

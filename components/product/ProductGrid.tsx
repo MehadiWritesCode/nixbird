@@ -455,16 +455,13 @@ export default function ProductGrid({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 border-l border-t border-stone-200">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-x-[3px] gap-y-6">
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
 
               {serverHasMore && (
-                <div
-                  ref={loaderRef}
-                  className="col-span-full flex justify-center py-10 border-r border-b border-stone-200"
-                >
+                <div ref={loaderRef} className="col-span-full flex justify-center py-10">
                   {isFetchingMore && (
                     <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-400">
                       <div className="w-4 h-4 border border-stone-300 border-t-stone-700 rounded-full animate-spin" />
@@ -475,7 +472,7 @@ export default function ProductGrid({
               )}
 
               {!serverHasMore && !hasActiveFilters && allProducts.length > PAGE_SIZE && (
-                <div className="col-span-full text-center py-10 border-r border-b border-stone-200">
+                <div className="col-span-full text-center py-10">
                   <p className="text-[11px] tracking-[0.1em] uppercase text-stone-300">
                     All {totalCount} products shown
                   </p>
