@@ -1,17 +1,29 @@
-import Link from "next/link";
+"use client";
+
+import { useRouter } from "next/navigation";
 
 interface BackLinkProps {
-  href?: string;
+  fallbackHref?: string;
   label?: string;
   className?: string;
 }
 
-export function BackLink({ href = "/", label = "back", className = "" }: BackLinkProps) {
+export function BackLink({ fallbackHref = "/", label = "back", className = "" }: BackLinkProps) {
+  const router = useRouter();
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push(fallbackHref);
+    }
+  };
+
   return (
-    <Link
-      href={href}
+    <button
+      onClick={handleBack}
       aria-label={`Go back to ${label}`}
-      className={`group inline-flex items-center gap-1.5 text-[10px] tracking-[0.22em] uppercase font-semibold text-stone-600 no-underline border-b border-stone-300 pb-px transition-all duration-150 hover:text-stone-900 hover:border-stone-900 active:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2 rounded-sm ${className}`}
+      className={`group inline-flex items-center gap-1.5 text-[10px] tracking-[0.22em] uppercase font-semibold text-stone-600 border-b border-stone-300 pb-px transition-all duration-150 hover:text-stone-900 hover:border-stone-900 active:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-2 rounded-sm ${className}`}
     >
       <svg
         width="12"
@@ -30,6 +42,6 @@ export function BackLink({ href = "/", label = "back", className = "" }: BackLin
         />
       </svg>
       {label}
-    </Link>
+    </button>
   );
 }

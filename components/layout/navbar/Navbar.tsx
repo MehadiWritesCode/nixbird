@@ -5,7 +5,16 @@ import Image from "next/image";
 import { useState, useEffect, useCallback, startTransition } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { ShoppingBag, Heart, User, Search, Menu, X } from "lucide-react";
+import {
+  IconShoppingCart,
+  IconShoppingCartFilled,
+  IconHeart,
+  IconHeartFilled,
+  IconUser,
+  IconSearch,
+  IconX,
+  IconMenu2,
+} from "@tabler/icons-react";
 import { ROUTES } from "@/constants/routes";
 import { ROLES } from "@/constants/roles";
 import { useCartStore } from "@/store/cartStore";
@@ -18,8 +27,10 @@ import MobileSidebar from "./MobileSidebar";
 type NavbarProps = { menCategories: Category[] };
 
 const formatCount = (n: number) => (n > 9 ? "9+" : String(n));
-const iconClass = "w-[18px] h-[18px]";
-const actionBtnClass = "p-1.5 text-stone-500 hover:text-black transition-colors duration-200";
+
+const actionBtnClass =
+  "p-1.5 text-stone-500 hover:text-black transition-colors duration-200";
+
 const badgeClass =
   "absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none";
 
@@ -31,7 +42,9 @@ async function getRoleDestination(userId: string) {
     .select("role")
     .eq("id", userId)
     .single();
-  return Number(data?.role) === Number(ROLES.ADMIN) ? ROUTES.dashboard : ROUTES.profile;
+  return Number(data?.role) === Number(ROLES.ADMIN)
+    ? ROUTES.dashboard
+    : ROUTES.profile;
 }
 
 const NAV_LINKS = [
@@ -52,6 +65,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const pathname = usePathname();
   const cartCount = useCartStore((s) => s.totalItems());
   const wishlistCount = useWishlistStore((s) => s.totalItems());
+
+  const isCart = pathname === ROUTES.cart;
+  const isWishlist = pathname === ROUTES.wishlist;
 
   // Close on route change
   useEffect(() => {
@@ -82,7 +98,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
   // Lock body scroll
   useEffect(() => {
     document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [mobileOpen, searchOpen]);
 
   const closeSearch = useCallback(() => {
@@ -102,7 +120,10 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const handleUserClick = useCallback(
     async (onBeforeNav?: () => void) => {
       onBeforeNav?.();
-      if (!user) { router.push(ROUTES.login); return; }
+      if (!user) {
+        router.push(ROUTES.login);
+        return;
+      }
       const dest = await getRoleDestination(user.id);
       router.push(dest);
     },
@@ -126,16 +147,20 @@ export default function Navbar({ menCategories }: NavbarProps) {
         <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
 
           {/* Logo */}
-          <Link href={ROUTES.home} className="shrink-0 flex items-center" aria-label="Nixbird home">
-            <Image
-              src="/logo.png"
-              alt="Nixbird"
-              width={120}
-              height={30}
-              priority
-              style={{ width: "120px", height: "auto" }}
-            />
-          </Link>
+          <Link
+  href={ROUTES.home}
+  className="shrink-0 flex items-center relative z-10"
+  aria-label="Nixbird home"
+>
+  <Image
+    src="/logo.png"
+    alt="Nixbird"
+    width={30}
+    height={30}
+    priority
+    style={{ width: "50px", height: "auto" }}
+  />
+</Link>
 
           {/* Desktop Nav */}
           <ul className="hidden md:flex items-center gap-8 list-none">
@@ -144,7 +169,8 @@ export default function Navbar({ menCategories }: NavbarProps) {
             {NAV_LINKS.map((link) => {
               const isActive =
                 link.active &&
-                (pathname === link.href || pathname.startsWith(link.href + "/"));
+                (pathname === link.href ||
+                  pathname.startsWith(link.href + "/"));
               return link.active ? (
                 <li key={link.label}>
                   <Link
@@ -177,15 +203,17 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
           {/* Action Icons */}
           <div className="flex items-center gap-1 md:gap-2 shrink-0">
+
+            {/* Search */}
             <button
               onClick={searchOpen ? closeSearch : openSearch}
               className={actionBtnClass}
               aria-label={searchOpen ? "Close search" : "Open search"}
             >
               {searchOpen ? (
-                <X className={iconClass} strokeWidth={1.5} />
+                <IconX size={20} stroke={1.5} />
               ) : (
-                <Search className={iconClass} strokeWidth={1.5} />
+                <IconSearch size={20} stroke={1.5} />
               )}
             </button>
 
@@ -194,15 +222,15 @@ export default function Navbar({ menCategories }: NavbarProps) {
             {/* Wishlist */}
             <Link
               href={ROUTES.wishlist}
-              className={`relative ${actionBtnClass} ${pathname === ROUTES.wishlist ? "text-black" : ""}`}
+              className={`relative ${actionBtnClass} ${isWishlist ? "text-black" : ""}`}
               aria-label="Wishlist"
-              aria-current={pathname === ROUTES.wishlist ? "page" : undefined}
+              aria-current={isWishlist ? "page" : undefined}
             >
-              <Heart
-                className={iconClass}
-                strokeWidth={1.5}
-                fill={pathname === ROUTES.wishlist ? "currentColor" : "none"}
-              />
+              {isWishlist ? (
+                <IconHeartFilled size={20} />
+              ) : (
+                <IconHeart size={20} stroke={1.5} />
+              )}
               {mounted && wishlistCount > 0 && (
                 <span className={badgeClass}>{formatCount(wishlistCount)}</span>
               )}
@@ -211,15 +239,15 @@ export default function Navbar({ menCategories }: NavbarProps) {
             {/* Cart */}
             <Link
               href={ROUTES.cart}
-              className={`relative ${actionBtnClass} ${pathname === ROUTES.cart ? "text-black" : ""}`}
+              className={`relative ${actionBtnClass} ${isCart ? "text-black" : ""}`}
               aria-label="Cart"
-              aria-current={pathname === ROUTES.cart ? "page" : undefined}
+              aria-current={isCart ? "page" : undefined}
             >
-              <ShoppingBag
-                className={iconClass}
-                strokeWidth={1.5}
-                fill={pathname === ROUTES.cart ? "currentColor" : "none"}
-              />
+              {isCart ? (
+                <IconShoppingCartFilled size={20} />
+              ) : (
+                <IconShoppingCart size={20} stroke={1.5} />
+              )}
               {mounted && cartCount > 0 && (
                 <span className={badgeClass}>{formatCount(cartCount)}</span>
               )}
@@ -228,7 +256,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
             {/* User — Desktop */}
             {loading ? (
               <div className="hidden md:block p-1.5">
-                <User className="w-[18px] h-[18px] text-stone-300" strokeWidth={1.5} />
+                <IconUser size={20} stroke={1.5} className="text-stone-300" />
               </div>
             ) : (
               <button
@@ -236,7 +264,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 className={`hidden md:block ${actionBtnClass}`}
                 aria-label="My account"
               >
-                <User className={iconClass} strokeWidth={1.5} />
+                <IconUser size={20} stroke={1.5} />
               </button>
             )}
 
@@ -248,9 +276,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
               aria-expanded={mobileOpen}
             >
               {mobileOpen ? (
-                <X className="w-5 h-5" strokeWidth={1.5} />
+                <IconX size={22} stroke={1.5} />
               ) : (
-                <Menu className="w-5 h-5" strokeWidth={1.5} />
+                <IconMenu2 size={22} stroke={1.5} />
               )}
             </button>
           </div>

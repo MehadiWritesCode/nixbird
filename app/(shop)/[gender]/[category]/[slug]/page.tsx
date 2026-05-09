@@ -1,6 +1,6 @@
-export const revalidate = 3600 
+export const revalidate = 3600
 
-import { getAllProducts } from '@/lib/queries/products'
+import { getAllProducts, getSimilarProducts } from '@/lib/queries/products'
 
 export async function generateStaticParams() {
   const products = await getAllProducts()
@@ -41,6 +41,11 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(slug)
 
   if (!product) notFound()
+    const similarProducts = await getSimilarProducts(
+    product.categories?.slug ?? "",
+    product.gender,
+    product.id
+  )
 
-  return <ProductDetail product={product} />
+  return <ProductDetail product={product} similarProducts={similarProducts}/>
 }

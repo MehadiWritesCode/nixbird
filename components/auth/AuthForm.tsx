@@ -24,21 +24,15 @@ export default function AuthForm() {
   const [error, setError]                   = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const [turnstileKey, setTurnstileKey]     = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
-  // Ref to the Turnstile instance — lets us call .getResponse() for fresh token
   const turnstileRef = useRef<TurnstileInstance>(null);
-
   const supabase = createClient();
 
   const resetTurnstile = () => {
     turnstileRef.current?.reset();
-    setTurnstileKey((k) => k + 1); // remount as fallback
-  };
-
-  /** Get the current token directly from the widget */
-  const getFreshToken = (): string | null => {
-    const token = turnstileRef.current?.getResponse();
-    return token && token.length > 0 ? token : null;
+    setTurnstileToken(null);
+    setTurnstileKey((k) => k + 1);
   };
 
   const startCooldown = (seconds = 60) => {
@@ -67,8 +61,7 @@ export default function AuthForm() {
   };
 
   const sendMagicLink = async (): Promise<boolean> => {
-    // Always read the freshest token right before the API call
-    const token = getFreshToken();
+    const token = turnstileToken;
 
     if (!token) {
       setError("CAPTCHA not verified yet. Please wait a moment and try again.");
@@ -86,11 +79,11 @@ export default function AuthForm() {
 
     if (!res.ok) {
       setError(data.error ?? "Something went wrong. Please try again.");
-      // Always reset after a failed attempt — tokens are single-use
       resetTurnstile();
       return false;
     }
 
+    setTurnstileToken(null);
     return true;
   };
 
@@ -128,21 +121,18 @@ export default function AuthForm() {
 
   return (
     <div className="w-full">
-      {/*
-        Invisible Turnstile — mounted once outside the visible UI.
-        In invisible mode it silently verifies in the background;
-        we just read the token via ref when we need it.
-      */}
       <Turnstile
         key={turnstileKey}
         ref={turnstileRef}
         siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-        options={{ theme: "light", size: "invisible" }}
+        options={{ theme: "light" }}
+        onSuccess={(token) => setTurnstileToken(token)}
         onError={() => {
+          setTurnstileToken(null);
           setError("CAPTCHA verification failed. Please refresh the page.");
         }}
         onExpire={() => {
-          // Token expired silently — reset so next submit gets a fresh one
+          setTurnstileToken(null);
           resetTurnstile();
         }}
       />
@@ -249,7 +239,6 @@ export default function AuthForm() {
           </p>
         </>
       ) : (
-        /* ── Sent state ── */
         <div className="flex flex-col items-center gap-5 text-center">
           <CheckCircle className="w-10 h-10 text-stone-400" strokeWidth={1} />
           <div className="flex flex-col gap-1.5">

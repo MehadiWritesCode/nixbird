@@ -38,7 +38,7 @@ export default function FeaturedProducts({ products }: Props) {
       {products.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-0.5 gap-y-10">
+         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-0.5 gap-y-0.5 px-3 md:px-0">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

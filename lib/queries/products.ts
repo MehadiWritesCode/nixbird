@@ -145,3 +145,28 @@ export async function getAllProducts(): Promise<StaticProduct[]> {
   if (error) return []
   return data as unknown as StaticProduct[]
 }
+
+
+export async function getSimilarProducts(
+  categorySlug: string,
+  gender: string,
+  excludeProductId: string,
+  limit: number = 12
+): Promise<Product[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(
+      `id, name, slug, price, discount_price, images, sizes, stock, gender, categories!inner(name, slug)`
+    )
+    .eq("gender", gender)
+    .eq("is_active", true)
+    .eq("categories.slug", categorySlug)
+    .neq("id", excludeProductId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) return [];
+  return data as Product[];
+}

@@ -20,8 +20,9 @@ import ImageZoomModal from "./ImageZoomModal";
 import RecentlyViewed from "./RecentlyViewed";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import SizeGuideDrawer from "../../ui/SizeguideDrawer";
+import SimilarProducts from "./SimilarProducts";
 
-export default function ProductDetail({ product }: { product: Product }) {
+export default function ProductDetail({ product,similarProducts }: { product: Product,similarProducts: Product[] }) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
   const [openAccordion, setOpenAccordion] = useState<string | null>("details");
@@ -527,6 +528,7 @@ export default function ProductDetail({ product }: { product: Product }) {
         </div>
 
         {/* Recently Viewed */}
+        <SimilarProducts products={similarProducts} />
         <RecentlyViewed items={recentItems} />
       </div>
     </>

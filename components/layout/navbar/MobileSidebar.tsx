@@ -37,6 +37,7 @@ export default function MobileSidebar({
   const pathname = usePathname();
 
   const isMenActive = pathname === ROUTES.men || pathname.startsWith("/men/");
+  const isHomeActive = pathname === ROUTES.home;
 
   const handleClose = () => {
     setMenAccordionOpen(false);
@@ -64,31 +65,53 @@ export default function MobileSidebar({
         aria-label="Navigation menu"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 h-14 border-b border-stone-100 shrink-0">
-          <Link href={ROUTES.home} onClick={handleClose} className="flex items-center">
-            <Image
-              src="/logo.png"
-              alt="Nixbird"
-              width={120}
-              height={30}
-              priority
-              style={{ width: "120px", height: "auto" }}
-            />
-          </Link>
-          <button
-            onClick={handleClose}
-            className="p-1.5 text-stone-400 hover:text-black transition-colors"
-            aria-label="Close menu"
-          >
-            <X className="w-5 h-5" strokeWidth={1.5} />
-          </button>
-        </div>
+{/* Header */}
+<div className="flex items-center justify-between h-14 border-b border-stone-100 shrink-0">
+  <Link
+    href={ROUTES.home}
+    onClick={handleClose}
+    className="flex items-center pl-5"
+  >
+    <Image
+      src="/logo.png"
+      alt="Nixbird"
+      width={42}
+      height={42}
+      priority
+      style={{ width: "auto", height: "42px" }}
+    />
+  </Link>
+  <button
+    onClick={handleClose}
+    className="p-1.5 mr-4 text-stone-400 hover:text-black transition-colors"
+    aria-label="Close menu"
+  >
+    <X className="w-5 h-5" strokeWidth={1.5} />
+  </button>
+</div>
 
         {/* Scrollable nav */}
-        <div className="flex-1 overflow-y-auto px-5 py-2">
+        <div className="flex-1 overflow-y-auto py-2">
+
+          {/* Home */}
+          <div className="border-b border-stone-100 mx-5">
+            <Link
+              href={ROUTES.home}
+              onClick={handleClose}
+              aria-current={isHomeActive ? "page" : undefined}
+              className={`flex items-center py-4 text-[13px] tracking-[0.12em] font-medium uppercase transition-colors ${
+                isHomeActive ? "text-black" : "text-stone-600 hover:text-black"
+              }`}
+            >
+              Home
+              {isHomeActive && (
+                <span className="ml-2 w-1 h-1 rounded-full bg-black inline-block" />
+              )}
+            </Link>
+          </div>
 
           {/* Men accordion */}
-          <div className="border-b border-stone-100">
+          <div className="border-b border-stone-100 mx-5">
             <button
               onClick={() => setMenAccordionOpen((p) => !p)}
               className={`w-full flex items-center justify-between py-4 text-[13px] tracking-[0.12em] font-medium uppercase transition-colors ${
@@ -97,10 +120,10 @@ export default function MobileSidebar({
               aria-expanded={menAccordionOpen}
             >
               <span className="flex items-center gap-2">
+                Men
                 {isMenActive && (
                   <span className="w-1 h-1 rounded-full bg-black inline-block" />
                 )}
-                Men
               </span>
               <ChevronDown
                 className={`w-4 h-4 transition-transform duration-200 text-stone-400 ${
@@ -115,10 +138,10 @@ export default function MobileSidebar({
                 <Link
                   href={ROUTES.men}
                   onClick={handleClose}
-                  className={`py-2.5 px-3 text-[13px] tracking-wide transition-all block rounded-sm ${
+                  className={`py-2.5 pl-3 text-[12px] tracking-wide transition-all block ${
                     pathname === ROUTES.men
-                      ? "text-black font-medium bg-stone-50 border-l-2 border-black"
-                      : "text-stone-500 hover:text-black hover:bg-stone-50 border-l-2 border-transparent"
+                      ? "text-black font-medium"
+                      : "text-stone-400 hover:text-black"
                   }`}
                 >
                   All Men&apos;s
@@ -130,10 +153,10 @@ export default function MobileSidebar({
                       key={cat.id}
                       href={catHref}
                       onClick={handleClose}
-                      className={`py-2.5 px-3 text-[13px] tracking-wide transition-all block rounded-sm ${
+                      className={`py-2.5 pl-3 text-[12px] tracking-wide transition-all block ${
                         pathname === catHref
-                          ? "text-black font-medium bg-stone-50 border-l-2 border-black"
-                          : "text-stone-500 hover:text-black hover:bg-stone-50 border-l-2 border-transparent"
+                          ? "text-black font-medium"
+                          : "text-stone-400 hover:text-black"
                       }`}
                     >
                       {cat.name}
@@ -150,7 +173,7 @@ export default function MobileSidebar({
               link.active &&
               (pathname === link.href || pathname.startsWith(link.href + "/"));
             return (
-              <div key={link.label} className="border-b border-stone-100">
+              <div key={link.label} className="border-b border-stone-100 mx-5">
                 {link.active ? (
                   <Link
                     href={link.href}
@@ -160,10 +183,10 @@ export default function MobileSidebar({
                       isActive ? "text-black" : "text-stone-600 hover:text-black"
                     }`}
                   >
-                    {isActive && (
-                      <span className="w-1 h-1 rounded-full bg-black inline-block shrink-0" />
-                    )}
                     {link.label}
+                    {isActive && (
+                      <span className="w-1 h-1 rounded-full bg-black inline-block" />
+                    )}
                   </Link>
                 ) : (
                   <div className="flex items-center gap-2.5 py-4">
@@ -181,7 +204,7 @@ export default function MobileSidebar({
         </div>
 
         {/* Account — pinned bottom */}
-        <div className="shrink-0 p-5 border-t border-stone-100">
+        <div className="shrink-0 p-5 border-t border-stone-100 relative z-10 bg-white">
           {loading ? (
             <div className="w-full h-12 bg-stone-100 animate-pulse rounded" />
           ) : user ? (
