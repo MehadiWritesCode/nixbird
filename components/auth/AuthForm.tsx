@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ROUTES } from "@/constants/routes";
-import { Turnstile } from "@marsidev/react-turnstile";
+import { Turnstile, TurnstileInstance } from "@marsidev/react-turnstile";
 import Image from "next/image";
 
 type AuthStep = "idle" | "sent";
@@ -17,17 +17,29 @@ export default function AuthForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/account/profile";
 
-  const [step, setStep] = useState<AuthStep>("idle");
-  const [email, setEmail] = useState("");
-  const [isInteracting, setIsInteracting] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [step, setStep]                     = useState<AuthStep>("idle");
+  const [email, setEmail]                   = useState("");
+  const [loading, setLoading]               = useState(false);
+  const [googleLoading, setGoogleLoading]   = useState(false);
+  const [error, setError]                   = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileKey, setTurnstileKey] = useState(0);
+  const [turnstileKey, setTurnstileKey]     = useState(0);
+
+  // Ref to the Turnstile instance — lets us call .getResponse() for fresh token
+  const turnstileRef = useRef<TurnstileInstance>(null);
 
   const supabase = createClient();
+
+  const resetTurnstile = () => {
+    turnstileRef.current?.reset();
+    setTurnstileKey((k) => k + 1); // remount as fallback
+  };
+
+  /** Get the current token directly from the widget */
+  const getFreshToken = (): string | null => {
+    const token = turnstileRef.current?.getResponse();
+    return token && token.length > 0 ? token : null;
+  };
 
   const startCooldown = (seconds = 60) => {
     setResendCooldown(seconds);
@@ -54,29 +66,44 @@ export default function AuthForm() {
     }
   };
 
-  const sendMagicLink = async () => {
+  const sendMagicLink = async (): Promise<boolean> => {
+    // Always read the freshest token right before the API call
+    const token = getFreshToken();
+
+    if (!token) {
+      setError("CAPTCHA not verified yet. Please wait a moment and try again.");
+      resetTurnstile();
+      return false;
+    }
+
     const res = await fetch("/api/auth/magic-link", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, turnstileToken, callbackUrl }),
+      body: JSON.stringify({ email, turnstileToken: token, callbackUrl }),
     });
+
     const data = await res.json();
+
     if (!res.ok) {
-      setError(data.error ?? "Something went wrong.");
+      setError(data.error ?? "Something went wrong. Please try again.");
+      // Always reset after a failed attempt — tokens are single-use
+      resetTurnstile();
       return false;
     }
+
     return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() || loading) return;
     setLoading(true);
     setError("");
     const ok = await sendMagicLink();
     if (ok) {
       setStep("sent");
       startCooldown();
+      resetTurnstile();
     }
     setLoading(false);
   };
@@ -88,8 +115,7 @@ export default function AuthForm() {
     const ok = await sendMagicLink();
     if (ok) {
       startCooldown();
-      setTurnstileToken("");
-      setTurnstileKey((k) => k + 1);
+      resetTurnstile();
     }
     setLoading(false);
   };
@@ -97,12 +123,30 @@ export default function AuthForm() {
   const handleBack = () => {
     setStep("idle");
     setError("");
-    setTurnstileToken("");
-    setTurnstileKey((k) => k + 1);
+    resetTurnstile();
   };
 
   return (
     <div className="w-full">
+      {/*
+        Invisible Turnstile — mounted once outside the visible UI.
+        In invisible mode it silently verifies in the background;
+        we just read the token via ref when we need it.
+      */}
+      <Turnstile
+        key={turnstileKey}
+        ref={turnstileRef}
+        siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+        options={{ theme: "light", size: "invisible" }}
+        onError={() => {
+          setError("CAPTCHA verification failed. Please refresh the page.");
+        }}
+        onExpire={() => {
+          // Token expired silently — reset so next submit gets a fresh one
+          resetTurnstile();
+        }}
+      />
+
       {/* Logo */}
       <div className="text-center mb-10">
         <Link href={ROUTES.home} className="inline-flex justify-center">
@@ -167,37 +211,15 @@ export default function AuthForm() {
                   id="auth-email"
                   type="email"
                   value={email}
-                  onChange={(e) => { setEmail(e.target.value); setIsInteracting(true); }}
-                  onFocus={() => setIsInteracting(true)}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onFocus={() => setError("")}
                   placeholder="your@email.com"
                   autoComplete="email"
                   required
-                  className={`w-full border pl-10 pr-4 py-3 text-[13px] text-stone-900 outline-none transition-colors bg-white tracking-wide ${
-                    isInteracting ? "border-stone-800" : "border-stone-200"
-                  }`}
+                  className="w-full border border-stone-200 focus:border-stone-800 pl-10 pr-4 py-3 text-[13px] text-stone-900 outline-none transition-colors bg-white tracking-wide"
                 />
               </div>
             </div>
-
-            {/* Captcha */}
-            <div className="relative">
-              <div
-                className={`absolute left-0 right-0 z-10 transition-opacity duration-500 ${
-                  isInteracting || email.length > 3 ? "opacity-100" : "opacity-0 pointer-events-none"
-                }`}
-              >
-                <Turnstile
-                  key={turnstileKey}
-                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-                  onSuccess={(token) => setTurnstileToken(token)}
-                  options={{ theme: "light", size: "flexible" }}
-                  onError={() => setError("CAPTCHA verification failed.")}
-                  onExpire={() => { setTurnstileToken(""); setError("CAPTCHA expired."); }}
-                />
-              </div>
-            </div>
-
-            <div className="h-0" aria-hidden="true" />
 
             {error && (
               <div className="flex items-start gap-2">
@@ -227,7 +249,7 @@ export default function AuthForm() {
           </p>
         </>
       ) : (
-        /* Sent state */
+        /* ── Sent state ── */
         <div className="flex flex-col items-center gap-5 text-center">
           <CheckCircle className="w-10 h-10 text-stone-400" strokeWidth={1} />
           <div className="flex flex-col gap-1.5">
@@ -246,15 +268,6 @@ export default function AuthForm() {
           )}
 
           <div className="flex flex-col items-center gap-3 w-full">
-            {resendCooldown === 0 && (
-              <Turnstile
-                key={turnstileKey}
-                siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-                onSuccess={(token) => setTurnstileToken(token)}
-                onError={() => setError("CAPTCHA verification failed.")}
-                onExpire={() => setTurnstileToken("")}
-              />
-            )}
             <button
               onClick={handleResend}
               disabled={resendCooldown > 0 || loading}
@@ -268,6 +281,7 @@ export default function AuthForm() {
                 "Resend email"
               )}
             </button>
+
             <button
               onClick={handleBack}
               className="text-[11px] tracking-[0.1em] uppercase text-stone-300 hover:text-stone-600 transition-colors"

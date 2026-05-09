@@ -38,7 +38,8 @@ export default function NewArrivals({ products }: Props) {
       {products.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 divide-x divide-y divide-stone-200 border-t border-stone-200">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-0.5 gap-y-10">
+
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
@@ -77,7 +78,7 @@ function ProductCard({ product }: { product: Product }) {
     : null;
 
   return (
-    <Link href={href} className="group block relative bg-white">
+    <Link href={href} className="group block">
       {/* Image */}
       <div className="relative aspect-[3/4] bg-[#f0ede8] overflow-hidden">
         {product.images?.[0] ? (
@@ -107,9 +108,9 @@ function ProductCard({ product }: { product: Product }) {
         )}
       </div>
 
-   
+
 {/* Info */}
-<div className="px-3 py-2.5 border-t border-stone-200 flex flex-col md:flex-row md:items-center md:justify-between gap-1">
+<div className="px-3 pt-3 pb-1 flex flex-col md:flex-row md:items-center md:justify-between gap-1">
   <p className="text-[13px] text-black tracking-wide group-hover:opacity-50 transition-opacity duration-300 truncate">
     {product.name}
   </p>
