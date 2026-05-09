@@ -1,45 +1,34 @@
-// components/ui/LocationSelector.tsx
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Loader2, ChevronDown, Search, X } from 'lucide-react'
+import { Loader2, ChevronDown, X } from 'lucide-react'
 import { useBangladeshLocation, LocationState } from '@/hooks/useBangladeshLocation'
 
-// ─────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────
 type LocationItem = { id: string; name: string; bn_name: string }
 
 type SearchableSelectProps = {
-  label: string
-  value: string
-  options: LocationItem[]
+  label:       string
+  value:       string
+  options:     LocationItem[]
   placeholder: string
-  disabled?: boolean
-  loading?: boolean
-  onChange: (id: string) => void
+  disabled?:   boolean
+  loading?:    boolean
+  onChange:    (id: string) => void
 }
 
-// ─────────────────────────────────────────
-// SearchableSelect — reusable dropdown with search
-// ─────────────────────────────────────────
+const labelClass = 'block text-[11px] tracking-[0.14em] uppercase text-stone-600 mb-2 font-medium'
+
 function SearchableSelect({
-  label,
-  value,
-  options,
-  placeholder,
-  disabled = false,
-  loading = false,
-  onChange,
+  label, value, options, placeholder,
+  disabled = false, loading = false, onChange,
 }: SearchableSelectProps) {
-  const [open, setOpen]   = useState(false)
+  const [open,  setOpen]  = useState(false)
   const [query, setQuery] = useState('')
-  const containerRef      = useRef<HTMLDivElement>(null)
-  const searchRef         = useRef<HTMLInputElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const inputRef     = useRef<HTMLInputElement>(null)
 
   const selected = options.find(o => o.id === value)
 
-  // Search both English and Bangla
   const filtered = query.trim()
     ? options.filter(o =>
         o.name.toLowerCase().includes(query.toLowerCase()) ||
@@ -47,7 +36,7 @@ function SearchableSelect({
       )
     : options
 
-  // Close on outside click
+  // outside click → close
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -59,10 +48,22 @@ function SearchableSelect({
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  // Auto-focus search on open
+  // auto-focus input when opened
   useEffect(() => {
-    if (open) setTimeout(() => searchRef.current?.focus(), 50)
+    if (open) setTimeout(() => inputRef.current?.focus(), 30)
   }, [open])
+
+  const handleOpen = () => {
+    if (disabled || loading) return
+    if (!open) {
+      // pre-fill query with current selection so user can refine easily
+      setQuery(selected ? selected.name : '')
+      setOpen(true)
+    } else {
+      setOpen(false)
+      setQuery('')
+    }
+  }
 
   const handleSelect = (id: string) => {
     onChange(id)
@@ -74,82 +75,95 @@ function SearchableSelect({
     e.stopPropagation()
     onChange('')
     setQuery('')
+    setOpen(false)
   }
 
-  const labelClass = 'text-[10px] tracking-[0.14em] uppercase text-stone-400 block mb-1 font-medium'
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setOpen(false)
+      setQuery('')
+    }
+    if (e.key === 'Enter' && filtered.length === 1) {
+      handleSelect(filtered[0].id)
+    }
+  }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="pb-5">
       <label className={labelClass}>
         {label}
         {loading && (
           <Loader2
-            className="inline w-2.5 h-2.5 ml-1.5 animate-spin text-stone-300"
+            className="inline w-3 h-3 ml-1.5 animate-spin text-stone-400"
             strokeWidth={2}
           />
         )}
       </label>
 
-      {/* Trigger button */}
-      <button
-        type="button"
-        disabled={disabled || loading}
-        onClick={() => !disabled && !loading && setOpen(prev => !prev)}
-        className={`
-          w-full flex items-center justify-between
-          border-b px-0 py-3 text-[13px] outline-none transition-all text-left
-          ${open ? 'border-stone-800' : 'border-stone-200'}
-          ${disabled || loading
-            ? 'text-stone-300 cursor-not-allowed'
-            : 'text-stone-700 cursor-pointer hover:border-stone-400'}
-        `}
+      {/* trigger row — becomes an inline search field when open */}
+      <div className="relative">
+      <div
+        onClick={handleOpen}
+        className={[
+          'w-full flex items-center pb-2 bg-transparent border-b transition-colors',
+          open
+            ? 'border-stone-700'
+            : disabled || loading
+              ? 'border-stone-200'
+              : 'border-stone-300',
+          disabled || loading ? 'cursor-not-allowed' : 'cursor-pointer',
+        ].join(' ')}
       >
-        <span className={selected ? 'text-stone-700' : 'text-stone-300'}>
-          {loading ? 'Loading...' : selected ? selected.name : placeholder}
-        </span>
+        {open ? (
+          /* ── inline search input ── */
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onClick={e => e.stopPropagation()} // prevent toggle on input click
+            onKeyDown={handleKeyDown}
+            placeholder="Search..."
+            className="flex-1 text-[13px] text-stone-800 placeholder:text-stone-300 outline-none bg-transparent tracking-wide"
+          />
+        ) : (
+          /* ── display value / placeholder ── */
+          <span
+            className={`flex-1 text-[13px] tracking-wide ${
+              disabled || loading
+                ? 'text-stone-300'
+                : selected
+                  ? 'text-stone-800'
+                  : 'text-stone-300'
+            }`}
+          >
+            {loading ? 'Loading...' : selected ? selected.name : placeholder}
+          </span>
+        )}
 
         <div className="flex items-center gap-1 shrink-0 ml-2">
-          {selected && !disabled && (
+          {/* clear button — only visible when closed & a value is selected */}
+          {selected && !disabled && !open && (
             <span
               onClick={handleClear}
-              className="p-0.5 text-stone-300 hover:text-stone-600 transition-colors cursor-pointer"
+              className="p-0.5 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
             >
-              <X className="w-3 h-3" strokeWidth={2} />
+              <X className="w-3 h-3" strokeWidth={1.5} />
             </span>
           )}
           <ChevronDown
-            className={`w-3.5 h-3.5 text-stone-300 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+            className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
             strokeWidth={1.5}
           />
         </div>
-      </button>
+      </div>
 
-      {/* Dropdown panel */}
+      {/* dropdown list */}
       {open && (
-        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-stone-100 shadow-lg shadow-stone-900/5">
-
-          {/* Search input */}
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-stone-100">
-            <Search className="w-3 h-3 text-stone-300 shrink-0" strokeWidth={1.5} />
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search in English or বাংলা..."
-              className="flex-1 text-[12px] text-stone-700 placeholder:text-stone-300 outline-none bg-transparent"
-            />
-            {query && (
-              <button onClick={() => setQuery('')} className="text-stone-300 hover:text-stone-500">
-                <X className="w-3 h-3" strokeWidth={2} />
-              </button>
-            )}
-          </div>
-
-          {/* Options list */}
-          <div className="max-h-52 overflow-y-auto overscroll-contain">
+        <div className="absolute top-full left-0 right-0 z-50 bg-white border border-stone-200 shadow-sm">
+          <div className="max-h-48 overflow-y-auto overscroll-contain">
             {filtered.length === 0 ? (
-              <p className="px-3 py-4 text-[11px] text-stone-300 text-center tracking-wide">
+              <p className="px-3 py-4 text-[12px] text-stone-400 text-center tracking-wide">
                 No results found
               </p>
             ) : (
@@ -157,13 +171,14 @@ function SearchableSelect({
                 <button
                   key={opt.id}
                   type="button"
+                  onMouseDown={e => e.preventDefault()}
                   onClick={() => handleSelect(opt.id)}
-                  className={`
-                    w-full text-left px-3 py-2.5 text-[12px] transition-colors
-                    ${opt.id === value
-                      ? 'bg-stone-900 text-white'
-                      : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'}
-                  `}
+                  className={[
+                    'w-full text-left px-3 py-2.5 text-[13px] tracking-wide transition-colors',
+                    opt.id === value
+                      ? 'bg-stone-800 text-white'
+                      : 'text-stone-700 hover:bg-stone-50',
+                  ].join(' ')}
                 >
                   {opt.name}
                 </button>
@@ -172,29 +187,27 @@ function SearchableSelect({
           </div>
         </div>
       )}
+      </div>{/* end relative wrapper */}
     </div>
   )
 }
 
-// ─────────────────────────────────────────
-// Props
-// ─────────────────────────────────────────
+/* ─────────────────────────────────────────── */
+/*  LocationSelector                           */
+/* ─────────────────────────────────────────── */
+
 type Props = {
-  onChange: (loc: LocationState) => void
-  initial?: Partial<LocationState>
-  addressLineLabel?: string
-  addressLineValue?: string
-  onAddressLineChange?: (val: string) => void
-  addressLineError?: string
+  onChange:                (loc: LocationState) => void
+  initial?:                Partial<LocationState>
+  addressLineLabel?:       string
+  addressLineValue?:       string
+  onAddressLineChange?:    (val: string) => void
+  addressLineError?:       string
   addressLinePlaceholder?: string
 }
 
-// ─────────────────────────────────────────
-// LocationSelector
-// ─────────────────────────────────────────
 export default function LocationSelector({
-  onChange,
-  initial,
+  onChange, initial,
   addressLineLabel       = 'House / Road / Area',
   addressLineValue       = '',
   onAddressLineChange,
@@ -208,21 +221,14 @@ export default function LocationSelector({
     selectDivision, selectDistrict, selectUpazila, selectUnion,
   } = useBangladeshLocation(initial)
 
-  const labelClass = 'text-[10px] tracking-[0.14em] uppercase text-stone-400 block mb-1 font-medium'
-  const inputBase  = 'w-full bg-transparent border-b px-0 py-3 text-[13px] text-stone-700 outline-none transition-all placeholder:text-stone-300 rounded-none'
-  const inputClass = (hasError?: boolean) =>
-    `${inputBase} ${hasError ? 'border-red-400 focus:border-red-500' : 'border-stone-200 focus:border-stone-800'}`
-
-  // ── Handlers (no stale state) ──
-
   const handleDivision = useCallback((id: string) => {
     const name = divisions.find(d => d.id === id)?.name ?? ''
     selectDivision(id)
     onChange({
-      divisionId: id,   division:   name,
-      districtId: '',   district:   '',
-      upazilaId:  '',   upazila:    '',
-      unionId:    '',   union_name: '',
+      divisionId: id, division: name,
+      districtId: '', district: '',
+      upazilaId: '',  upazila: '',
+      unionId: '',    union_name: '',
     })
   }, [divisions, selectDivision, onChange])
 
@@ -230,10 +236,10 @@ export default function LocationSelector({
     const name = districts.find(d => d.id === id)?.name ?? ''
     selectDistrict(id)
     onChange({
-      divisionId: location.divisionId, division:   location.division,
-      districtId: id,                  district:   name,
-      upazilaId:  '',                  upazila:    '',
-      unionId:    '',                  union_name: '',
+      divisionId: location.divisionId, division: location.division,
+      districtId: id, district: name,
+      upazilaId: '',  upazila: '',
+      unionId: '',    union_name: '',
     })
   }, [districts, location.divisionId, location.division, selectDistrict, onChange])
 
@@ -241,10 +247,10 @@ export default function LocationSelector({
     const name = upazilas.find(u => u.id === id)?.name ?? ''
     selectUpazila(id)
     onChange({
-      divisionId: location.divisionId, division:   location.division,
-      districtId: location.districtId, district:   location.district,
-      upazilaId:  id,                  upazila:    name,
-      unionId:    '',                  union_name: '',
+      divisionId: location.divisionId, division: location.division,
+      districtId: location.districtId, district: location.district,
+      upazilaId: id, upazila: name,
+      unionId: '',   union_name: '',
     })
   }, [upazilas, location, selectUpazila, onChange])
 
@@ -255,10 +261,8 @@ export default function LocationSelector({
   }, [unions, location, selectUnion, onChange])
 
   return (
-    <div className="space-y-6">
-
-      {/* 4 searchable dropdowns */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
+    <div className="space-y-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-0">
         <SearchableSelect
           label="Division"
           value={location.divisionId}
@@ -267,55 +271,55 @@ export default function LocationSelector({
           loading={loadingDivisions}
           onChange={handleDivision}
         />
-
         <SearchableSelect
           label="District"
           value={location.districtId}
           options={districts}
-          placeholder={!location.divisionId ? 'Select division first' : 'Select district'}
+          placeholder="Select district"
           disabled={!location.divisionId}
           loading={loadingDistricts}
           onChange={handleDistrict}
         />
-
         <SearchableSelect
           label="Upazila"
           value={location.upazilaId}
           options={upazilas}
-          placeholder={!location.districtId ? 'Select district first' : 'Select upazila'}
+          placeholder="Select upazila"
           disabled={!location.districtId}
           loading={loadingUpazilas}
           onChange={handleUpazila}
         />
-
         <SearchableSelect
           label="Union"
           value={location.unionId}
           options={unions}
-          placeholder={!location.upazilaId ? 'Select upazila first' : 'Select union'}
+          placeholder="Select union"
           disabled={!location.upazilaId}
           loading={loadingUnions}
           onChange={handleUnion}
         />
       </div>
 
-      {/* Address line input */}
       {onAddressLineChange && (
-        <div>
+        <div className="pb-5">
           <label className={labelClass}>{addressLineLabel} *</label>
           <input
             type="text"
             value={addressLineValue}
             onChange={e => onAddressLineChange(e.target.value)}
             placeholder={addressLinePlaceholder}
-            className={inputClass(!!addressLineError)}
+            className={[
+              'w-full border-b pb-2 text-[13px] text-stone-800 outline-none bg-transparent transition-colors placeholder:text-stone-300 tracking-wide',
+              addressLineError
+                ? 'border-red-400 focus:border-red-500'
+                : 'border-stone-300 focus:border-stone-700',
+            ].join(' ')}
           />
           {addressLineError && (
-            <p className="text-[10px] text-red-400 mt-1">{addressLineError}</p>
+            <p className="text-[11px] text-red-500 mt-1 tracking-wide">{addressLineError}</p>
           )}
         </div>
       )}
-
     </div>
   )
 }

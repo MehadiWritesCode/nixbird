@@ -49,7 +49,9 @@ export default function MobileSidebar({
       {/* Backdrop */}
       <div
         className={`fixed inset-0 z-40 bg-black/30 transition-opacity duration-300 md:hidden ${
-          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          open
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none"
         }`}
         onClick={handleClose}
         aria-hidden="true"
@@ -65,34 +67,33 @@ export default function MobileSidebar({
         aria-label="Navigation menu"
       >
         {/* Header */}
-{/* Header */}
-<div className="flex items-center justify-between h-14 border-b border-stone-100 shrink-0">
-  <Link
-    href={ROUTES.home}
-    onClick={handleClose}
-    className="flex items-center pl-5"
-  >
-    <Image
-      src="/logo.png"
-      alt="Nixbird"
-      width={42}
-      height={42}
-      priority
-      style={{ width: "auto", height: "42px" }}
-    />
-  </Link>
-  <button
-    onClick={handleClose}
-    className="p-1.5 mr-4 text-stone-400 hover:text-black transition-colors"
-    aria-label="Close menu"
-  >
-    <X className="w-5 h-5" strokeWidth={1.5} />
-  </button>
-</div>
+        {/* Header */}
+        <div className="flex items-center justify-between h-14 border-b border-stone-100 shrink-0">
+          <Link
+            href={ROUTES.home}
+            onClick={handleClose}
+            className="flex items-center pl-5"
+          >
+            <Image
+              src="/logo.png"
+              alt="Nixbird"
+              width={42}
+              height={42}
+              priority
+              style={{ width: "auto", height: "42px" }}
+            />
+          </Link>
+          <button
+            onClick={handleClose}
+            className="p-1.5 mr-4 text-stone-400 hover:text-black transition-colors"
+            aria-label="Close menu"
+          >
+            <X className="w-5 h-5" strokeWidth={1.5} />
+          </button>
+        </div>
 
         {/* Scrollable nav */}
         <div className="flex-1 overflow-y-auto py-2">
-
           {/* Home */}
           <div className="border-b border-stone-100 mx-5">
             <Link
@@ -180,7 +181,9 @@ export default function MobileSidebar({
                     onClick={handleClose}
                     aria-current={isActive ? "page" : undefined}
                     className={`flex items-center gap-2 py-4 text-[13px] tracking-[0.12em] font-medium uppercase transition-colors ${
-                      isActive ? "text-black" : "text-stone-600 hover:text-black"
+                      isActive
+                        ? "text-black"
+                        : "text-stone-600 hover:text-black"
                     }`}
                   >
                     {link.label}

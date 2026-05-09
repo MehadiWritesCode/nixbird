@@ -127,7 +127,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
       const dest = await getRoleDestination(user.id);
       router.push(dest);
     },
-    [user, router]
+    [user, router],
   );
 
   return (
@@ -145,22 +145,21 @@ export default function Navbar({ menCategories }: NavbarProps) {
         }`}
       >
         <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
-
           {/* Logo */}
           <Link
-  href={ROUTES.home}
-  className="shrink-0 flex items-center relative z-10"
-  aria-label="Nixbird home"
->
-  <Image
-    src="/logo.png"
-    alt="Nixbird"
-    width={30}
-    height={30}
-    priority
-    style={{ width: "50px", height: "auto" }}
-  />
-</Link>
+            href={ROUTES.home}
+            className="shrink-0 flex items-center relative z-10"
+            aria-label="Nixbird home"
+          >
+            <Image
+              src="/logo.png"
+              alt="Nixbird"
+              width={50}
+              height={30}
+              priority
+              style={{ width: "50px", height: "auto" }}
+            />
+          </Link>
 
           {/* Desktop Nav */}
           <ul className="hidden md:flex items-center gap-8 list-none">
@@ -177,7 +176,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
                     className={`text-[13px] tracking-[0.1em] font-medium uppercase transition-colors relative group ${
-                      isActive ? "text-black" : "text-stone-600 hover:text-black"
+                      isActive
+                        ? "text-black"
+                        : "text-stone-600 hover:text-black"
                     }`}
                   >
                     {link.label}
@@ -203,7 +204,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
           {/* Action Icons */}
           <div className="flex items-center gap-1 md:gap-2 shrink-0">
-
             {/* Search */}
             <button
               onClick={searchOpen ? closeSearch : openSearch}
@@ -211,9 +211,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
               aria-label={searchOpen ? "Close search" : "Open search"}
             >
               {searchOpen ? (
-                <IconX size={20} stroke={1.5} />
+                <IconX size={22} stroke={1.5} />
               ) : (
-                <IconSearch size={20} stroke={1.5} />
+                <IconSearch size={22} stroke={1.5} />
               )}
             </button>
 
@@ -227,9 +227,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
               aria-current={isWishlist ? "page" : undefined}
             >
               {isWishlist ? (
-                <IconHeartFilled size={20} />
+                <IconHeartFilled size={22} />
               ) : (
-                <IconHeart size={20} stroke={1.5} />
+                <IconHeart size={22} stroke={1.5} />
               )}
               {mounted && wishlistCount > 0 && (
                 <span className={badgeClass}>{formatCount(wishlistCount)}</span>
@@ -244,9 +244,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
               aria-current={isCart ? "page" : undefined}
             >
               {isCart ? (
-                <IconShoppingCartFilled size={20} />
+                <IconShoppingCartFilled size={22} />
               ) : (
-                <IconShoppingCart size={20} stroke={1.5} />
+                <IconShoppingCart size={22} stroke={1.5} />
               )}
               {mounted && cartCount > 0 && (
                 <span className={badgeClass}>{formatCount(cartCount)}</span>
@@ -256,7 +256,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
             {/* User — Desktop */}
             {loading ? (
               <div className="hidden md:block p-1.5">
-                <IconUser size={20} stroke={1.5} className="text-stone-300" />
+                <IconUser size={22} stroke={1.5} className="text-stone-300" />
               </div>
             ) : (
               <button
@@ -264,7 +264,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 className={`hidden md:block ${actionBtnClass}`}
                 aria-label="My account"
               >
-                <IconUser size={20} stroke={1.5} />
+                <IconUser size={22} stroke={1.5} />
               </button>
             )}
 
