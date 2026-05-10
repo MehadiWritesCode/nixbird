@@ -53,6 +53,10 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
   );
   const getSizeStock = (size: string) => sizeStock[size] ?? 0;
 
+  useEffect(() => {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  }, [product.id]);
+
   // Save to recently viewed on mount
   useEffect(() => {
     addProduct({

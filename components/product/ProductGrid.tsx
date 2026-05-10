@@ -377,11 +377,7 @@ export default function ProductGrid({
             >
               {title}
             </h1>
-            <span className="text-[11px] text-stone-400 tracking-wide">
-              {hasActiveFilters
-                ? `${filteredProducts.length} of ${totalCount}`
-                : `${totalCount} products`}
-            </span>
+            
           </div>
           <div className="flex items-center gap-3">
             {/* Mobile filter button */}

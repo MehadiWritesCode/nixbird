@@ -9,15 +9,15 @@ const inputClass = (hasError?: boolean) =>
   `${inputBase} ${hasError ? 'border-red-400 focus:border-red-500' : 'border-stone-200 focus:border-stone-800'}`
 
 interface AddressFormProps {
-  form:           AddressFormState
-  location:       LocationState
-  errors:         AddressErrors
-  loading:        boolean
-  onFormChange:   (patch: Partial<AddressFormState>) => void
+  form:             AddressFormState
+  location:         LocationState
+  errors:           AddressErrors
+  loading:          boolean
+  onFormChange:     (patch: Partial<AddressFormState>) => void
   onLocationChange: (loc: LocationState) => void
-  onErrorClear:   (field: keyof AddressErrors) => void
-  onSave:         () => void
-  onCancel:       () => void
+  onErrorClear:     (field: keyof AddressErrors) => void
+  onSave:           () => void
+  onCancel:         () => void
 }
 
 export function AddressForm({
@@ -32,19 +32,7 @@ export function AddressForm({
   onCancel,
 }: AddressFormProps) {
   return (
-    <div className="px-6 lg:px-10 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <p className="text-[10px] tracking-[0.18em] uppercase text-stone-600 font-semibold">
-          New Address
-        </p>
-        <button
-          onClick={onCancel}
-          className="text-[10px] tracking-[0.1em] uppercase text-stone-300 hover:text-stone-500 transition-colors"
-        >
-          Cancel
-        </button>
-      </div>
-
+    <div className="px-6 lg:px-10 py-6">
       <div className="space-y-6">
 
         {/* Row 1 — name / phone / label */}

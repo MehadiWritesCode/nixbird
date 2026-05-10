@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { X, ChevronDown, LogIn, User } from "lucide-react";
+import { X, ChevronRight, ChevronLeft, LogIn, User } from "lucide-react";
 import { useState } from "react";
 import { ROUTES } from "@/constants/routes";
 import { Category } from "@/lib/queries/categories";
@@ -36,7 +36,6 @@ export default function MobileSidebar({
   const [menAccordionOpen, setMenAccordionOpen] = useState(false);
   const pathname = usePathname();
 
-  const isMenActive = pathname === ROUTES.men || pathname.startsWith("/men/");
   const isHomeActive = pathname === ROUTES.home;
 
   const handleClose = () => {
@@ -48,10 +47,8 @@ export default function MobileSidebar({
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-black/30 transition-opacity duration-300 md:hidden ${
-          open
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
+        className={`fixed inset-0 z-40 bg-black/25 transition-opacity duration-300 md:hidden ${
+          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
         onClick={handleClose}
         aria-hidden="true"
@@ -59,7 +56,7 @@ export default function MobileSidebar({
 
       {/* Drawer */}
       <div
-        className={`fixed top-0 left-0 h-full w-[300px] bg-white z-50 flex flex-col transition-transform duration-300 ease-in-out md:hidden ${
+        className={`fixed top-0 left-0 h-full w-[300px] bg-white z-50 flex flex-col transition-transform duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
         role="dialog"
@@ -67,86 +64,76 @@ export default function MobileSidebar({
         aria-label="Navigation menu"
       >
         {/* Header */}
-        {/* Header */}
-        <div className="flex items-center justify-between h-14 border-b border-stone-100 shrink-0">
-          <Link
-            href={ROUTES.home}
-            onClick={handleClose}
-            className="flex items-center pl-5"
-          >
+        <div className="flex items-center justify-between h-[68px] px-5 shrink-0 border-b border-stone-100">
+          <Link href={ROUTES.home} onClick={handleClose} className="flex items-center">
             <Image
               src="/logo.png"
               alt="Nixbird"
-              width={42}
-              height={42}
+              width={56}
+              height={56}
               priority
-              style={{ width: "auto", height: "42px" }}
+              style={{ width: "auto", height: "48px" }}
             />
           </Link>
           <button
             onClick={handleClose}
-            className="p-1.5 mr-4 text-stone-400 hover:text-black transition-colors"
             aria-label="Close menu"
+            className="p-2 text-black hover:opacity-50 transition-opacity"
           >
-            <X className="w-5 h-5" strokeWidth={1.5} />
+            <X className="w-[20px] h-[20px]" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Scrollable nav */}
-        <div className="flex-1 overflow-y-auto py-2">
+        <nav className="flex-1 overflow-y-auto overscroll-contain">
+
           {/* Home */}
-          <div className="border-b border-stone-100 mx-5">
+          <div className="border-b border-stone-200">
             <Link
               href={ROUTES.home}
               onClick={handleClose}
               aria-current={isHomeActive ? "page" : undefined}
-              className={`flex items-center py-4 text-[13px] tracking-[0.12em] font-medium uppercase transition-colors ${
-                isHomeActive ? "text-black" : "text-stone-600 hover:text-black"
-              }`}
+              className="flex items-center justify-between px-5 py-[18px] text-[14px] font-normal tracking-normal normal-case text-black leading-none"
             >
               Home
-              {isHomeActive && (
-                <span className="ml-2 w-1 h-1 rounded-full bg-black inline-block" />
-              )}
             </Link>
           </div>
 
           {/* Men accordion */}
-          <div className="border-b border-stone-100 mx-5">
+          <div className="border-b border-stone-200">
             <button
               onClick={() => setMenAccordionOpen((p) => !p)}
-              className={`w-full flex items-center justify-between py-4 text-[13px] tracking-[0.12em] font-medium uppercase transition-colors ${
-                isMenActive ? "text-black" : "text-stone-600 hover:text-black"
-              }`}
               aria-expanded={menAccordionOpen}
+              className="w-full flex items-center justify-between px-5 py-[18px] text-[14px] font-normal tracking-normal normal-case text-black leading-none"
             >
-              <span className="flex items-center gap-2">
-                Men
-                {isMenActive && (
-                  <span className="w-1 h-1 rounded-full bg-black inline-block" />
-                )}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 text-stone-400 ${
-                  menAccordionOpen ? "rotate-180" : ""
-                }`}
-                strokeWidth={1.5}
-              />
+              {menAccordionOpen ? (
+                <span className="flex items-center gap-3">
+                  <ChevronLeft className="w-[18px] h-[18px] text-black flex-shrink-0" strokeWidth={1.5} />
+                  Men
+                </span>
+              ) : (
+                <span>Men</span>
+              )}
+              {!menAccordionOpen && (
+                <ChevronRight className="w-[18px] h-[18px] text-black flex-shrink-0" strokeWidth={1.5} />
+              )}
             </button>
 
-            {menAccordionOpen && (
-              <div className="pb-3 flex flex-col">
+            {/* Sub-list */}
+            <div
+              className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-out ${
+                menAccordionOpen ? "max-h-[600px] opacity-100" : "max-h-0 opacity-0"
+              }`}
+            >
+              <div className="flex flex-col">
                 <Link
                   href={ROUTES.men}
                   onClick={handleClose}
-                  className={`py-2.5 pl-3 text-[12px] tracking-wide transition-all block ${
-                    pathname === ROUTES.men
-                      ? "text-black font-medium"
-                      : "text-stone-400 hover:text-black"
-                  }`}
+                  className="px-5 py-[18px] text-[14px] font-normal text-black leading-none border-b border-stone-200 hover:opacity-50 transition-opacity duration-150"
                 >
                   All Men&apos;s
                 </Link>
+
                 {menCategories.map((cat) => {
                   const catHref = ROUTES.category("men", cat.slug);
                   return (
@@ -154,18 +141,24 @@ export default function MobileSidebar({
                       key={cat.id}
                       href={catHref}
                       onClick={handleClose}
-                      className={`py-2.5 pl-3 text-[12px] tracking-wide transition-all block ${
-                        pathname === catHref
-                          ? "text-black font-medium"
-                          : "text-stone-400 hover:text-black"
-                      }`}
+                      className="px-5 py-[18px] text-[14px] font-normal text-black leading-none border-b border-stone-200 last:border-none hover:opacity-50 transition-opacity duration-150"
                     >
                       {cat.name}
                     </Link>
                   );
                 })}
+
+                <div className="px-5 py-4 border-b border-stone-200">
+                  <Link
+                    href={ROUTES.men}
+                    onClick={handleClose}
+                    className="text-[10px] font-semibold tracking-[0.16em] uppercase text-black border-b border-black pb-[2px] hover:opacity-40 transition-opacity duration-150"
+                  >
+                    View all →
+                  </Link>
+                </div>
               </div>
-            )}
+            </div>
           </div>
 
           {/* Other nav links */}
@@ -174,29 +167,23 @@ export default function MobileSidebar({
               link.active &&
               (pathname === link.href || pathname.startsWith(link.href + "/"));
             return (
-              <div key={link.label} className="border-b border-stone-100 mx-5">
+              <div key={link.label} className="border-b border-stone-200">
                 {link.active ? (
                   <Link
                     href={link.href}
                     onClick={handleClose}
                     aria-current={isActive ? "page" : undefined}
-                    className={`flex items-center gap-2 py-4 text-[13px] tracking-[0.12em] font-medium uppercase transition-colors ${
-                      isActive
-                        ? "text-black"
-                        : "text-stone-600 hover:text-black"
-                    }`}
+                    className="flex items-center justify-between px-5 py-[18px] text-[14px] font-normal tracking-normal normal-case text-black leading-none hover:opacity-50 transition-opacity duration-150"
                   >
                     {link.label}
-                    {isActive && (
-                      <span className="w-1 h-1 rounded-full bg-black inline-block" />
-                    )}
+                    <ChevronRight className="w-[18px] h-[18px] text-black flex-shrink-0" strokeWidth={1.5} />
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-2.5 py-4">
-                    <span className="text-[13px] tracking-[0.12em] font-medium uppercase text-stone-300 select-none">
+                  <div className="flex items-center gap-3 px-5 py-[18px]">
+                    <span className="text-[14px] font-normal tracking-normal normal-case leading-none text-black/25 select-none">
                       {link.label}
                     </span>
-                    <span className="text-[8px] font-medium uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
+                    <span className="text-[8px] font-semibold uppercase tracking-[0.1em] text-amber-700 bg-amber-50 px-1.5 py-[3px] leading-none">
                       Soon
                     </span>
                   </div>
@@ -204,16 +191,16 @@ export default function MobileSidebar({
               </div>
             );
           })}
-        </div>
+        </nav>
 
         {/* Account — pinned bottom */}
-        <div className="shrink-0 p-5 border-t border-stone-100 relative z-10 bg-white">
+        <div className="shrink-0 p-5 border-t border-stone-200 bg-white">
           {loading ? (
-            <div className="w-full h-12 bg-stone-100 animate-pulse rounded" />
+            <div className="w-full h-[50px] bg-stone-100 animate-pulse rounded" />
           ) : user ? (
             <button
               onClick={() => onUserClick(handleClose)}
-              className="w-full flex items-center justify-center gap-3 bg-black text-white py-3.5 text-[12px] tracking-[0.16em] font-medium uppercase transition-all hover:bg-stone-800 active:bg-stone-900 active:scale-[0.99]"
+              className="w-full flex items-center justify-center gap-3 bg-black text-white py-[14px] text-[11px] tracking-[0.18em] font-semibold uppercase transition-all hover:bg-neutral-800 active:scale-[0.99]"
             >
               <User className="w-4 h-4" strokeWidth={1.5} />
               My Account
@@ -221,7 +208,7 @@ export default function MobileSidebar({
           ) : (
             <button
               onClick={() => onUserClick(handleClose)}
-              className="w-full flex items-center justify-center gap-3 bg-black text-white py-3.5 text-[12px] tracking-[0.16em] font-medium uppercase transition-all hover:bg-stone-800 active:bg-stone-900 active:scale-[0.99]"
+              className="w-full flex items-center justify-center gap-3 bg-black text-white py-[14px] text-[11px] tracking-[0.18em] font-semibold uppercase transition-all hover:bg-neutral-800 active:scale-[0.99]"
             >
               <LogIn className="w-4 h-4" strokeWidth={1.5} />
               Sign In

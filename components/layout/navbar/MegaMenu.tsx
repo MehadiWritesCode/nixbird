@@ -22,8 +22,9 @@ export default function MegaMenu({ menCategories }: MegaMenuProps) {
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
+      {/* Nav trigger — font matches NAV_LINKS */}
       <button
-        className={`flex items-center gap-1 text-[13px] tracking-[0.1em] font-medium uppercase transition-colors relative group ${
+        className={`flex items-center gap-1 text-[14px] font-normal tracking-normal normal-case transition-colors relative group ${
           isMenActive ? "text-black" : "text-stone-600 hover:text-black"
         }`}
         aria-haspopup="true"
@@ -41,101 +42,87 @@ export default function MegaMenu({ menCategories }: MegaMenuProps) {
         />
       </button>
 
+      {/* Dropdown panel */}
       <div
-        className={`absolute top-full left-1/2 -translate-x-1/2 bg-white border border-stone-200 border-t-2 border-t-black min-w-[520px] p-8 shadow-lg grid grid-cols-3 gap-8 z-[51] transition-all duration-200 ${
+        className={`absolute top-full left-1/2 -translate-x-1/2 bg-white border-t-2 border-t-black border border-stone-100 min-w-[360px] shadow-[0_8px_32px_rgba(0,0,0,0.08)] z-[51] transition-all duration-200 ${
           open
             ? "opacity-100 visible translate-y-0"
             : "opacity-0 invisible -translate-y-1 pointer-events-none"
         }`}
         role="menu"
       >
-        {/* Shop by Category */}
-        <div>
-          <p className="text-[10px] tracking-[0.18em] uppercase text-black font-semibold mb-5">
-            Shop by Category
-          </p>
-          <ul className="flex flex-col gap-3">
-            <li>
-              <Link
-                href={ROUTES.men}
-                className={`text-[13px] tracking-wide transition-colors font-medium ${
-                  pathname === ROUTES.men
-                    ? "text-black"
-                    : "text-stone-600 hover:text-black"
-                }`}
-                role="menuitem"
-              >
-                All Men&apos;s
-              </Link>
-            </li>
+        <div className="grid grid-cols-2 divide-x divide-stone-100">
+
+          {/* Left — categories */}
+          <div className="flex flex-col py-2">
+            <p className="px-6 pt-4 pb-3 text-[10px] tracking-[0.2em] uppercase text-black/40 font-semibold">
+              Shop by Category
+            </p>
+
+            <Link
+              href={ROUTES.men}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className={`px-6 py-[13px] text-[14px] font-normal text-black leading-none border-b border-stone-100 hover:opacity-50 transition-opacity duration-150 ${
+                pathname === ROUTES.men ? "opacity-50" : ""
+              }`}
+            >
+              All Men&apos;s
+            </Link>
+
             {menCategories.map((cat) => {
               const catHref = ROUTES.category("men", cat.slug);
               return (
-                <li key={cat.id}>
-                  <Link
-                    href={catHref}
-                    className={`text-[13px] tracking-wide transition-colors ${
-                      pathname === catHref
-                        ? "text-black font-medium"
-                        : "text-stone-500 hover:text-black"
-                    }`}
-                    role="menuitem"
-                  >
-                    {cat.name}
-                  </Link>
-                </li>
+                <Link
+                  key={cat.id}
+                  href={catHref}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className={`px-6 py-[13px] text-[14px] font-normal text-black leading-none border-b border-stone-100 last:border-none hover:opacity-50 transition-opacity duration-150 ${
+                    pathname === catHref ? "opacity-50" : ""
+                  }`}
+                >
+                  {cat.name}
+                </Link>
               );
             })}
-          </ul>
-        </div>
 
-        {/* Collections */}
-        <div>
-          <p className="text-[10px] tracking-[0.18em] uppercase text-black font-semibold mb-5">
-            Collections
-          </p>
-          <ul className="flex flex-col gap-3">
-            <li>
-              <Link
-                href={`${ROUTES.men}#new-arrivals`}
-                className="text-[13px] text-black tracking-wide font-medium hover:text-stone-600 transition-colors"
-                role="menuitem"
-              >
-                New Arrivals
-              </Link>
-            </li>
-            <li>
+            <div className="px-6 py-4">
               <Link
                 href={ROUTES.men}
-                className="text-[13px] text-stone-500 hover:text-black transition-colors tracking-wide"
-                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="text-[10px] font-semibold tracking-[0.18em] uppercase text-black border-b border-black pb-[2px] hover:opacity-40 transition-opacity duration-150"
               >
-                Best Sellers
+                View all →
               </Link>
-            </li>
-          </ul>
-        </div>
-
-        {/* Featured */}
-        <div>
-          <p className="text-[10px] tracking-[0.18em] uppercase text-stone-400 font-semibold mb-5">
-            Featured
-          </p>
-          <div className="p-4 flex flex-col justify-end min-h-[120px] relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-[#ede7db] to-[#d4c9b8]" />
-            <div className="relative z-10">
-              <p className="text-[9px] tracking-[0.15em] uppercase text-[#c4a882] mb-1">
-                New Drop
-              </p>
-              <p
-                className="text-[20px] font-light text-black"
-                style={{ fontFamily: "var(--font-cormorant)" }}
-              >
-                Oversized Tee
-              </p>
-              <p className="text-[12px] text-stone-500">From ৳850</p>
             </div>
           </div>
+
+          {/* Right — collections */}
+          <div className="flex flex-col py-2">
+            <p className="px-6 pt-4 pb-3 text-[10px] tracking-[0.2em] uppercase text-black/40 font-semibold">
+              Collections
+            </p>
+
+            <Link
+              href={`${ROUTES.men}#new-arrivals`}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="px-6 py-[13px] text-[14px] font-normal text-black leading-none border-b border-stone-100 hover:opacity-50 transition-opacity duration-150"
+            >
+              New Arrivals
+            </Link>
+
+            <Link
+              href={ROUTES.men}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="px-6 py-[13px] text-[14px] font-normal text-black leading-none border-b border-stone-100 hover:opacity-50 transition-opacity duration-150"
+            >
+              Best Sellers
+            </Link>
+          </div>
+
         </div>
       </div>
     </li>

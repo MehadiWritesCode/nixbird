@@ -1,4 +1,5 @@
 import { MapPin, Plus } from 'lucide-react'
+import { useRef, useEffect } from 'react'
 import { UserAddress } from '@/lib/queries/account'
 import type { LocationState } from '@/hooks/useBangladeshLocation'
 import type { AddressFormState, AddressErrors } from './types'
@@ -40,6 +41,17 @@ export function SavedAddresses({
   onSetDefault,
   onDeleteTarget,
 }: SavedAddressesProps) {
+  const formRef = useRef<HTMLDivElement>(null)
+
+  // form open হলে সেখানে scroll করো
+  useEffect(() => {
+    if (showAddForm && formRef.current) {
+      setTimeout(() => {
+        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 80)
+    }
+  }, [showAddForm])
+
   return (
     <div className="bg-white overflow-hidden">
 
@@ -82,9 +94,9 @@ export function SavedAddresses({
         </div>
       )}
 
-      {/* Address grid */}
+      {/* Address grid — form open থাকলে hide করো না, শুধু mute করো */}
       {addresses.length > 0 && (
-        <div className="px-6 lg:px-10 py-7">
+        <div className={`px-6 lg:px-10 py-7 transition-opacity duration-200 ${showAddForm ? 'opacity-40 pointer-events-none select-none' : ''}`}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {addresses.map((addr) => (
               <AddressCard
@@ -101,8 +113,22 @@ export function SavedAddresses({
 
       {/* Add address form */}
       {showAddForm && (
-        <>
-          {addresses.length > 0 && <div className="h-px bg-stone-100" />}
+        <div ref={formRef}>
+          {/* Clear visual separator */}
+          <div className="mx-6 lg:mx-10 border-t-2 border-stone-900" />
+          {/* Label strip */}
+          <div className="px-6 lg:px-10 pt-5 pb-0 flex items-center justify-between">
+            <p className="text-[10px] tracking-[0.18em] uppercase text-stone-900 font-semibold flex items-center gap-2">
+              <Plus className="w-3 h-3" strokeWidth={2.5} />
+              New Address
+            </p>
+            <button
+              onClick={onCancel}
+              className="text-[10px] tracking-[0.1em] uppercase text-stone-300 hover:text-stone-500 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
           <AddressForm
             form={addressForm}
             location={locationForm}
@@ -114,7 +140,7 @@ export function SavedAddresses({
             onSave={onSave}
             onCancel={onCancel}
           />
-        </>
+        </div>
       )}
     </div>
   )

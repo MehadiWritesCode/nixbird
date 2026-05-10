@@ -69,7 +69,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const isCart = pathname === ROUTES.cart;
   const isWishlist = pathname === ROUTES.wishlist;
 
-  // Close on route change
   useEffect(() => {
     startTransition(() => {
       setMobileOpen(false);
@@ -78,14 +77,12 @@ export default function Navbar({ menCategories }: NavbarProps) {
     });
   }, [pathname]);
 
-  // Scroll shadow
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  // Rehydrate stores
   useEffect(() => {
     const timer = setTimeout(() => {
       useCartStore.persist.rehydrate();
@@ -95,7 +92,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Lock body scroll
   useEffect(() => {
     document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
     return () => {
@@ -175,7 +171,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                   <Link
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`text-[13px] tracking-[0.1em] font-medium uppercase transition-colors relative group ${
+                    className={`text-[14px] font-normal tracking-normal normal-case transition-colors relative group ${
                       isActive
                         ? "text-black"
                         : "text-stone-600 hover:text-black"
@@ -191,7 +187,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                 </li>
               ) : (
                 <li key={link.label} className="flex items-center gap-1.5">
-                  <span className="text-[13px] tracking-[0.1em] font-medium uppercase text-stone-300 cursor-default select-none">
+                  <span className="text-[14px] font-normal tracking-normal normal-case text-stone-300 cursor-default select-none">
                     {link.label}
                   </span>
                   <span className="text-[8px] tracking-[0.08em] font-medium uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">

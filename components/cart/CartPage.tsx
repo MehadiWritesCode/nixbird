@@ -6,6 +6,7 @@ import { Minus, Plus, X, ShoppingBag, ArrowRight, Shield, RotateCcw, Truck } fro
 import { ROUTES } from '@/constants/routes'
 import { useCartStore } from '@/store/cartStore'
 import { useRouter } from 'next/navigation'
+import { BackLink } from '@/components/ui/BackLink'
 
 export default function CartPage() {
   const {
@@ -25,45 +26,57 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center gap-8 px-4 bg-white">
-        <div className="relative">
-          <div className="w-24 h-24 border border-stone-200 rounded-full flex items-center justify-center bg-stone-50">
-            <ShoppingBag className="w-9 h-9 text-stone-300" strokeWidth={1} />
-          </div>
-          <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#c4a882] rounded-full flex items-center justify-center">
-            <span className="text-white text-[10px] font-medium">0</span>
-          </div>
+      <div className="min-h-screen bg-white">
+        {/* Back link — empty state */}
+        <div className="px-4 sm:px-6 pt-5">
+          <BackLink />
         </div>
 
-        <div className="text-center space-y-2">
-          <p
-            className="text-[38px] font-light text-stone-800 tracking-wide leading-tight"
-            style={{ fontFamily: 'var(--font-cormorant)' }}
+        <div className="min-h-[80vh] flex flex-col items-center justify-center gap-8 px-4">
+          <div className="relative">
+            <div className="w-24 h-24 border border-stone-200 rounded-full flex items-center justify-center bg-stone-50">
+              <ShoppingBag className="w-9 h-9 text-stone-300" strokeWidth={1} />
+            </div>
+            <div className="absolute -top-1 -right-1 w-5 h-5 bg-stone-900 rounded-full flex items-center justify-center">
+              <span className="text-white text-[10px] font-medium">0</span>
+            </div>
+          </div>
+
+          <div className="text-center space-y-2">
+            <p
+              className="text-[38px] font-light text-stone-800 tracking-wide leading-tight"
+              style={{ fontFamily: 'var(--font-cormorant)' }}
+            >
+              Your bag is empty
+            </p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-stone-400">
+              Looks like you haven&apos;t added anything yet
+            </p>
+          </div>
+
+          <Link
+            href={ROUTES.men}
+            className="group inline-flex items-center gap-2.5 text-[11px] tracking-[0.16em] uppercase text-white bg-stone-800 hover:bg-black px-8 py-3.5 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-800 focus-visible:ring-offset-2"
           >
-            Your bag is empty
-          </p>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-stone-400">
-            Looks like you haven&apos;t added anything yet
-          </p>
+            Shop Men&apos;s Collection
+            <ArrowRight
+              className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200"
+              strokeWidth={1.5}
+            />
+          </Link>
         </div>
-
-        <Link
-          href={ROUTES.men}
-          className="group inline-flex items-center gap-2.5 text-[11px] tracking-[0.16em] uppercase text-white bg-stone-800 hover:bg-black px-8 py-3.5 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-800 focus-visible:ring-offset-2"
-        >
-          Shop Men&apos;s Collection
-          <ArrowRight
-            className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200"
-            strokeWidth={1.5}
-          />
-        </Link>
       </div>
     )
   }
 
   return (
     <div className="bg-white min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-24">
+
+        {/* Back link */}
+        <div className="mb-6 sm:mb-8">
+          <BackLink />
+        </div>
 
         {/* Header */}
         <div className="flex items-end justify-between mb-8 sm:mb-10 pb-5 border-b border-stone-100">
@@ -271,9 +284,7 @@ export default function CartPage() {
                 <span className="text-[11px] tracking-[0.14em] uppercase text-stone-600 font-semibold">
                   Total
                 </span>
-                <span
-                  className="text-[22px] font-light text-stone-800 tabular-nums"
-                >
+                <span className="text-[22px] font-light text-stone-800 tabular-nums">
                   ৳{total.toLocaleString()}
                 </span>
               </div>

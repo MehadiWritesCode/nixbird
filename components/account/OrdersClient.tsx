@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { ShoppingBag, ArrowRight, Package, ChevronRight, Download } from 'lucide-react'
 import { UserOrder } from '@/lib/queries/account'
 import { ROUTES } from '@/constants/routes'
+import { BackLink } from '../ui/BackLink'
 
 // ── শুধু এই status গুলোতে invoice download হবে ──
 const INVOICE_ALLOWED = ['confirmed', 'shipped', 'delivered']
@@ -79,9 +80,7 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
       {/* ── Sticky Top Nav ── */}
       <div className="bg-white sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 lg:px-10 flex items-center h-12">
-          <span className="text-[10px] tracking-[0.22em] uppercase text-stone-400 font-medium">
-            My Account
-          </span>
+          <BackLink/>
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import { X, ShoppingBag } from 'lucide-react'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { useCartStore } from '@/store/cartStore'
 import { ROUTES } from '@/constants/routes'
+import { BackLink } from '@/components/ui/BackLink'
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore()
@@ -22,7 +23,7 @@ export default function WishlistPage() {
       name: item.name,
       price: item.price,
       image: item.image,
-      size: 'M', // default size
+      size: 'M',
       gender: item.gender,
       category: item.category,
       slug: item.slug,
@@ -32,7 +33,12 @@ export default function WishlistPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-4xl mx-auto px-4 lg:px-8 py-12">
+      <div className="max-w-4xl mx-auto px-4 lg:px-8 py-8">
+
+        {/* Back link */}
+        <div className="mb-6">
+          <BackLink />
+        </div>
 
         {/* Header */}
         <div className="pb-6 border-b border-stone-200 mb-8">
@@ -78,7 +84,7 @@ export default function WishlistPage() {
 
                   {/* Image */}
                   <Link href={ROUTES.product(item.gender, item.category, item.slug)}>
-                    <div className="relative w-20 h-26 bg-stone-100 shrink-0 overflow-hidden" style={{ height: '104px' }}>
+                    <div className="relative w-20 bg-stone-100 shrink-0 overflow-hidden" style={{ height: '104px' }}>
                       {item.image ? (
                         <Image
                           src={item.image}
