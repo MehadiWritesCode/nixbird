@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,16 +21,32 @@ import RecentlyViewed from "./RecentlyViewed";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import SizeGuideDrawer from "../../ui/SizeguideDrawer";
 import SimilarProducts from "./SimilarProducts";
+import ShareButton from "../SharedButton";
 
-export default function ProductDetail({ product,similarProducts }: { product: Product,similarProducts: Product[] }) {
+export default function ProductDetail({
+  product,
+  similarProducts,
+}: {
+  product: Product;
+  similarProducts: Product[];
+}) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
   const [openAccordion, setOpenAccordion] = useState<string | null>("details");
   const [sizeError, setSizeError] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const router = useRouter();
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [sliderWidth, setSliderWidth] = useState(0);
+  const sliderRef = useRef<HTMLDivElement | null>(null);
 
+  // Touch/swipe state
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+  const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
+  const MIN_SWIPE_DISTANCE = 40;
+
+  const router = useRouter();
   const { addItem } = useCartStore();
   const { addItem: addWishlist, removeItem, isWishlisted } = useWishlistStore();
   const { items: recentItems, addProduct } = useRecentlyViewed(product.id);
@@ -53,11 +69,66 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
   );
   const getSizeStock = (size: string) => sizeStock[size] ?? 0;
 
+  // ─── Image navigation ───────────────────────────────────────────
+  const handlePrev = useCallback(() => {
+    setSelectedImage((i) => (i === 0 ? images.length - 1 : i - 1));
+  }, [images.length]);
+
+  const handleNext = useCallback(() => {
+    setSelectedImage((i) => (i === images.length - 1 ? 0 : i + 1));
+  }, [images.length]);
+
+  // Auto-slide
   useEffect(() => {
-  window.scrollTo({ top: 0, behavior: "instant" });
+    if (!isAutoPlaying || images.length <= 1) return;
+    autoPlayRef.current = setInterval(handleNext, 4000);
+    return () => {
+      if (autoPlayRef.current) clearInterval(autoPlayRef.current);
+    };
+  }, [isAutoPlaying, handleNext, images.length]);
+
+  // Measure slider width for pixel-accurate transform
+  useEffect(() => {
+    if (!sliderRef.current) return;
+    const ro = new ResizeObserver(() => {
+      if (sliderRef.current) setSliderWidth(sliderRef.current.offsetWidth);
+    });
+    ro.observe(sliderRef.current);
+    setSliderWidth(sliderRef.current.offsetWidth);
+    return () => ro.disconnect();
+  }, []);
+
+  const pauseAutoPlay = () => setIsAutoPlaying(false);
+  const resumeAutoPlay = () => setIsAutoPlaying(true);
+
+  // Touch handlers
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.targetTouches[0].clientX;
+    touchEndX.current = null;
+    pauseAutoPlay();
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const onTouchEnd = () => {
+    if (touchStartX.current === null || touchEndX.current === null) return;
+    const distance = touchStartX.current - touchEndX.current;
+    if (Math.abs(distance) >= MIN_SWIPE_DISTANCE) {
+      distance > 0 ? handleNext() : handlePrev();
+    }
+    touchStartX.current = null;
+    touchEndX.current = null;
+    // Resume after 6s
+    setTimeout(resumeAutoPlay, 6000);
+  };
+
+  // ─── Lifecycle ──────────────────────────────────────────────────
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [product.id]);
 
-  // Save to recently viewed on mount
   useEffect(() => {
     addProduct({
       id: product.id,
@@ -70,6 +141,7 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
     });
   }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ─── Cart / wishlist ────────────────────────────────────────────
   const validateSize = () => {
     if (!selectedSize) {
       setSizeError(true);
@@ -120,12 +192,7 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
   const toggleAccordion = (key: string) =>
     setOpenAccordion((prev) => (prev === key ? null : key));
 
-  // Image navigation
-  const handlePrev = () =>
-    setSelectedImage((i) => (i === 0 ? images.length - 1 : i - 1));
-  const handleNext = () =>
-    setSelectedImage((i) => (i === images.length - 1 ? 0 : i + 1));
-
+  // ─── Accordions ─────────────────────────────────────────────────
   const accordions = [
     {
       key: "details",
@@ -163,7 +230,7 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
       content: (
         <div className="flex flex-col gap-2 text-[13px] text-stone-500">
           <p>
-            Free delivery on orders over ৳2,000. Standard delivery 3-5 business
+            Free delivery on orders over ৳2,000. Standard delivery 3–5 business
             days.
           </p>
           <p>Easy 7-day returns on unworn items with tags attached.</p>
@@ -181,7 +248,6 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
         categoryName={category?.name ?? ""}
       />
 
-      {/* Image Zoom Modal */}
       {zoomOpen && images.length > 0 && (
         <ImageZoomModal
           images={images}
@@ -226,38 +292,97 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
         </nav>
 
         {/* Main Grid */}
-
         <div className="grid grid-cols-1 lg:grid-cols-[480px_1fr] gap-8 lg:gap-16 items-start">
-          {/* Images */}
-
-          {/* Images */}
-          <div className="flex flex-col gap-1 lg:sticky lg:top-8">
-            {/* Main Image */}
-            <div
-              className="relative w-full bg-stone-100 overflow-hidden cursor-zoom-in"
-              style={{ height: "420px" }}
-              onClick={() => images.length > 0 && setZoomOpen(true)}
-            >
-              {images[selectedImage] ? (
-                <>
-                  <Image
-                    src={images[selectedImage]}
-                    alt={product.name}
-                    fill
-                    className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                  />
-                  {/* Zoom hint */}
-                  <div className="absolute bottom-3 right-3 bg-white/80 backdrop-blur-sm p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                    <ZoomIn
-                      className="w-4 h-4 text-stone-600"
-                      strokeWidth={1.5}
-                    />
+          {/* ── Image Gallery ── */}
+          <div className="flex flex-col gap-2 lg:sticky lg:top-8">
+            {/* ── MOBILE: peek slider ── */}
+            <div className="lg:hidden">
+              {images.length > 0 ? (
+                <div
+                  ref={sliderRef}
+                  className="relative overflow-hidden select-none rounded-sm"
+                  style={{ height: "380px" }}
+                  onTouchStart={onTouchStart}
+                  onTouchMove={onTouchMove}
+                  onTouchEnd={onTouchEnd}
+                  onClick={() => setZoomOpen(true)}
+                >
+                  <div
+                    className="flex h-full"
+                    style={{
+                      transform: sliderWidth
+                        ? `translateX(${selectedImage * -(sliderWidth + 8)}px)`
+                        : "translateX(0)",
+                      transition:
+                        "transform 0.38s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                    }}
+                  >
+                    {images.map((img, i) => (
+                      <div
+                        key={i}
+                        className="relative h-full flex-shrink-0 bg-stone-100"
+                        style={{
+                          width: sliderWidth ? `${sliderWidth}px` : "100%",
+                          marginRight: "8px",
+                        }}
+                      >
+                        <Image
+                          src={img}
+                          alt={`${product.name} ${i + 1}`}
+                          fill
+                          className="object-cover object-top"
+                          priority={i === 0}
+                          sizes="90vw"
+                        />
+                      </div>
+                    ))}
                   </div>
-                </>
+
+                  {/* Counter badge */}
+                  {images.length > 1 && (
+                    <div className="absolute top-3 right-3 bg-black/40 backdrop-blur-sm text-white text-[10px] tracking-[0.12em] px-2 py-1 z-20">
+                      {selectedImage + 1} / {images.length}
+                    </div>
+                  )}
+
+                  {/* Dot indicators */}
+                  {images.length > 1 && (
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+                      {images.map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImage(i);
+                            pauseAutoPlay();
+                            setTimeout(resumeAutoPlay, 6000);
+                          }}
+                          className={`rounded-full transition-all duration-300 ${
+                            i === selectedImage
+                              ? "w-5 h-1.5 bg-white"
+                              : "w-1.5 h-1.5 bg-white/50"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Progress bar */}
+                  {images.length > 1 && isAutoPlaying && (
+                    <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-stone-200/30 z-20 overflow-hidden">
+                      <div
+                        key={selectedImage}
+                        className="h-full bg-stone-800/50"
+                        style={{ animation: "progress 4s linear forwards" }}
+                      />
+                    </div>
+                  )}
+                </div>
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-stone-100">
+                <div
+                  className="w-full bg-stone-100 flex items-center justify-center rounded-sm"
+                  style={{ height: "380px" }}
+                >
                   <span
                     className="text-[13px] tracking-[0.2em] uppercase text-stone-300"
                     style={{ fontFamily: "var(--font-cormorant)" }}
@@ -268,33 +393,161 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
               )}
             </div>
 
-            {/* Thumbnails */}
-            {images.length > 1 && (
-              <div className="grid grid-cols-4 gap-1">
-                {images.map((img, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setSelectedImage(i)}
-                    className={`relative aspect-[3/4] overflow-hidden border-[1.5px] transition-colors ${
-                      selectedImage === i
-                        ? "border-stone-800"
-                        : "border-transparent hover:border-stone-300"
-                    }`}
+            {/* ── DESKTOP: stacked images + left/right arrows ── */}
+            <div className="hidden lg:block">
+              {images.length > 0 ? (
+                <div
+                  className="relative group"
+                  onMouseEnter={pauseAutoPlay}
+                  onMouseLeave={resumeAutoPlay}
+                >
+                  {/* Main image */}
+                  <div
+                    className="relative w-full bg-stone-100 overflow-hidden cursor-zoom-in"
+                    style={{ height: "580px" }}
+                    onClick={() => setZoomOpen(true)}
                   >
-                    <Image
-                      src={img}
-                      alt={`${product.name} ${i + 1}`}
-                      fill
-                      className="object-cover"
-                      sizes="25vw"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
+                    {images.map((img, i) => (
+                      <div
+                        key={i}
+                        className={`absolute inset-0 transition-opacity duration-500 ${
+                          i === selectedImage
+                            ? "opacity-100 z-10"
+                            : "opacity-0 z-0"
+                        }`}
+                      >
+                        <Image
+                          src={img}
+                          alt={`${product.name} ${i + 1}`}
+                          fill
+                          className="object-cover object-top"
+                          priority={i === 0}
+                          sizes="480px"
+                        />
+                      </div>
+                    ))}
+
+                    {/* Zoom hint */}
+                    <div className="absolute bottom-3 right-3 bg-white/80 backdrop-blur-sm p-2 z-20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                      <ZoomIn
+                        className="w-4 h-4 text-stone-600"
+                        strokeWidth={1.5}
+                      />
+                    </div>
+
+                    {/* Left arrow */}
+                    {images.length > 1 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePrev();
+                          pauseAutoPlay();
+                          setTimeout(resumeAutoPlay, 6000);
+                        }}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 bg-white/80 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-white"
+                        aria-label="Previous image"
+                      >
+                        <svg
+                          className="w-3.5 h-3.5 text-stone-700"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M15 19l-7-7 7-7"
+                          />
+                        </svg>
+                      </button>
+                    )}
+
+                    {/* Right arrow */}
+                    {images.length > 1 && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleNext();
+                          pauseAutoPlay();
+                          setTimeout(resumeAutoPlay, 6000);
+                        }}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 bg-white/80 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-white"
+                        aria-label="Next image"
+                      >
+                        <svg
+                          className="w-3.5 h-3.5 text-stone-700"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
+                      </button>
+                    )}
+
+                    {/* Counter */}
+                    {images.length > 1 && (
+                      <div className="absolute bottom-3 left-3 bg-black/40 backdrop-blur-sm text-white text-[10px] tracking-[0.12em] px-2 py-1 z-20">
+                        {selectedImage + 1} / {images.length}
+                      </div>
+                    )}
+
+                    {/* Progress bar */}
+                    {images.length > 1 && isAutoPlaying && (
+                      <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-stone-200/30 z-20 overflow-hidden">
+                        <div
+                          key={selectedImage}
+                          className="h-full bg-stone-800/50"
+                          style={{ animation: "progress 4s linear forwards" }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Dot indicators — desktop */}
+                  {images.length > 1 && (
+                    <div className="flex justify-center gap-1.5 mt-3">
+                      {images.map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => {
+                            setSelectedImage(i);
+                            pauseAutoPlay();
+                            setTimeout(resumeAutoPlay, 6000);
+                          }}
+                          className={`rounded-full transition-all duration-300 ${
+                            i === selectedImage
+                              ? "w-5 h-1.5 bg-stone-800"
+                              : "w-1.5 h-1.5 bg-stone-300 hover:bg-stone-500"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className="w-full bg-stone-100 flex items-center justify-center"
+                  style={{ height: "580px" }}
+                >
+                  <span
+                    className="text-[13px] tracking-[0.2em] uppercase text-stone-300"
+                    style={{ fontFamily: "var(--font-cormorant)" }}
+                  >
+                    Nixbird
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Info */}
+          {/* ── Product Info ── */}
           <div className="pt-0 lg:pt-2">
             <p className="text-[10px] tracking-[0.18em] uppercase text-[#c4a882] mb-2">
               {category?.name ?? product.gender}
@@ -306,25 +559,34 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
               {product.name}
             </h1>
 
-            {/* Price */}
-            <div className="flex items-center gap-3 mb-5 pb-5 border-b border-stone-200">
-              {hasDiscount ? (
-                <>
+            {/* Price + Share (inline, Zara-style) */}
+            <div className="flex items-center justify-between mb-5 pb-5 border-b border-stone-200">
+              <div className="flex items-center gap-3">
+                {hasDiscount ? (
+                  <>
+                    <span className="text-[22px] font-medium text-stone-800">
+                      ৳{product.discount_price!.toLocaleString()}
+                    </span>
+                    <span className="text-[16px] text-stone-400 line-through">
+                      ৳{product.price.toLocaleString()}
+                    </span>
+                    <span className="text-[10px] tracking-[0.08em] uppercase bg-stone-800 text-white px-2 py-1">
+                      -{discountPercent}%
+                    </span>
+                  </>
+                ) : (
                   <span className="text-[22px] font-medium text-stone-800">
-                    ৳{product.discount_price!.toLocaleString()}
-                  </span>
-                  <span className="text-[16px] text-stone-400 line-through">
                     ৳{product.price.toLocaleString()}
                   </span>
-                  <span className="text-[10px] tracking-[0.08em] uppercase bg-stone-800 text-white px-2 py-1">
-                    -{discountPercent}%
-                  </span>
-                </>
-              ) : (
-                <span className="text-[22px] font-medium text-stone-800">
-                  ৳{product.price.toLocaleString()}
-                </span>
-              )}
+                )}
+              </div>
+
+              {/* Share button — right-aligned next to price */}
+              <ShareButton
+                title={product.name}
+                price={product.discount_price ?? product.price}
+                slug={product.slug}
+              />
             </div>
 
             {/* Size */}
@@ -441,10 +703,12 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
               )}
             </div>
 
-            {/* Stock */}
+            {/* Stock indicator */}
             <div className="flex items-center gap-2 mb-5">
               <div
-                className={`w-1.5 h-1.5 rounded-full ${totalStock > 0 ? "bg-green-400" : "bg-red-400"}`}
+                className={`w-1.5 h-1.5 rounded-full ${
+                  totalStock > 0 ? "bg-green-400" : "bg-red-400"
+                }`}
               />
               <span className="text-[12px] text-stone-500 tracking-wide">
                 {totalStock > 0
@@ -493,7 +757,9 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
                   >
                     {item.title}
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${openAccordion === item.key ? "rotate-180" : ""}`}
+                      className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${
+                        openAccordion === item.key ? "rotate-180" : ""
+                      }`}
                       strokeWidth={1.5}
                     />
                   </button>
@@ -518,7 +784,7 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
                   className="w-4 h-4 text-stone-400 shrink-0"
                   strokeWidth={1.5}
                 />
-                Delivered within 3-5 business days
+                Delivered within 3–5 business days
               </div>
               <div className="flex items-center gap-3 text-[12px] text-stone-500">
                 <RotateCcw
@@ -531,10 +797,21 @@ export default function ProductDetail({ product,similarProducts }: { product: Pr
           </div>
         </div>
 
-        {/* Recently Viewed */}
         <SimilarProducts products={similarProducts} />
         <RecentlyViewed items={recentItems} />
       </div>
+
+      {/* Progress bar keyframe — add to your global CSS instead if preferred */}
+      <style jsx global>{`
+        @keyframes progress {
+          from {
+            width: 0%;
+          }
+          to {
+            width: 100%;
+          }
+        }
+      `}</style>
     </>
   );
 }
