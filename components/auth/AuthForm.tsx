@@ -234,24 +234,14 @@ export default function AuthForm() {
 
   return (
     <div className="w-full">
-      {/*
-        Dashboard: Invisible mode রাখো।
-
-        মূল fix: আগে pointerEvents:"none" + position:"fixed" ছিল।
-        Turnstile internally একটা iFrame render করে — সেই iFrame এ
-        pointer events block হলে Cloudflare এর challenge complete হয় না,
-        token কখনো আসে না।
-
-        এখন: visually hidden কিন্তু iFrame এর events intact।
-      */}
       <Turnstile
         key={turnstileKey}
         ref={turnstileRef}
         siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
         options={{
           theme: "light",
-          size: "invisible", // dashboard এর সাথে match
-          execution: "render", // page load এ auto-execute
+          size: "invisible",
+          execution: "render",
         }}
         onSuccess={handleTurnstileSuccess}
         onError={handleTurnstileError}
@@ -263,7 +253,6 @@ export default function AuthForm() {
           height: "1px",
           overflow: "hidden",
           opacity: 0,
-          // pointerEvents নেই — iFrame কাজ করতে পারবে
         }}
       />
 

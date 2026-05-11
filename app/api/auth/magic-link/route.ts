@@ -1,7 +1,6 @@
 // app/api/auth/magic-link/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 export async function POST(req: NextRequest) {
   const { email, turnstileToken, callbackUrl } = await req.json();
@@ -14,28 +13,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // ── Turnstile verify (server-side) ──
-  const turnstileRes = await fetch(
-    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        secret: process.env.TURNSTILE_SECRET_KEY,
-        response: turnstileToken,
-        remoteip: req.headers.get("x-forwarded-for") ?? undefined,
-      }),
-    },
-  );
-  const turnstileData = await turnstileRes.json();
-  if (!turnstileData.success) {
-    return NextResponse.json(
-      { error: "CAPTCHA verification failed." },
-      { status: 400 },
-    );
-  }
-
-  // ── Disposable email check (server-side) ──
+  // ── Disposable email check ──
   try {
     const checkRes = await fetch(
       `https://api.mailcheck.ai/email/${encodeURIComponent(email)}`,
@@ -51,28 +29,20 @@ export async function POST(req: NextRequest) {
     }
   } catch {}
 
-  // ── Magic link send ──
-
-  const supabaseAdmin = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    },
-  );
+  const supabase = await createClient();
 
   const safe = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//");
   const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?callbackUrl=${encodeURIComponent(
     safe ? callbackUrl : "/account/profile",
   )}`;
 
-  const { error } = await supabaseAdmin.auth.admin.generateLink({
-    type: "magiclink",
+  const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { redirectTo },
+    options: {
+      emailRedirectTo: redirectTo,
+      shouldCreateUser: true,
+      captchaToken: turnstileToken,
+    },
   });
 
   if (error) {
