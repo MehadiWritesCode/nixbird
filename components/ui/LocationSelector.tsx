@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Loader2, ChevronDown, X, Search } from "lucide-react";
+import { Loader2, ChevronDown, X } from "lucide-react";
 import {
   useBangladeshLocation,
   LocationState,
@@ -20,7 +20,7 @@ type SearchableSelectProps = {
 };
 
 const labelClass =
-  "block text-[11px] tracking-[0.14em] uppercase text-stone-600 mb-2 font-medium";
+  "block text-[10px] tracking-[0.15em] uppercase text-stone-600 mb-2 font-medium";
 
 function SearchableSelect({
   label,
@@ -47,7 +47,6 @@ function SearchableSelect({
       )
     : options;
 
-  // Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (
@@ -62,7 +61,6 @@ function SearchableSelect({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Focus search input when opened
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 50);
   }, [open]);
@@ -101,27 +99,25 @@ function SearchableSelect({
         {label}
         {loading && (
           <Loader2
-            className="inline w-3 h-3 ml-1.5 animate-spin text-stone-400"
+            className="inline w-3 h-3 ml-1.5 animate-spin text-stone-300"
             strokeWidth={2}
           />
         )}
       </label>
 
       <div className="relative">
-        {/* Trigger */}
         <div
           onClick={handleOpen}
           className={[
-            "w-full flex items-center pb-2 bg-transparent border-b transition-colors",
+            "w-full flex items-center pb-2 bg-transparent border-b transition-colors duration-150",
             open
               ? "border-stone-700"
               : disabled || loading
-                ? "border-stone-200"
-                : "border-stone-300 hover:border-stone-500",
+                ? "border-stone-300"
+                : "border-stone-400 hover:border-stone-700",
             disabled || loading ? "cursor-not-allowed" : "cursor-pointer",
           ].join(" ")}
         >
-          {/* Inline search input when open */}
           {open ? (
             <input
               ref={inputRef}
@@ -131,17 +127,19 @@ function SearchableSelect({
               onClick={(e) => e.stopPropagation()}
               onKeyDown={handleKeyDown}
               placeholder="Search..."
-              className="flex-1 text-[13px] text-stone-800 placeholder:text-stone-300 outline-none bg-transparent tracking-wide"
+              className="flex-1 text-[13px] text-stone-800 placeholder:text-stone-500
+                         outline-none bg-transparent tracking-wide"
             />
           ) : (
             <span
-              className={`flex-1 text-[13px] tracking-wide ${
+              className={[
+                "flex-1 text-[13px] tracking-wide",
                 disabled || loading
-                  ? "text-stone-300"
+                  ? "text-stone-200"
                   : selected
-                    ? "text-stone-800"
-                    : "text-stone-400"
-              }`}
+                    ? "text-stone-900 font-medium"
+                    : "text-stone-500",
+              ].join(" ")}
             >
               {loading ? "Loading..." : selected ? selected.name : placeholder}
             </span>
@@ -151,21 +149,26 @@ function SearchableSelect({
             {selected && !disabled && !open && (
               <span
                 onClick={handleClear}
-                className="p-0.5 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+                className="p-0.5 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
               >
                 <X className="w-3 h-3" strokeWidth={1.5} />
               </span>
             )}
             <ChevronDown
-              className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+              className={[
+                "w-3.5 h-3.5 transition-transform duration-200",
+                open ? "rotate-180 text-stone-800" : "text-stone-400",
+              ].join(" ")}
               strokeWidth={1.5}
             />
           </div>
         </div>
 
-        {/* Dropdown */}
         {open && (
-          <div className="absolute top-full left-0 right-0 z-50 bg-white border border-stone-200 shadow-sm mt-0.5">
+          <div
+            className="absolute top-full left-0 right-0 z-50 bg-white
+                        border border-stone-200 shadow-sm mt-0.5"
+          >
             <div className="max-h-52 overflow-y-auto overscroll-contain">
               {filtered.length === 0 ? (
                 <p className="px-3 py-4 text-[12px] text-stone-400 text-center tracking-wide">
@@ -180,6 +183,7 @@ function SearchableSelect({
                     onClick={() => handleSelect(opt.id)}
                     className={[
                       "w-full text-left px-3 py-2.5 text-[13px] tracking-wide transition-colors",
+                      "border-b border-stone-100 last:border-none",
                       opt.id === value
                         ? "bg-stone-800 text-white"
                         : "text-stone-700 hover:bg-stone-50",
@@ -196,10 +200,6 @@ function SearchableSelect({
     </div>
   );
 }
-
-/* ─────────────────────────────────────────── */
-/*  LocationSelector                           */
-/* ─────────────────────────────────────────── */
 
 type Props = {
   onChange: (loc: LocationState) => void;
@@ -354,10 +354,11 @@ export default function LocationSelector({
             onChange={(e) => onAddressLineChange(e.target.value)}
             placeholder={addressLinePlaceholder}
             className={[
-              "w-full border-b pb-2 text-[13px] text-stone-800 outline-none bg-transparent transition-colors placeholder:text-stone-300 tracking-wide",
+              "w-full border-b-[1.5px] pb-2 text-[13px] text-stone-900 outline-none bg-transparent",
+              "transition-colors duration-150 placeholder:text-stone-500 tracking-wide",
               addressLineError
                 ? "border-red-400 focus:border-red-500"
-                : "border-stone-300 focus:border-stone-700",
+                : "border-stone-400 focus:border-stone-700",
             ].join(" ")}
           />
           {addressLineError && (
