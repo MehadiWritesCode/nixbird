@@ -1,47 +1,53 @@
-'use client'
+"use client";
 
-import React from 'react'
-import Link from 'next/link'
-import Image from 'next/image'
-import { ShoppingBag, ArrowRight, Package, ChevronRight, Download } from 'lucide-react'
-import { UserOrder } from '@/lib/queries/account'
-import { ROUTES } from '@/constants/routes'
-import { BackLink } from '../ui/BackLink'
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  ShoppingBag,
+  ArrowRight,
+  Package,
+  ChevronRight,
+  Download,
+} from "lucide-react";
+import { UserOrder } from "@/lib/queries/account";
+import { ROUTES } from "@/constants/routes";
+import { BackLink } from "../ui/BackLink";
 
-// ── শুধু এই status গুলোতে invoice download হবে ──
-const INVOICE_ALLOWED = ['confirmed', 'shipped', 'delivered']
+const INVOICE_ALLOWED = ["confirmed", "shipped", "delivered"];
 
-const STATUS_CONFIG: Record<string, { bg: string; text: string; dot: string }> = {
-  pending:    { bg: 'bg-amber-50',   text: 'text-amber-700',   dot: 'bg-amber-400' },
-  confirmed:  { bg: 'bg-blue-50',    text: 'text-blue-700',    dot: 'bg-blue-400' },
-  processing: { bg: 'bg-violet-50',  text: 'text-violet-700',  dot: 'bg-violet-400' },
-  shipped:    { bg: 'bg-sky-50',     text: 'text-sky-700',     dot: 'bg-sky-400' },
-  delivered:  { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
-  cancelled:  { bg: 'bg-red-50',     text: 'text-red-600',     dot: 'bg-red-400' },
-}
+const STATUS_CONFIG: Record<string, { bg: string; text: string; dot: string }> =
+  {
+    pending: { bg: "", text: "text-amber-600", dot: "bg-amber-400" },
+    confirmed: { bg: "", text: "text-blue-600", dot: "bg-blue-400" },
+    processing: { bg: "", text: "text-violet-600", dot: "bg-violet-400" },
+    shipped: { bg: "", text: "text-sky-600", dot: "bg-sky-400" },
+    delivered: { bg: "", text: "text-emerald-600", dot: "bg-emerald-400" },
+    cancelled: { bg: "", text: "text-red-500", dot: "bg-red-400" },
+  };
 
 // ── Download Button ──
 function DownloadInvoiceButton({ orderId }: { orderId: string }) {
-  const [loading, setLoading] = React.useState(false)
+  const [loading, setLoading] = React.useState(false);
 
   const handleDownload = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
-      const res = await fetch(`/api/invoice/${orderId}`)
-      if (!res.ok) throw new Error('Failed')
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `nixbird-invoice-${orderId.slice(0, 8)}.pdf`
-      a.click()
-      URL.revokeObjectURL(url)
+      const res = await fetch(`/api/invoice/${orderId}`);
+      if (!res.ok) throw new Error("Failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nixbird-invoice-${orderId.slice(0, 8)}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
     } catch {
-      alert('Invoice download failed. Please try again.')
+      alert("Invoice download failed. Please try again.");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <button
@@ -50,8 +56,9 @@ function DownloadInvoiceButton({ orderId }: { orderId: string }) {
       className="
         group inline-flex items-center gap-2
         text-[9px] tracking-[0.2em] uppercase font-medium
-        text-stone-400 hover:text-stone-900
-        border border-stone-200 hover:border-stone-900
+        text-stone-600 hover:text-white
+        bg-stone-100 hover:bg-stone-900
+        border border-stone-300 hover:border-stone-900
         px-3 py-2 sm:px-4
         transition-all duration-200
         disabled:opacity-40 disabled:cursor-not-allowed
@@ -63,37 +70,35 @@ function DownloadInvoiceButton({ orderId }: { orderId: string }) {
         strokeWidth={1.5}
       />
       <span className="hidden sm:inline">
-        {loading ? 'Generating…' : 'Invoice'}
+        {loading ? "Generating…" : "Invoice"}
       </span>
-      <span className="sm:hidden">
-        {loading ? '…' : 'Invoice'}
-      </span>
+      <span className="sm:hidden">{loading ? "…" : "Invoice"}</span>
     </button>
-  )
+  );
 }
 
 // ── Main Component ──
 export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
   return (
     <div className="min-h-screen bg-stone-50">
-
       {/* ── Sticky Top Nav ── */}
       <div className="bg-white sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 lg:px-10 flex items-center h-12">
-          <BackLink/>
+          <BackLink />
         </div>
       </div>
 
       {/* ── Hero ── */}
       <div className="bg-white">
         <div className="max-w-5xl mx-auto px-6 lg:px-10 pt-8 lg:pt-12 pb-0">
-
           <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-8 pb-8">
             <div className="flex-1">
-              <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-2">History</p>
+              <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-2">
+                History
+              </p>
               <h1
                 className="text-[30px] lg:text-[38px] font-light text-stone-900 tracking-wide leading-none"
-                style={{ fontFamily: 'var(--font-cormorant)' }}
+                style={{ fontFamily: "var(--font-cormorant)" }}
               >
                 My Orders
               </h1>
@@ -103,12 +108,12 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
               <div className="hidden sm:flex items-baseline gap-2 pb-1">
                 <p
                   className="text-[32px] font-light text-stone-800 leading-none"
-                  style={{ fontFamily: 'var(--font-cormorant)' }}
+                  style={{ fontFamily: "var(--font-cormorant)" }}
                 >
                   {orders.length}
                 </p>
                 <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400">
-                  Order{orders.length !== 1 ? 's' : ''}
+                  Order{orders.length !== 1 ? "s" : ""}
                 </p>
               </div>
             )}
@@ -134,7 +139,6 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
 
       {/* ── Content ── */}
       <div className="max-w-5xl mx-auto py-6 lg:py-8">
-
         {/* Empty state */}
         {orders.length === 0 ? (
           <div className="bg-white flex flex-col items-center justify-center py-28 gap-5">
@@ -142,7 +146,7 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
             <div className="text-center">
               <p
                 className="text-[24px] font-light text-stone-500 mb-1"
-                style={{ fontFamily: 'var(--font-cormorant)' }}
+                style={{ fontFamily: "var(--font-cormorant)" }}
               >
                 No orders yet
               </p>
@@ -161,19 +165,18 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
         ) : (
           <div className="space-y-2">
             {orders.map((order) => {
-              const status = order.status ?? 'pending'
-              const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending
-              const canDownload = INVOICE_ALLOWED.includes(status)
+              const status = order.status ?? "pending";
+              const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending;
+              const canDownload = INVOICE_ALLOWED.includes(status);
 
               return (
                 <div key={order.id} className="bg-white overflow-hidden">
-
                   {/* Order header */}
                   <div className="flex items-start justify-between px-6 lg:px-10 pt-6 pb-5">
                     <div>
                       <p
                         className="text-[26px] lg:text-[30px] font-light text-stone-900 leading-none mb-1.5"
-                        style={{ fontFamily: 'var(--font-cormorant)' }}
+                        style={{ fontFamily: "var(--font-cormorant)" }}
                       >
                         ৳{order.total_price.toLocaleString()}
                       </p>
@@ -185,30 +188,38 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                         {order.created_at && (
                           <>
                             <span>
-                              {new Date(order.created_at).toLocaleDateString('en-US', {
-                                day: 'numeric', month: 'short', year: 'numeric',
-                              })}
+                              {new Date(order.created_at).toLocaleDateString(
+                                "en-US",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
                             </span>
                             <span className="text-stone-200">·</span>
                           </>
                         )}
                         <span>
-                          {order.order_items.length} item{order.order_items.length !== 1 ? 's' : ''}
+                          {order.order_items.length} item
+                          {order.order_items.length !== 1 ? "s" : ""}
                         </span>
                       </div>
                     </div>
 
                     {/* Right side — status + download */}
                     <div className="flex flex-col items-end gap-2 mt-0.5">
-                      {/* Status badge */}
+                      {/* Status — text only, no bg pill */}
                       <span
-                        className={`flex items-center gap-1.5 text-[9px] tracking-[0.1em] uppercase px-3 py-1.5 rounded-full font-semibold ${cfg.bg} ${cfg.text}`}
+                        className={`flex items-center gap-1.5 text-[9px] tracking-[0.12em] uppercase font-semibold ${cfg.text}`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`}
+                        />
                         {status.charAt(0).toUpperCase() + status.slice(1)}
                       </span>
 
-                      {/* Invoice download — শুধু allowed status এ */}
+                      {/* Invoice download */}
                       {canDownload && (
                         <DownloadInvoiceButton orderId={order.id} />
                       )}
@@ -225,8 +236,8 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                         key={item.id}
                         className={`flex items-center gap-4 py-4 ${
                           i < Math.min(order.order_items.length, 3) - 1
-                            ? 'border-b border-stone-50'
-                            : ''
+                            ? "border-b border-stone-50"
+                            : ""
                         }`}
                       >
                         {/* Product image */}
@@ -241,7 +252,10 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <Package className="w-3.5 h-3.5 text-stone-300" strokeWidth={1.5} />
+                              <Package
+                                className="w-3.5 h-3.5 text-stone-300"
+                                strokeWidth={1.5}
+                              />
                             </div>
                           )}
                         </div>
@@ -266,17 +280,18 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                     {order.order_items.length > 3 && (
                       <p className="text-[11px] text-stone-400 pt-2 pb-1 flex items-center gap-1 tracking-[0.06em]">
                         <ChevronRight className="w-3 h-3" strokeWidth={1.5} />
-                        {order.order_items.length - 3} more item{order.order_items.length - 3 !== 1 ? 's' : ''} in this order
+                        {order.order_items.length - 3} more item
+                        {order.order_items.length - 3 !== 1 ? "s" : ""} in this
+                        order
                       </p>
                     )}
                   </div>
-
                 </div>
-              )
+              );
             })}
           </div>
         )}
       </div>
     </div>
-  )
+  );
 }

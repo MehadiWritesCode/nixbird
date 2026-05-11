@@ -9,7 +9,7 @@ import {
 import { UserOrder } from "@/lib/queries/account";
 
 // ── Fonts ──────────────────────────────────────────────────────────────────
-// Cormorant Garamond — Google Fonts CDN থেকে load হবে
+// Cormorant Garamond — Google Fonts
 Font.register({
   family: "Cormorant",
   fonts: [
@@ -40,15 +40,15 @@ Font.register({
 
 // ── Palette (stone) ────────────────────────────────────────────────────────
 const C = {
-  black:    "#1c1917",  // stone-900
-  dark:     "#292524",  // stone-800
-  mid:      "#78716c",  // stone-500
-  muted:    "#a8a29e",  // stone-400
-  light:    "#e7e5e4",  // stone-200
-  lighter:  "#f5f5f4",  // stone-100
-  bg:       "#fafaf9",  // stone-50
-  white:    "#ffffff",
-  gold:     "#c4a882",  // Nixbird accent
+  black: "#1c1917", // stone-900
+  dark: "#292524", // stone-800
+  mid: "#78716c", // stone-500
+  muted: "#a8a29e", // stone-400
+  light: "#e7e5e4", // stone-200
+  lighter: "#f5f5f4", // stone-100
+  bg: "#fafaf9", // stone-50
+  white: "#ffffff",
+  gold: "#c4a882", // Nixbird accent
 };
 
 // ── Styles ─────────────────────────────────────────────────────────────────
@@ -343,10 +343,13 @@ export default function InvoicePDF({
 
   const subtotal = order.order_items.reduce(
     (sum, item) => sum + item.price * item.quantity,
-    0
+    0,
   );
-  const shipping = order.total_price - subtotal > 0 ? order.total_price - subtotal : 0;
-  const status = (order.status ?? "pending").charAt(0).toUpperCase() + (order.status ?? "pending").slice(1);
+  const shipping =
+    order.total_price - subtotal > 0 ? order.total_price - subtotal : 0;
+  const status =
+    (order.status ?? "pending").charAt(0).toUpperCase() +
+    (order.status ?? "pending").slice(1);
 
   return (
     <Document
@@ -355,7 +358,6 @@ export default function InvoicePDF({
       subject={`Order ${invoiceNo}`}
     >
       <Page size="A4" style={s.page}>
-
         {/* ── Header ── */}
         <View style={s.header}>
           <View style={s.brandBlock}>
@@ -426,10 +428,12 @@ export default function InvoicePDF({
               {item.quantity}
             </Text>
             <Text style={[s.colPrice, s.cellText]}>
-              {"\u09F3"}{item.price.toLocaleString()}
+              {"\u09F3"}
+              {item.price.toLocaleString()}
             </Text>
             <Text style={[s.colTotal, s.cellText]}>
-              {"\u09F3"}{(item.price * item.quantity).toLocaleString()}
+              {"\u09F3"}
+              {(item.price * item.quantity).toLocaleString()}
             </Text>
           </View>
         ))}
@@ -438,7 +442,10 @@ export default function InvoicePDF({
         <View style={s.totalsBlock}>
           <View style={s.totalRow}>
             <Text style={s.totalLabel}>Subtotal</Text>
-            <Text style={s.totalValue}>{"\u09F3"}{subtotal.toLocaleString()}</Text>
+            <Text style={s.totalValue}>
+              {"\u09F3"}
+              {subtotal.toLocaleString()}
+            </Text>
           </View>
           <View style={s.totalRow}>
             <Text style={s.totalLabel}>Shipping</Text>
@@ -448,7 +455,10 @@ export default function InvoicePDF({
           </View>
           <View style={s.grandTotalRow}>
             <Text style={s.grandLabel}>Total</Text>
-            <Text style={s.grandValue}>{"\u09F3"}{order.total_price.toLocaleString()}</Text>
+            <Text style={s.grandValue}>
+              {"\u09F3"}
+              {order.total_price.toLocaleString()}
+            </Text>
           </View>
         </View>
 
@@ -468,7 +478,6 @@ export default function InvoicePDF({
             <Text style={s.footerRight}>Invoice {invoiceNo}</Text>
           </View>
         </View>
-
       </Page>
     </Document>
   );
