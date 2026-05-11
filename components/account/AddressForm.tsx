@@ -1,14 +1,76 @@
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import LocationSelector from "@/components/ui/LocationSelector";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
 import type { AddressFormState, AddressErrors, AddressLabel } from "./types";
 
-const labelClass =
-  "text-[10px] tracking-[0.14em] uppercase text-stone-600 block mb-1 font-medium";
-const inputBase =
-  "w-full bg-transparent border-b border-stone-400 px-0 py-3 text-[13px] text-stone-700 outline-none transition-all placeholder:text-stone-500 rounded-none";
-const inputClass = (hasError?: boolean) =>
-  `${inputBase} ${hasError ? "border-red-400 focus:border-red-500" : "border-stone-400 focus:border-stone-800"}`;
+// ─── Floating Input ────────────────────────────────────────────────────────────
+
+type FloatingInputProps = {
+  label: string;
+  value: string;
+  placeholder?: string;
+  error?: string;
+  type?: string;
+  onChange: (val: string) => void;
+};
+
+function FloatingInput({
+  label,
+  value,
+  placeholder = "",
+  error,
+  type = "text",
+  onChange,
+}: FloatingInputProps) {
+  const [focused, setFocused] = useState(false);
+  const hasValue = value.length > 0;
+  const isFloated = hasValue || focused;
+
+  return (
+    <div className="relative pb-7">
+      <label
+        className={[
+          "absolute left-0 pointer-events-none select-none transition-all duration-150 ease-in-out z-10",
+          isFloated
+            ? "top-[-14px] text-[10px] tracking-[0.14em] uppercase font-medium"
+            : "top-[7px] text-[13px] tracking-wide font-normal",
+          focused
+            ? "text-stone-800"
+            : isFloated
+              ? "text-stone-500"
+              : "text-stone-400",
+        ].join(" ")}
+      >
+        {label}
+      </label>
+
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        placeholder={isFloated ? placeholder : ""}
+        className={[
+          "w-full border-b pb-2 pt-[7px] text-[13px] text-stone-900 outline-none bg-transparent",
+          "transition-colors duration-150 placeholder:text-stone-400 tracking-wide rounded-none",
+          focused
+            ? "border-stone-800"
+            : error
+              ? "border-red-400"
+              : "border-stone-300 hover:border-stone-600",
+        ].join(" ")}
+      />
+
+      {error && (
+        <p className="text-[11px] text-red-500 mt-1 tracking-wide">{error}</p>
+      )}
+    </div>
+  );
+}
+
+// ─── Main Form ─────────────────────────────────────────────────────────────────
 
 interface AddressFormProps {
   form: AddressFormState;
@@ -36,45 +98,38 @@ export function AddressForm({
     <div className="px-6 lg:px-10 py-6">
       <div className="space-y-6">
         {/* Row 1 — name / phone / label */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-6">
-          <div>
-            <label className={labelClass}>Full Name *</label>
-            <input
-              value={form.full_name}
-              onChange={(e) => {
-                onFormChange({ full_name: e.target.value });
-                if (errors.full_name) onErrorClear("full_name");
-              }}
-              className={inputClass(!!errors.full_name)}
-              placeholder="Recipient name"
-            />
-            {errors.full_name && (
-              <p className="text-[10px] text-red-400 mt-1">
-                {errors.full_name}
-              </p>
-            )}
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6">
+          {/*  Floating Name */}
+          <FloatingInput
+            label="Full Name"
+            value={form.full_name}
+            placeholder="Recipient name"
+            error={errors.full_name}
+            onChange={(val) => {
+              onFormChange({ full_name: val });
+              if (errors.full_name) onErrorClear("full_name");
+            }}
+          />
 
-          <div>
-            <label className={labelClass}>Phone *</label>
-            <input
-              value={form.phone}
-              onChange={(e) => {
-                onFormChange({ phone: e.target.value });
-                if (errors.phone) onErrorClear("phone");
-              }}
-              className={inputClass(!!errors.phone)}
-              placeholder="01XXXXXXXXX"
-            />
-            {errors.phone && (
-              <p className="text-[10px] text-red-400 mt-1">{errors.phone}</p>
-            )}
-          </div>
+          {/*  Floating Phone */}
+          <FloatingInput
+            label="Phone "
+            value={form.phone}
+            placeholder="01XXXXXXXXX"
+            error={errors.phone}
+            type="tel"
+            onChange={(val) => {
+              onFormChange({ phone: val });
+              if (errors.phone) onErrorClear("phone");
+            }}
+          />
 
-          {/* Label — button group instead of select */}
-          <div>
-            <label className={labelClass}>Label</label>
-            <div className="flex gap-2 mt-2">
+          {/* Label button group — unchanged */}
+          <div className="pb-7">
+            <p className="text-[10px] tracking-[0.14em] uppercase font-medium text-stone-500 mb-3">
+              Label
+            </p>
+            <div className="flex gap-2">
               {(["home", "office", "other"] as AddressLabel[]).map((opt) => (
                 <button
                   key={opt}
@@ -93,7 +148,7 @@ export function AddressForm({
           </div>
         </div>
 
-        {/* Row 2 — location + address line */}
+        {/* Row 2 — location + address line — unchanged */}
         <LocationSelector
           onChange={onLocationChange}
           addressLineValue={form.address_line}
@@ -105,7 +160,7 @@ export function AddressForm({
           addressLinePlaceholder="House no, Road, Block..."
         />
 
-        {/* Default checkbox */}
+        {/* Default checkbox — unchanged */}
         <div className="flex items-center gap-3">
           <input
             type="checkbox"
@@ -122,7 +177,7 @@ export function AddressForm({
           </label>
         </div>
 
-        {/* Actions */}
+        {/* Actions — unchanged */}
         <div className="flex gap-4 pt-2">
           <button
             onClick={onSave}

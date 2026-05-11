@@ -7,54 +7,44 @@ import {
   Font,
 } from "@react-pdf/renderer";
 import { UserOrder } from "@/lib/queries/account";
+import path from "path";
 
-// ── Fonts ──────────────────────────────────────────────────────────────────
-// Cormorant Garamond — Google Fonts
+// Cormorant — local TTF (heading/brand এ)
 Font.register({
   family: "Cormorant",
   fonts: [
     {
-      src: "https://fonts.gstatic.com/s/cormorantgaramond/v16/co3YmX5slCNuHLi8bLeY9MK7whWMhyjQAllvuQ.woff2",
+      src: path.join(process.cwd(), "public/fonts/CormorantGaramond-Light.ttf"),
       fontWeight: 300,
     },
     {
-      src: "https://fonts.gstatic.com/s/cormorantgaramond/v16/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYrEPjuw.woff2",
+      src: path.join(
+        process.cwd(),
+        "public/fonts/CormorantGaramond-Regular.ttf",
+      ),
       fontWeight: 400,
     },
   ],
 });
-
-Font.register({
-  family: "Inter",
-  fonts: [
-    {
-      src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiJ-Ek-_EeA.woff2",
-      fontWeight: 400,
-    },
-    {
-      src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuI6fAZ9hiJ-Ek-_EeA.woff2",
-      fontWeight: 500,
-    },
-  ],
-});
+// Inter এর বদলে built-in Helvetica — কোনো file লাগে না
 
 // ── Palette (stone) ────────────────────────────────────────────────────────
 const C = {
-  black: "#1c1917", // stone-900
-  dark: "#292524", // stone-800
-  mid: "#78716c", // stone-500
-  muted: "#a8a29e", // stone-400
-  light: "#e7e5e4", // stone-200
-  lighter: "#f5f5f4", // stone-100
-  bg: "#fafaf9", // stone-50
+  black: "#1c1917",
+  dark: "#292524",
+  mid: "#78716c",
+  muted: "#a8a29e",
+  light: "#e7e5e4",
+  lighter: "#f5f5f4",
+  bg: "#fafaf9",
   white: "#ffffff",
-  gold: "#c4a882", // Nixbird accent
+  gold: "#c4a882",
 };
 
 // ── Styles ─────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
   page: {
-    fontFamily: "Inter",
+    fontFamily: "Helvetica",
     fontSize: 9,
     color: C.dark,
     backgroundColor: C.white,
@@ -345,8 +335,8 @@ export default function InvoicePDF({
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  const shipping =
-    order.total_price - subtotal > 0 ? order.total_price - subtotal : 0;
+  // float precision এর জন্য Math.round, negative হলে 0
+  const shipping = Math.max(0, Math.round(order.total_price - subtotal));
   const status =
     (order.status ?? "pending").charAt(0).toUpperCase() +
     (order.status ?? "pending").slice(1);
@@ -404,7 +394,6 @@ export default function InvoicePDF({
         </View>
 
         {/* ── Items Table ── */}
-        {/* Header row */}
         <View style={s.tableHeader}>
           <Text style={[s.colNo, s.headerText]}>#</Text>
           <Text style={[s.colProduct, s.headerText]}>Product</Text>
@@ -414,7 +403,6 @@ export default function InvoicePDF({
           <Text style={[s.colTotal, s.headerText]}>Total</Text>
         </View>
 
-        {/* Item rows */}
         {order.order_items.map((item, i) => (
           <View key={item.id} style={s.tableRow}>
             <Text style={[s.colNo, s.cellMuted]}>{i + 1}</Text>
@@ -428,11 +416,11 @@ export default function InvoicePDF({
               {item.quantity}
             </Text>
             <Text style={[s.colPrice, s.cellText]}>
-              {"\u09F3"}
+              {"Tk "}
               {item.price.toLocaleString()}
             </Text>
             <Text style={[s.colTotal, s.cellText]}>
-              {"\u09F3"}
+              {"Tk "}
               {(item.price * item.quantity).toLocaleString()}
             </Text>
           </View>
@@ -443,20 +431,20 @@ export default function InvoicePDF({
           <View style={s.totalRow}>
             <Text style={s.totalLabel}>Subtotal</Text>
             <Text style={s.totalValue}>
-              {"\u09F3"}
+              {"Tk "}
               {subtotal.toLocaleString()}
             </Text>
           </View>
           <View style={s.totalRow}>
             <Text style={s.totalLabel}>Shipping</Text>
             <Text style={s.totalValue}>
-              {shipping === 0 ? "Free" : `\u09F3${shipping}`}
+              {shipping === 0 ? "Free" : `Tk ${shipping}`}
             </Text>
           </View>
           <View style={s.grandTotalRow}>
             <Text style={s.grandLabel}>Total</Text>
             <Text style={s.grandValue}>
-              {"\u09F3"}
+              {"Tk "}
               {order.total_price.toLocaleString()}
             </Text>
           </View>
