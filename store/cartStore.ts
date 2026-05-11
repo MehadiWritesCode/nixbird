@@ -1,112 +1,115 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export type CartItem = {
-  id: string
-  name: string
-  price: number
-  image: string
-  size: string
-  gender: string
-  category: string
-  slug: string
-  quantity: number
-}
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  size: string;
+  gender: string;
+  category: string;
+  slug: string;
+  quantity: number;
+  maxQty: number;
+};
+
+type AddItemInput = Omit<CartItem, "quantity"> & { maxQty?: number };
 
 type CartStore = {
-  items: CartItem[]
-  addItem: (item: Omit<CartItem, 'quantity'>) => void
-  removeItem: (id: string, size: string) => void
-  increaseQuantity: (id: string, size: string) => void
-  decreaseQuantity: (id: string, size: string) => void
-  clearCart: () => void
-  totalItems: () => number
-  totalPrice: () => number
-}
+  items: CartItem[];
+  addItem: (item: AddItemInput) => void;
+  removeItem: (id: string, size: string) => void;
+  increaseQuantity: (id: string, size: string) => void;
+  decreaseQuantity: (id: string, size: string) => void;
+  clearCart: () => void;
+  totalItems: () => number;
+  totalPrice: () => number;
+};
 
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
 
-      // Cart এ product add
       addItem: (item) => {
+        const cap = item.maxQty ?? Infinity;
         const existing = get().items.find(
-          (i) => i.id === item.id && i.size === item.size
-        )
+          (i) => i.id === item.id && i.size === item.size,
+        );
 
         if (existing) {
-          // Already — quantity ++
+          if (existing.quantity >= cap) return;
+
           set((state) => ({
             items: state.items.map((i) =>
               i.id === item.id && i.size === item.size
-                ? { ...i, quantity: i.quantity + 1 }
-                : i
+                ? {
+                    ...i,
+                    quantity: i.quantity + 1,
+                    maxQty: item.maxQty ?? i.maxQty,
+                  }
+                : i,
             ),
-          }))
+          }));
         } else {
-          // item add
           set((state) => ({
-            items: [...state.items, { ...item, quantity: 1 }],
-          }))
+            items: [
+              ...state.items,
+              { ...item, quantity: 1, maxQty: item.maxQty ?? Infinity },
+            ],
+          }));
         }
       },
 
-      // Cart  product remove
       removeItem: (id, size) => {
         set((state) => ({
-          items: state.items.filter(
-            (i) => !(i.id === id && i.size === size)
-          ),
-        }))
+          items: state.items.filter((i) => !(i.id === id && i.size === size)),
+        }));
       },
 
-      // Quantity ++
       increaseQuantity: (id, size) => {
+        const item = get().items.find((i) => i.id === id && i.size === size);
+        if (!item) return;
+        if (item.quantity >= item.maxQty) return;
+
         set((state) => ({
           items: state.items.map((i) =>
             i.id === id && i.size === size
               ? { ...i, quantity: i.quantity + 1 }
-              : i
+              : i,
           ),
-        }))
+        }));
       },
 
-      // Quantity --
-      // store/cartStore.ts
-decreaseQuantity: (id, size) => {
-  const item = get().items.find((i) => i.id === id && i.size === size)
-  if (!item) return
+      decreaseQuantity: (id, size) => {
+        const item = get().items.find((i) => i.id === id && i.size === size);
+        if (!item) return;
 
-  if (item.quantity === 1) {
-    // Quantity 1  remove
-    set((state) => ({
-      items: state.items.filter((i) => !(i.id === id && i.size === size)),
-    }))
-  } else {
-    set((state) => ({
-      items: state.items.map((i) =>
-        i.id === id && i.size === size
-          ? { ...i, quantity: i.quantity - 1 }
-          : i
-      ),
-    }))
-  }
-},
+        if (item.quantity === 1) {
+          set((state) => ({
+            items: state.items.filter((i) => !(i.id === id && i.size === size)),
+          }));
+        } else {
+          set((state) => ({
+            items: state.items.map((i) =>
+              i.id === id && i.size === size
+                ? { ...i, quantity: i.quantity - 1 }
+                : i,
+            ),
+          }));
+        }
+      },
 
-      // Cart clear — order complete
       clearCart: () => set({ items: [] }),
 
-      // Total items count — Navbar
-      totalItems: () =>
-        get().items.reduce((acc, i) => acc + i.quantity, 0),
+      totalItems: () => get().items.reduce((acc, i) => acc + i.quantity, 0),
 
-      // Total price
       totalPrice: () =>
         get().items.reduce((acc, i) => acc + i.price * i.quantity, 0),
     }),
     {
-      name: 'nixbird-cart',
-    }
-  )
-)
+      name: "nixbird-cart",
+    },
+  ),
+);
