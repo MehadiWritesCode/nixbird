@@ -1,9 +1,10 @@
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-white">
-      {/* Top progress bar */}
-      <div className="fixed top-0 left-0 right-0 h-0.5 bg-stone-100 z-50">
-        <div className="h-full bg-stone-800 animate-[loading_1s_ease-in-out_infinite]" />
+    <div className="min-h-screen bg-[#f5f5f3] flex items-center justify-center">
+      <div className="flex gap-1.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-stone-400 animate-bounce [animation-delay:0ms]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-stone-400 animate-bounce [animation-delay:150ms]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-stone-400 animate-bounce [animation-delay:300ms]" />
       </div>
     </div>
   );
