@@ -1,40 +1,40 @@
-'use client'
+"use client";
 
-import { useEffect } from 'react'
-import Image from 'next/image'
-import Link from 'next/link'
-import { X, ShoppingBag } from 'lucide-react'
-import { useWishlistStore } from '@/store/wishlistStore'
-import { useCartStore } from '@/store/cartStore'
-import { ROUTES } from '@/constants/routes'
-import { BackLink } from '@/components/ui/BackLink'
+import { useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { X, ShoppingBag } from "lucide-react";
+import { useWishlistStore } from "@/store/wishlistStore";
+import { useCartStore } from "@/store/cartStore";
+import { ROUTES } from "@/constants/routes";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default function WishlistPage() {
-  const { items, removeItem } = useWishlistStore()
-  const { addItem } = useCartStore()
+  const { items, removeItem } = useWishlistStore();
+  const { addItem } = useCartStore();
 
   useEffect(() => {
-    useWishlistStore.persist.rehydrate()
-  }, [])
+    useWishlistStore.persist.rehydrate();
+  }, []);
 
-  const handleMoveToCart = (item: typeof items[0]) => {
+  const handleMoveToCart = (item: (typeof items)[0]) => {
     addItem({
       id: item.id,
       name: item.name,
       price: item.price,
       image: item.image,
-      size: 'M',
+      size: "M",
       gender: item.gender,
       category: item.category,
       slug: item.slug,
-    })
-    removeItem(item.id)
-  }
+      maxQty: 10,
+    });
+    removeItem(item.id);
+  };
 
   return (
     <div className="min-h-screen bg-white">
       <div className="max-w-4xl mx-auto px-4 lg:px-8 py-8">
-
         {/* Back link */}
         <div className="mb-6">
           <BackLink />
@@ -47,7 +47,7 @@ export default function WishlistPage() {
           </p>
           <h1
             className="text-[32px] font-light text-stone-900"
-            style={{ fontFamily: 'var(--font-cormorant)' }}
+            style={{ fontFamily: "var(--font-cormorant)" }}
           >
             My Wishlist
           </h1>
@@ -59,7 +59,7 @@ export default function WishlistPage() {
             <ShoppingBag className="w-10 h-10 text-stone-200" strokeWidth={1} />
             <p
               className="text-[28px] font-light text-stone-300"
-              style={{ fontFamily: 'var(--font-cormorant)' }}
+              style={{ fontFamily: "var(--font-cormorant)" }}
             >
               No saved items yet
             </p>
@@ -68,23 +68,29 @@ export default function WishlistPage() {
               className="flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-stone-800 border-b border-stone-300 pb-0.5 hover:border-stone-800 transition-colors group mt-2"
             >
               Browse Collection
-              <span className="group-hover:translate-x-1 transition-transform">→</span>
+              <span className="group-hover:translate-x-1 transition-transform">
+                →
+              </span>
             </Link>
           </div>
         ) : (
           <>
             <p className="text-[12px] text-stone-400 tracking-wide mb-6">
-              {items.length} {items.length === 1 ? 'item' : 'items'}
+              {items.length} {items.length === 1 ? "item" : "items"}
             </p>
 
             {/* Items */}
             <div className="divide-y divide-stone-100">
               {items.map((item) => (
                 <div key={item.id} className="flex gap-5 py-5 group">
-
                   {/* Image */}
-                  <Link href={ROUTES.product(item.gender, item.category, item.slug)}>
-                    <div className="relative w-20 bg-stone-100 shrink-0 overflow-hidden" style={{ height: '104px' }}>
+                  <Link
+                    href={ROUTES.product(item.gender, item.category, item.slug)}
+                  >
+                    <div
+                      className="relative w-20 bg-stone-100 shrink-0 overflow-hidden"
+                      style={{ height: "104px" }}
+                    >
                       {item.image ? (
                         <Image
                           src={item.image}
@@ -95,7 +101,9 @@ export default function WishlistPage() {
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <span className="text-[8px] tracking-[0.15em] uppercase text-stone-300">Nixbird</span>
+                          <span className="text-[8px] tracking-[0.15em] uppercase text-stone-300">
+                            Nixbird
+                          </span>
                         </div>
                       )}
                     </div>
@@ -107,7 +115,13 @@ export default function WishlistPage() {
                       <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400">
                         {item.category}
                       </p>
-                      <Link href={ROUTES.product(item.gender, item.category, item.slug)}>
+                      <Link
+                        href={ROUTES.product(
+                          item.gender,
+                          item.category,
+                          item.slug,
+                        )}
+                      >
                         <p className="text-[14px] text-stone-800 tracking-wide hover:text-stone-500 transition-colors truncate">
                           {item.name}
                         </p>
@@ -142,5 +156,5 @@ export default function WishlistPage() {
         )}
       </div>
     </div>
-  )
+  );
 }
