@@ -34,14 +34,12 @@ function SearchableSelect({
 
   const selected = options.find((o) => o.id === value);
   const hasValue = Boolean(selected);
-  // label floats when value selected OR when open (search mode)
   const isFloated = hasValue || open;
 
   const filtered = query.trim()
     ? options.filter((o) => o.name.toLowerCase().includes(query.toLowerCase()))
     : options;
 
-  // Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (
@@ -56,7 +54,6 @@ function SearchableSelect({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Focus search input when opened
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 30);
   }, [open]);
@@ -95,14 +92,14 @@ function SearchableSelect({
   };
 
   return (
-    <div className="relative pb-7" ref={containerRef}>
-      {/* Floating label — sits above search input when open, above value when filled */}
+    <div className="relative pb-8" ref={containerRef}>
+      {/* Floating label */}
       <label
         className={[
           "absolute left-0 pointer-events-none select-none transition-all duration-150 ease-in-out z-10",
           isFloated
-            ? "top-[-14px] text-[10px] tracking-[0.14em] uppercase font-medium"
-            : "top-[7px] text-[13px] tracking-wide font-normal",
+            ? "top-[-16px] text-[11px] tracking-[0.14em] uppercase font-medium"
+            : "top-[8px] text-[15px] tracking-wide font-normal",
           open
             ? "text-stone-800"
             : disabled || loading
@@ -121,14 +118,14 @@ function SearchableSelect({
         )}
       </label>
 
-      {/* Open state: search bar inline where trigger was */}
+      {/* Open state: search bar */}
       {open ? (
         <div
-          className="w-full flex items-center pb-2 pt-[7px] border-b border-stone-800
+          className="w-full flex items-center pb-2.5 pt-[8px] border-b-[1.5px] border-stone-800
                       transition-colors duration-150"
         >
           <Search
-            className="w-3.5 h-3.5 text-stone-400 shrink-0 mr-2"
+            className="w-4 h-4 text-stone-400 shrink-0 mr-2"
             strokeWidth={1.5}
           />
           <input
@@ -138,17 +135,16 @@ function SearchableSelect({
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Search..."
-            className="flex-1 min-w-0 text-[13px] text-stone-800 placeholder:text-stone-400
+            className="flex-1 min-w-0 text-[15px] text-stone-800 placeholder:text-stone-400
                        outline-none bg-transparent tracking-wide"
           />
-          {/* Arrow up — click to close */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleClose}
             className="ml-2 p-0.5 text-stone-600 hover:text-stone-900 transition-colors shrink-0"
           >
-            <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       ) : (
@@ -156,15 +152,15 @@ function SearchableSelect({
         <div
           onClick={handleOpen}
           className={[
-            "w-full flex items-center pb-2 pt-[7px] bg-transparent border-b transition-colors duration-150",
+            "w-full flex items-center pb-2.5 pt-[8px] bg-transparent border-b-[1.5px] transition-colors duration-150",
             disabled || loading
               ? "border-stone-200 cursor-not-allowed"
-              : "border-stone-300 hover:border-stone-600 cursor-pointer",
+              : "border-stone-400 hover:border-stone-700 cursor-pointer",
           ].join(" ")}
         >
           <span
             className={[
-              "flex-1 text-[13px] tracking-wide truncate",
+              "flex-1 text-[15px] tracking-wide truncate",
               hasValue ? "text-stone-900 font-medium" : "text-transparent",
             ].join(" ")}
           >
@@ -178,27 +174,24 @@ function SearchableSelect({
                 onClick={handleClear}
                 className="p-0.5 text-stone-400 hover:text-stone-700 transition-colors"
               >
-                <X className="w-3 h-3" strokeWidth={1.5} />
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             )}
-            <ChevronDown
-              className="w-3.5 h-3.5 text-stone-400"
-              strokeWidth={1.5}
-            />
+            <ChevronDown className="w-4 h-4 text-stone-400" strokeWidth={1.5} />
           </div>
         </div>
       )}
 
-      {/* Dropdown list — appears directly below the search/trigger row */}
+      {/* Dropdown list */}
       {open && (
         <div
           className="absolute left-0 right-0 z-50 bg-white
-                      border border-stone-200 border-t-0 shadow-sm"
-          style={{ top: "100%" }}
+                      border-[1.5px] border-t-0 border-stone-400 shadow-md"
+          style={{ top: "calc(100% - 2rem)" }}
         >
           <div className="max-h-52 overflow-y-auto overscroll-contain">
             {filtered.length === 0 ? (
-              <p className="px-3 py-4 text-[12px] text-stone-400 text-center tracking-wide">
+              <p className="px-3 py-4 text-[13px] text-stone-400 text-center tracking-wide">
                 No results found
               </p>
             ) : (
@@ -209,7 +202,7 @@ function SearchableSelect({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleSelect(opt.id)}
                   className={[
-                    "w-full text-left px-3 py-2.5 text-[13px] tracking-wide transition-colors",
+                    "w-full text-left px-3 py-2.5 text-[14px] tracking-wide transition-colors",
                     "border-b border-stone-100 last:border-none",
                     opt.id === value
                       ? "bg-stone-800 text-white"
@@ -249,13 +242,13 @@ function AddressLine({
   const isFloated = hasValue || focused;
 
   return (
-    <div className="relative pb-7">
+    <div className="relative pb-8">
       <label
         className={[
           "absolute left-0 pointer-events-none select-none transition-all duration-150 ease-in-out z-10",
           isFloated
-            ? "top-[-14px] text-[10px] tracking-[0.14em] uppercase font-medium"
-            : "top-[7px] text-[13px] tracking-wide font-normal",
+            ? "top-[-16px] text-[11px] tracking-[0.14em] uppercase font-medium"
+            : "top-[8px] text-[15px] tracking-wide font-normal",
           focused
             ? "text-stone-800"
             : isFloated
@@ -274,18 +267,18 @@ function AddressLine({
         onBlur={() => setFocused(false)}
         placeholder={isFloated ? placeholder : ""}
         className={[
-          "w-full border-b pb-2 pt-[7px] text-[13px] text-stone-900 outline-none bg-transparent",
+          "w-full border-b-[1.5px] pb-2.5 pt-[8px] text-[15px] text-stone-900 outline-none bg-transparent",
           "transition-colors duration-150 placeholder:text-stone-400 tracking-wide",
           focused
             ? "border-stone-800"
             : error
               ? "border-red-400"
-              : "border-stone-300 hover:border-stone-600",
+              : "border-stone-400 hover:border-stone-700",
         ].join(" ")}
       />
 
       {error && (
-        <p className="text-[11px] text-red-500 mt-1 tracking-wide">{error}</p>
+        <p className="text-[12px] text-red-500 mt-1 tracking-wide">{error}</p>
       )}
     </div>
   );
