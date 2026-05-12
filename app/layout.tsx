@@ -58,8 +58,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/images/og-image.jpg",
-        width: 1024, //1200
-        height: 1024, //630
+        width: 1200,
+        height: 630,
         alt: "Nixbird — Premium Minimal Fashion",
       },
     ],
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: "Nixbird — Premium Minimal Fashion",
     description:
       "Premium minimal clothing for men. T-shirts, shirts, and jerseys crafted for the modern generation.",
-    images: ["/images/og-image.jpg"],
+    images: ["/images/twitter-image.jpg"],
   },
   robots: {
     index: false, //need true later
