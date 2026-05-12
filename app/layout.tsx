@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +16,10 @@ const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["300", "400", "500"],
 });
+
+export const viewport: Viewport = {
+  themeColor: "#0a0a0a",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -46,7 +50,6 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/apple-touch-icon.png" }],
   },
-  themeColor: "#0a0a0a",
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -72,7 +75,7 @@ export const metadata: Metadata = {
     images: ["/images/twitter-image.jpg"],
   },
   robots: {
-    index: false, //need true later
+    index: false, // need true later
     follow: false,
     googleBot: {
       index: false,
