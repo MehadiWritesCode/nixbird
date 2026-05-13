@@ -1,5 +1,5 @@
 "use server";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/server";
 import { Tables } from "@/types/database.types";
 import { revalidatePath } from "next/cache";
 
@@ -113,7 +113,6 @@ export async function toggleProductActive(id: string, is_active: boolean) {
   return { error };
 }
 
-// Variant stock update — product_variants table এ
 export async function updateVariantStock(variantId: string, stock: number) {
   const supabase = await createClient();
   const { error } = await supabase
@@ -124,7 +123,6 @@ export async function updateVariantStock(variantId: string, stock: number) {
   return { error };
 }
 
-// Variant delete
 export async function deleteVariant(variantId: string) {
   const supabase = await createClient();
   const { error } = await supabase

@@ -81,6 +81,7 @@ export function useAuth() {
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setState({ user: null, role: null, loading: false, isAdmin: false });
+    window.location.href = "/";
   }, [supabase]);
 
   return { ...state, signOut };

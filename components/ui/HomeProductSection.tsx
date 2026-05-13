@@ -5,9 +5,9 @@ import { Product } from "@/types/product";
 
 type Props = {
   products: Product[];
-  eyebrow: string;        // e.g. "Handpicked for you" / "Just dropped"
-  title: string;          // e.g. "Our Picks" / "New Arrivals"
-  viewAllHref?: string;   // defaults to ROUTES.men
+  eyebrow: string;
+  title: string;
+  viewAllHref?: string;
 };
 
 export default function HomeProductSection({
@@ -17,9 +17,9 @@ export default function HomeProductSection({
   viewAllHref = ROUTES.men,
 }: Props) {
   return (
-    <section className="py-12 bg-white">
-      <div className="max-w-7xl mx-auto px-5 lg:px-8">
-        <div className="flex items-end justify-between mb-8">
+    <section className="py-7 bg-white">
+      <div>
+        <div className="px-5 lg:px-8 flex items-end justify-between mb-8">
           <div>
             <p className="text-[10px] tracking-[0.22em] uppercase text-[#c4a882] mb-2">
               {eyebrow}
@@ -36,20 +36,22 @@ export default function HomeProductSection({
             className="hidden sm:flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-stone-500 hover:text-black transition-colors duration-200 group"
           >
             View All
-            <span className="group-hover:translate-x-1 transition-transform duration-200">→</span>
+            <span className="group-hover:translate-x-1 transition-transform duration-200">
+              →
+            </span>
           </Link>
         </div>
-      </div>
 
-      {products.length === 0 ? (
-        <EmptyState />
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-0.5 gap-y-0.5 px-3 md:px-0">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
+        {products.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-2 gap-y-[6px] px-2 md:px-8">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="sm:hidden mt-8 text-center px-5 pb-8">
         <Link
@@ -63,8 +65,6 @@ export default function HomeProductSection({
   );
 }
 
-// ── Product Card ──────────────────────────────────────────────────────────────
-
 function ProductCard({ product }: { product: Product }) {
   const category = product.categories;
   const href = ROUTES.product(
@@ -77,7 +77,9 @@ function ProductCard({ product }: { product: Product }) {
     product.discount_price !== null && product.discount_price < product.price;
 
   const discountPercent = hasDiscount
-    ? Math.round(((product.price - product.discount_price!) / product.price) * 100)
+    ? Math.round(
+        ((product.price - product.discount_price!) / product.price) * 100,
+      )
     : null;
 
   return (
@@ -108,22 +110,22 @@ function ProductCard({ product }: { product: Product }) {
         )}
       </div>
 
-      <div className="px-3 pt-3 pb-1 flex flex-col md:flex-row md:items-center md:justify-between gap-1">
-        <p className="text-[13px] text-black tracking-wide group-hover:opacity-50 transition-opacity duration-300 truncate">
+      <div className="px-1.5 pt-2 pb-1 flex flex-col md:flex-row md:items-center md:justify-between gap-0.5">
+        <p className="text-[12px] text-black tracking-wide group-hover:opacity-50 transition-opacity duration-300 truncate">
           {product.name}
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
           {hasDiscount ? (
             <>
-              <span className="text-[12px] font-medium text-stone-800">
+              <span className="text-[11px] font-medium text-stone-800">
                 ৳{product.discount_price!.toLocaleString()}
               </span>
-              <span className="text-[11px] text-stone-400 line-through">
+              <span className="text-[10px] text-stone-400 line-through">
                 ৳{product.price.toLocaleString()}
               </span>
             </>
           ) : (
-            <span className="text-[12px] font-medium text-stone-800">
+            <span className="text-[11px] font-medium text-stone-800">
               ৳{product.price.toLocaleString()}
             </span>
           )}
@@ -132,8 +134,6 @@ function ProductCard({ product }: { product: Product }) {
     </Link>
   );
 }
-
-// ── Empty State ───────────────────────────────────────────────────────────────
 
 function EmptyState() {
   return (

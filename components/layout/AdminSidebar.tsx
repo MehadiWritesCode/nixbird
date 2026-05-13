@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -12,31 +12,30 @@ import {
   ExternalLink,
   Menu,
   X,
-} from 'lucide-react'
-import { ROUTES } from '@/constants/routes'
-import { useAuth } from '@/hooks/useAuth'
-import Image from 'next/image'
-import { useState } from 'react'
+} from "lucide-react";
+import { ROUTES } from "@/constants/routes";
+import { useAuth } from "@/hooks/useAuth";
+import Image from "next/image";
+import { useState } from "react";
 
 const navItems = [
-  { label: 'Dashboard', href: ROUTES.dashboard, icon: LayoutDashboard },
-  { label: 'Products', href: ROUTES.adminProducts, icon: ShoppingBag },
-  { label: 'Orders', href: ROUTES.adminOrders, icon: ClipboardList },
-  { label: 'Categories', href: ROUTES.adminCategories, icon: Tag },
-  { label: 'Users', href: ROUTES.adminUsers, icon: Users },
-]
+  { label: "Dashboard", href: ROUTES.dashboard, icon: LayoutDashboard },
+  { label: "Products", href: ROUTES.adminProducts, icon: ShoppingBag },
+  { label: "Orders", href: ROUTES.adminOrders, icon: ClipboardList },
+  { label: "Categories", href: ROUTES.adminCategories, icon: Tag },
+  { label: "Users", href: ROUTES.adminUsers, icon: Users },
+];
 
-// ✅ আলাদা props নিয়ে বাইরে define করা হয়েছে
 function SidebarContent({
   pathname,
   user,
   signOut,
   onClose,
 }: {
-  pathname: string
-  user: { email?: string | null } | null
-  signOut: () => void
-  onClose?: () => void
+  pathname: string;
+  user: { email?: string | null } | null;
+  signOut: () => void;
+  onClose?: () => void;
 }) {
   return (
     <aside className="w-60 h-full bg-white border-r border-stone-200 flex flex-col">
@@ -49,7 +48,7 @@ function SidebarContent({
             width={120}
             height={30}
             priority
-            style={{ width: '120px', height: 'auto' }}
+            style={{ width: "120px", height: "auto" }}
           />
         </Link>
         <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400 mt-0.5">
@@ -61,10 +60,11 @@ function SidebarContent({
       <nav className="flex-1 px-3 py-4 overflow-y-auto">
         <ul className="flex flex-col gap-0.5">
           {navItems.map((item) => {
-            const Icon = item.icon
+            const Icon = item.icon;
             const isActive =
               pathname === item.href ||
-              (item.href !== ROUTES.dashboard && pathname.startsWith(item.href))
+              (item.href !== ROUTES.dashboard &&
+                pathname.startsWith(item.href));
 
             return (
               <li key={item.href}>
@@ -75,15 +75,15 @@ function SidebarContent({
                     active:scale-95 active:opacity-80
                     ${
                       isActive
-                        ? 'bg-stone-800 text-white'
-                        : 'text-stone-500 hover:text-stone-800 hover:bg-stone-50 active:bg-stone-100'
+                        ? "bg-stone-800 text-white"
+                        : "text-stone-500 hover:text-stone-800 hover:bg-stone-50 active:bg-stone-100"
                     }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   {item.label}
                 </Link>
               </li>
-            )
+            );
           })}
         </ul>
       </nav>
@@ -119,32 +119,28 @@ function SidebarContent({
         </button>
       </div>
     </aside>
-  )
+  );
 }
 
 export default function AdminSidebar() {
-  const pathname = usePathname()
-  const { user, signOut } = useAuth()
-  const [open, setOpen] = useState(false)
+  const pathname = usePathname();
+  const { user, signOut } = useAuth();
+  const [open, setOpen] = useState(false);
 
   return (
     <>
       {/* Desktop sidebar */}
       <div className="hidden md:flex h-screen sticky top-0 shrink-0">
-        <SidebarContent
-          pathname={pathname}
-          user={user}
-          signOut={signOut}
-        />
+        <SidebarContent pathname={pathname} user={user} signOut={signOut} />
       </div>
 
       {/* Mobile: hamburger button */}
-<button
-  onClick={() => setOpen(true)}
-  className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white border border-stone-200 active:scale-95 transition-all"
->
-  <Menu className="w-5 h-5 text-stone-700" strokeWidth={1.5} />
-</button>
+      <button
+        onClick={() => setOpen(true)}
+        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white border border-stone-200 active:scale-95 transition-all"
+      >
+        <Menu className="w-5 h-5 text-stone-700" strokeWidth={1.5} />
+      </button>
 
       {/* Mobile: overlay drawer */}
       {open && (
@@ -174,5 +170,5 @@ export default function AdminSidebar() {
         </div>
       )}
     </>
-  )
+  );
 }

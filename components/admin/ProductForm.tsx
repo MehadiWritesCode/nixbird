@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { uploadToCloudinary } from "@/lib/utils/uploadImage";
 import { ROUTES } from "@/constants/routes";
 import ImageUpload from "./ImageUpload";
 import { Tables } from "@/types/database.types";
@@ -45,6 +46,9 @@ export default function ProductForm({ categories, product }: Props) {
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [slugChecking, setSlugChecking] = useState(false);
+  const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
   const [form, setForm] = useState<FormData>({
     name: product?.name ?? "",
@@ -60,16 +64,13 @@ export default function ProductForm({ categories, product }: Props) {
     variants: [],
   });
 
-  // Edit mode এ existing variants fetch
   useEffect(() => {
     if (!isEdit || !product?.id) return;
-
     const fetchVariants = async () => {
       const { data, error } = await supabase
         .from("product_variants")
         .select("size, color, stock, image_url")
         .eq("product_id", product.id);
-
       if (!error && data) {
         setForm((prev) => ({
           ...prev,
@@ -82,19 +83,49 @@ export default function ProductForm({ categories, product }: Props) {
         }));
       }
     };
-
     fetchVariants();
   }, [isEdit, product?.id]);
 
   const filteredCategories = categories.filter((c) => c.gender === form.gender);
 
-  const generateSlug = (name: string) =>
-    name
+  const generateSlug = (text: string) =>
+    text
       .toLowerCase()
       .replace(/[^a-z0-9\s-]/g, "")
       .replace(/\s+/g, "-")
       .replace(/-+/g, "-")
       .trim();
+
+  // ✅ Slug availability check — debounced
+  const checkSlugAvailability = async (slug: string) => {
+    if (!slug || slug.length < 3) {
+      setSlugAvailable(null);
+      return;
+    }
+    setSlugChecking(true);
+    setSlugAvailable(null);
+    try {
+      let query = supabase.from("products").select("id").eq("slug", slug);
+
+      // Edit mode এ নিজের slug ignore করো
+      if (isEdit && product?.id) {
+        query = query.neq("id", product.id);
+      }
+
+      const { data } = await query.maybeSingle();
+      setSlugAvailable(data === null);
+    } finally {
+      setSlugChecking(false);
+    }
+  };
+
+  // ✅ Slug change হলে debounce করে check করো
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      checkSlugAvailability(form.slug);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [form.slug]);
 
   const handleNameChange = (name: string) => {
     setForm((prev) => ({
@@ -104,7 +135,6 @@ export default function ProductForm({ categories, product }: Props) {
     }));
   };
 
-  // Variant helpers
   const addVariant = (size: string) => {
     setForm((prev) => ({
       ...prev,
@@ -142,22 +172,16 @@ export default function ProductForm({ categories, product }: Props) {
     }
   };
 
-  // Variant এর color specific image upload
   const handleVariantImageUpload = async (index: number, file: File) => {
-    const ext = file.name.split(".").pop();
-    const fileName = `variants/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("products")
-      .upload(fileName, file, { upsert: true });
-
-    if (uploadError) {
-      setError("Image upload failed: " + uploadError.message);
-      return;
+    setUploadingIndex(index);
+    try {
+      const url = await uploadToCloudinary(file);
+      updateVariant(index, { image_url: url });
+    } catch {
+      setError("Image upload failed. Please try again.");
+    } finally {
+      setUploadingIndex(null);
     }
-
-    const { data } = supabase.storage.from("products").getPublicUrl(fileName);
-    updateVariant(index, { image_url: data.publicUrl });
   };
 
   const totalStock = form.variants.reduce((a, b) => a + b.stock, 0);
@@ -198,6 +222,13 @@ export default function ProductForm({ categories, product }: Props) {
       return;
     }
 
+    // ✅ Submit এর আগে slug availability final check
+    if (slugAvailable === false) {
+      setError("This slug is already taken. Please change it.");
+      setLoading(false);
+      return;
+    }
+
     const payload = {
       name: form.name.trim(),
       slug: form.slug.trim(),
@@ -216,7 +247,6 @@ export default function ProductForm({ categories, product }: Props) {
         .from("products")
         .update(payload)
         .eq("id", product.id);
-
       if (updateError) {
         setError(updateError.message);
         setLoading(false);
@@ -227,6 +257,7 @@ export default function ProductForm({ categories, product }: Props) {
         .from("product_variants")
         .delete()
         .eq("product_id", product.id);
+
       const { error: variantError } = await supabase
         .from("product_variants")
         .insert(
@@ -249,7 +280,6 @@ export default function ProductForm({ categories, product }: Props) {
         .insert(payload)
         .select()
         .single();
-
       if (insertError) {
         setError(insertError.message);
         setLoading(false);
@@ -280,7 +310,6 @@ export default function ProductForm({ categories, product }: Props) {
 
   return (
     <div className="p-6 lg:p-8 bg-stone-50 min-h-screen">
-      {/* Header */}
       <div className="flex items-center gap-4 mb-8">
         <button
           onClick={() => router.back()}
@@ -303,7 +332,6 @@ export default function ProductForm({ categories, product }: Props) {
 
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-6">
-          {/* Left */}
           <div className="flex flex-col gap-5">
             {/* Basic Info */}
             <div className="bg-white border border-stone-200 p-6">
@@ -325,29 +353,55 @@ export default function ProductForm({ categories, product }: Props) {
                   />
                 </div>
 
+                {/* ✅ Slug field with availability indicator */}
                 <div>
                   <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
                     Slug *
                   </label>
-                  <input
-                    type="text"
-                    value={form.slug}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, slug: e.target.value }))
-                    }
-                    placeholder="black-oversized-tee"
-                    required
-                    className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-500 outline-none focus:border-stone-400 transition-colors bg-white font-mono"
-                  />
-                  <p className="text-[11px] text-stone-400 mt-1">
-                    URL: /{form.gender}/
-                    {form.category_id
-                      ? filteredCategories.find(
-                          (c) => c.id === form.category_id,
-                        )?.slug
-                      : "category"}
-                    /{form.slug || "slug"}
-                  </p>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={form.slug}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, slug: e.target.value }));
+                      }}
+                      placeholder="black-oversized-tee"
+                      required
+                      className={`w-full border px-3 py-2.5 text-[13px] text-stone-700 outline-none transition-colors bg-white font-mono pr-8 ${
+                        slugAvailable === false
+                          ? "border-red-300 focus:border-red-400"
+                          : slugAvailable === true
+                            ? "border-emerald-300 focus:border-emerald-400"
+                            : "border-stone-200 focus:border-stone-400"
+                      }`}
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      {slugChecking ? (
+                        <Loader2
+                          className="w-3.5 h-3.5 text-stone-400 animate-spin"
+                          strokeWidth={1.5}
+                        />
+                      ) : slugAvailable === true ? (
+                        <span className="text-emerald-500 text-[11px]">✓</span>
+                      ) : slugAvailable === false ? (
+                        <span className="text-red-400 text-[11px]">✗</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-1">
+                    <p className="text-[11px] text-stone-400">
+                      URL: /{form.gender}/
+                      {filteredCategories.find((c) => c.id === form.category_id)
+                        ?.slug ?? "category"}
+                      /{form.slug || "slug"}
+                    </p>
+                    {slugAvailable === false && (
+                      <p className="text-[11px] text-red-400">Already taken</p>
+                    )}
+                    {slugAvailable === true && (
+                      <p className="text-[11px] text-emerald-500">Available</p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
@@ -370,7 +424,7 @@ export default function ProductForm({ categories, product }: Props) {
               </div>
             </div>
 
-            {/* Images — Main Gallery */}
+            {/* Images */}
             <div className="bg-white border border-stone-200 p-6">
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-1.5">
                 Product Images
@@ -398,7 +452,6 @@ export default function ProductForm({ categories, product }: Props) {
                 )}
               </div>
 
-              {/* Size toggle buttons */}
               <div className="flex gap-2 mb-5 flex-wrap">
                 {SIZES.map((size) => {
                   const hasSize = form.variants.some((v) => v.size === size);
@@ -419,7 +472,6 @@ export default function ProductForm({ categories, product }: Props) {
                 })}
               </div>
 
-              {/* Per size → color + stock + image rows */}
               <div className="flex flex-col gap-4">
                 {SIZES.filter((size) =>
                   form.variants.some((v) => v.size === size),
@@ -433,9 +485,7 @@ export default function ProductForm({ categories, product }: Props) {
                       <p className="text-[11px] tracking-[0.14em] uppercase text-stone-500 mb-3">
                         Size {size}
                       </p>
-
-                      {/* Column headers */}
-                      <div className="grid grid-cols-[1fr_80px_100px_24px] gap-2 mb-2 px-0.5">
+                      <div className="grid grid-cols-[1fr_80px_44px_24px] gap-2 mb-2 px-0.5">
                         <p className="text-[10px] text-stone-400 tracking-wide">
                           Color
                         </p>
@@ -443,18 +493,16 @@ export default function ProductForm({ categories, product }: Props) {
                           Stock
                         </p>
                         <p className="text-[10px] text-stone-400 tracking-wide">
-                          Color Image
+                          Img
                         </p>
                         <span />
                       </div>
-
                       <div className="flex flex-col gap-2 mb-3">
                         {sizeVariants.map((v) => (
                           <div
                             key={v.index}
-                            className="grid grid-cols-[1fr_80px_100px_24px] gap-2 items-center"
+                            className="grid grid-cols-[1fr_80px_44px_24px] gap-2 items-center"
                           >
-                            {/* Color name */}
                             <input
                               type="text"
                               value={v.color}
@@ -466,8 +514,6 @@ export default function ProductForm({ categories, product }: Props) {
                               placeholder="e.g. Red"
                               className="border border-stone-200 px-3 py-2 text-[12px] text-stone-700 outline-none focus:border-stone-400 bg-white tracking-wide"
                             />
-
-                            {/* Stock */}
                             <input
                               type="number"
                               value={v.stock}
@@ -478,12 +524,10 @@ export default function ProductForm({ categories, product }: Props) {
                               }
                               placeholder="0"
                               min="0"
-                              className="border border-stone-200 px-3 py-2 text-[12px] text-stone-700 outline-none focus:border-stone-400 bg-white"
+                              className="border border-stone-200 px-3 py-2 text-[12px] text-stone-700 outline-none focus:border-stone-400 bg-white text-center"
                             />
-
-                            {/* Color specific image */}
                             {v.image_url ? (
-                              <div className="relative w-10 h-10">
+                              <div className="relative w-10 h-10 group">
                                 <img
                                   src={v.image_url}
                                   alt={v.color}
@@ -494,28 +538,37 @@ export default function ProductForm({ categories, product }: Props) {
                                   onClick={() =>
                                     updateVariant(v.index, { image_url: "" })
                                   }
-                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-400 hover:bg-red-500 text-white rounded-full text-[10px] flex items-center justify-center transition-colors"
+                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-400 hover:bg-red-500 text-white rounded-full text-[10px] flex items-center justify-center transition-colors opacity-0 group-hover:opacity-100"
                                 >
                                   ×
                                 </button>
                               </div>
                             ) : (
-                              <label className="border border-dashed border-stone-200 py-2 text-[10px] text-stone-400 hover:border-stone-400 hover:text-stone-500 cursor-pointer transition-colors text-center">
-                                + Image
+                              <label className="w-10 h-10 border border-dashed border-stone-200 hover:border-stone-400 flex items-center justify-center cursor-pointer transition-colors bg-white shrink-0">
+                                {uploadingIndex === v.index ? (
+                                  <Loader2
+                                    className="w-3.5 h-3.5 text-stone-400 animate-spin"
+                                    strokeWidth={1.5}
+                                  />
+                                ) : (
+                                  <span className="text-[18px] text-stone-300 leading-none">
+                                    +
+                                  </span>
+                                )}
                                 <input
                                   type="file"
                                   accept="image/*"
                                   className="hidden"
                                   onChange={(e) => {
                                     const file = e.target.files?.[0];
-                                    if (file)
+                                    if (file) {
                                       handleVariantImageUpload(v.index, file);
+                                      e.target.value = "";
+                                    }
                                   }}
                                 />
                               </label>
                             )}
-
-                            {/* Remove variant */}
                             <button
                               type="button"
                               onClick={() => removeVariant(v.index)}
@@ -526,7 +579,6 @@ export default function ProductForm({ categories, product }: Props) {
                           </div>
                         ))}
                       </div>
-
                       <button
                         type="button"
                         onClick={() => addVariant(size)}
@@ -549,7 +601,6 @@ export default function ProductForm({ categories, product }: Props) {
 
           {/* Right Sidebar */}
           <div className="flex flex-col gap-5">
-            {/* Pricing */}
             <div className="bg-white border border-stone-200 p-6">
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
                 Pricing
@@ -592,7 +643,6 @@ export default function ProductForm({ categories, product }: Props) {
               </div>
             </div>
 
-            {/* Organization */}
             <div className="bg-white border border-stone-200 p-6">
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
                 Organization
@@ -617,7 +667,6 @@ export default function ProductForm({ categories, product }: Props) {
                     <option value="women">Women</option>
                   </select>
                 </div>
-
                 <div>
                   <label className="text-[10px] tracking-[0.14em] uppercase text-stone-500 block mb-1.5">
                     Category *
@@ -644,7 +693,6 @@ export default function ProductForm({ categories, product }: Props) {
               </div>
             </div>
 
-            {/* Settings */}
             <div className="bg-white border border-stone-200 p-6">
               <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-5">
                 Settings
@@ -666,18 +714,13 @@ export default function ProductForm({ categories, product }: Props) {
                         is_active: !prev.is_active,
                       }))
                     }
-                    className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
-                      form.is_active ? "bg-stone-800" : "bg-stone-200"
-                    }`}
+                    className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${form.is_active ? "bg-stone-800" : "bg-stone-200"}`}
                   >
                     <div
-                      className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
-                        form.is_active ? "translate-x-5" : "translate-x-0.5"
-                      }`}
+                      className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${form.is_active ? "translate-x-5" : "translate-x-0.5"}`}
                     />
                   </div>
                 </div>
-
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[13px] text-stone-600 tracking-wide">
@@ -694,21 +737,16 @@ export default function ProductForm({ categories, product }: Props) {
                         is_featured: !prev.is_featured,
                       }))
                     }
-                    className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
-                      form.is_featured ? "bg-stone-800" : "bg-stone-200"
-                    }`}
+                    className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${form.is_featured ? "bg-stone-800" : "bg-stone-200"}`}
                   >
                     <div
-                      className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
-                        form.is_featured ? "translate-x-5" : "translate-x-0.5"
-                      }`}
+                      className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${form.is_featured ? "translate-x-5" : "translate-x-0.5"}`}
                     />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Error */}
             {error && (
               <div className="bg-red-50 border border-red-200 px-4 py-3">
                 <p className="text-[12px] text-red-600 tracking-wide">
@@ -717,10 +755,14 @@ export default function ProductForm({ categories, product }: Props) {
               </div>
             )}
 
-            {/* Submit */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={
+                loading ||
+                uploadingIndex !== null ||
+                slugAvailable === false ||
+                slugChecking
+              }
               className="w-full bg-stone-800 hover:bg-black text-white text-[11px] tracking-[0.16em] uppercase py-4 transition-colors duration-200 flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
@@ -731,6 +773,12 @@ export default function ProductForm({ categories, product }: Props) {
                 "Add Product"
               )}
             </button>
+
+            {uploadingIndex !== null && (
+              <p className="text-[11px] text-stone-400 text-center tracking-wide -mt-3">
+                Uploading image...
+              </p>
+            )}
           </div>
         </div>
       </form>
