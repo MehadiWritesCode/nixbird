@@ -7,16 +7,8 @@ import ProductImageGallery from "./ProductImageGallery";
 import ProductInfo from "./ProductInfo";
 import ImageZoomModal from "./ImageZoomModal";
 import SizeGuideDrawer from "../../ui/SizeguideDrawer";
-import SimilarProducts from "./SimilarProducts";
-import RecentlyViewed from "./RecentlyViewed";
 
-export default function ProductDetail({
-  product,
-  similarProducts,
-}: {
-  product: Product;
-  similarProducts: Product[];
-}) {
+export default function ProductDetail({ product }: { product: Product }) {
   const {
     selectedSize,
     setSelectedSize,
@@ -42,7 +34,6 @@ export default function ProductDetail({
     hasDiscount,
     discountPercent,
     totalStock,
-    recentItems,
     getSizeStock,
     getCartQty,
     handlePrev,
@@ -83,7 +74,6 @@ export default function ProductDetail({
         <ProductBreadcrumb product={product} category={category} />
 
         <div className="grid grid-cols-1 lg:grid-cols-[480px_1fr] gap-8 lg:gap-16 items-start">
-          {/* Image Gallery */}
           <div className="flex flex-col gap-2 lg:sticky lg:top-8">
             <ProductImageGallery
               images={images}
@@ -108,7 +98,6 @@ export default function ProductDetail({
             />
           </div>
 
-          {/* Product Info */}
           <ProductInfo
             product={product}
             category={category}
@@ -139,9 +128,6 @@ export default function ProductDetail({
             discountPercent={discountPercent}
           />
         </div>
-
-        <SimilarProducts products={similarProducts} />
-        <RecentlyViewed items={recentItems} />
       </div>
 
       <style jsx global>{`

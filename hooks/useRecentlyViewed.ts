@@ -32,7 +32,6 @@ function saveToStorage(items: RecentProduct[]): void {
 export function useRecentlyViewed(currentId?: string) {
   const [items, setItems] = useState<RecentProduct[]>(loadFromStorage);
 
-  // Multi-tab sync
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key !== KEY || e.storageArea !== localStorage) return;
@@ -51,9 +50,7 @@ export function useRecentlyViewed(currentId?: string) {
     });
   }, []);
 
-  const displayed = currentId
-    ? items.filter((p) => p.id !== currentId)
-    : items;
+  const displayed = currentId ? items.filter((p) => p.id !== currentId) : items;
 
   return { items: displayed, addProduct };
 }

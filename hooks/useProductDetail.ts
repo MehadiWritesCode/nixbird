@@ -28,13 +28,12 @@ export function useProductDetail(product: Product) {
   const router = useRouter();
   const { addItem, items } = useCartStore();
   const { addItem: addWishlist, removeItem, isWishlisted } = useWishlistStore();
-  const { items: recentItems, addProduct } = useRecentlyViewed(product.id);
+  const { addProduct } = useRecentlyViewed(product.id);
 
   const category = product.categories;
   const wishlisted = isWishlisted(product.id);
   const variants = product.product_variants ?? [];
 
-  // Unique sizes from variants
   const sizes = useMemo(() => {
     const order = ["S", "M", "L", "XL", "XXL"];
     const unique = [...new Set(variants.map((v) => v.size))];
@@ -45,13 +44,11 @@ export function useProductDetail(product: Product) {
     });
   }, [variants]);
 
-  // Colors available for selected size
   const colorsForSize = useMemo(() => {
     if (!selectedSize) return [];
     return variants.filter((v) => v.size === selectedSize);
   }, [variants, selectedSize]);
 
-  // Selected variant
   const selectedVariant = useMemo(() => {
     if (!selectedSize || !selectedColor) return null;
     return (
@@ -78,19 +75,16 @@ export function useProductDetail(product: Product) {
       )
     : null;
 
-  // Total stock
   const totalStock = useMemo(
     () => variants.reduce((sum, v) => sum + v.stock, 0),
     [variants],
   );
 
-  // Size এর total stock (সব colors মিলিয়ে)
   const getSizeStock = (size: string) =>
     variants
       .filter((v) => v.size === size)
       .reduce((sum, v) => sum + v.stock, 0);
 
-  // Specific variant stock
   const getVariantStock = (size: string, color: string) =>
     variants.find((v) => v.size === size && v.color === color)?.stock ?? 0;
 
@@ -104,20 +98,16 @@ export function useProductDetail(product: Product) {
       )
       .reduce((sum, i) => sum + i.quantity, 0);
 
-  // ─── Size & Color handlers (useEffect ছাড়া) ──────────────────────
-  // Size change করলে color reset + image reset একসাথে
   const handleSizeChange = useCallback((size: string) => {
     setSelectedSize(size);
-    setSelectedColor(null); // color reset
+    setSelectedColor(null);
   }, []);
 
-  // Color change করলে image reset একসাথে
   const handleColorChange = useCallback((color: string) => {
     setSelectedColor(color);
-    setSelectedImage(0); // image reset
+    setSelectedImage(0);
   }, []);
 
-  // ─── Image navigation ────────────────────────────────────────────
   const handlePrev = useCallback(() => {
     setSelectedImage((i) => (i === 0 ? images.length - 1 : i - 1));
   }, [images.length]);
@@ -147,7 +137,6 @@ export function useProductDetail(product: Product) {
   const pauseAutoPlay = () => setIsAutoPlaying(false);
   const resumeAutoPlay = () => setIsAutoPlaying(true);
 
-  // ─── Touch handlers ───────────────────────────────────────────────
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.targetTouches[0].clientX;
     touchEndX.current = null;
@@ -169,7 +158,6 @@ export function useProductDetail(product: Product) {
     setTimeout(resumeAutoPlay, 6000);
   };
 
-  // ─── Lifecycle ────────────────────────────────────────────────────
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [product.id]);
@@ -186,7 +174,6 @@ export function useProductDetail(product: Product) {
     });
   }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ─── Validation ───────────────────────────────────────────────────
   const showError = (msg: string) => {
     setSizeErrorMsg(msg);
     setTimeout(() => setSizeErrorMsg(""), 2500);
@@ -214,7 +201,6 @@ export function useProductDetail(product: Product) {
     return true;
   };
 
-  // ─── Cart / Wishlist ──────────────────────────────────────────────
   const buildCartItem = () => ({
     id: product.id,
     name: product.name,
@@ -260,7 +246,6 @@ export function useProductDetail(product: Product) {
     setOpenAccordion((prev) => (prev === key ? null : key));
 
   return {
-    // state
     selectedSize,
     setSelectedSize,
     selectedColor,
@@ -277,7 +262,6 @@ export function useProductDetail(product: Product) {
     isAutoPlaying,
     sliderWidth,
     sliderRef,
-    // computed
     category,
     wishlisted,
     images,
@@ -288,15 +272,11 @@ export function useProductDetail(product: Product) {
     hasDiscount,
     discountPercent,
     totalStock,
-    recentItems,
-    // helpers
     getSizeStock,
     getVariantStock,
     getCartQty,
-    // handlers (নতুন)
     handleSizeChange,
     handleColorChange,
-    // image nav
     handlePrev,
     handleNext,
     pauseAutoPlay,
@@ -304,7 +284,6 @@ export function useProductDetail(product: Product) {
     onTouchStart,
     onTouchMove,
     onTouchEnd,
-    // actions
     handleAddToCart,
     handleBuyNow,
     toggleWishlist,
