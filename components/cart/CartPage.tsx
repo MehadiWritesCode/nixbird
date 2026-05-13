@@ -131,7 +131,7 @@ export default function CartPage() {
 
                 return (
                   <div
-                    key={`${item.id}-${item.size}`}
+                    key={`${item.id}-${item.size}-${item.color}`}
                     className="group grid grid-cols-[1fr_auto] md:grid-cols-[1fr_130px_110px_40px] gap-4 items-start md:items-center py-5 sm:py-6 transition-colors duration-150 hover:bg-stone-50/60 -mx-2 px-2 rounded-sm"
                   >
                     {/* Product Info */}
@@ -177,12 +177,29 @@ export default function CartPage() {
                         >
                           {item.name}
                         </Link>
-                        <span className="text-[11px] text-stone-400 tracking-wide">
-                          Size:{" "}
-                          <span className="text-stone-600 font-medium">
-                            {item.size}
+
+                        {/* Size + Color */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] text-stone-400 tracking-wide">
+                            Size:{" "}
+                            <span className="text-stone-600 font-medium">
+                              {item.size}
+                            </span>
                           </span>
-                        </span>
+                          <span className="text-stone-200">·</span>
+                          <span className="flex items-center gap-1.5 text-[11px] text-stone-400 tracking-wide">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-black/10 shrink-0"
+                              style={{
+                                backgroundColor: item.color.toLowerCase(),
+                              }}
+                            />
+                            <span className="text-stone-600 font-medium capitalize">
+                              {item.color}
+                            </span>
+                          </span>
+                        </div>
+
                         <span className="text-[13px] font-medium text-stone-700 mt-0.5">
                           ৳{item.price.toLocaleString()}
                         </span>
@@ -193,10 +210,10 @@ export default function CartPage() {
                             quantity={item.quantity}
                             maxQty={item.maxQty}
                             onDecrease={() =>
-                              decreaseQuantity(item.id, item.size)
+                              decreaseQuantity(item.id, item.size, item.color)
                             }
                             onIncrease={() =>
-                              increaseQuantity(item.id, item.size)
+                              increaseQuantity(item.id, item.size, item.color)
                             }
                           />
                           {atMax && (
@@ -213,8 +230,12 @@ export default function CartPage() {
                       <QuantityControl
                         quantity={item.quantity}
                         maxQty={item.maxQty}
-                        onDecrease={() => decreaseQuantity(item.id, item.size)}
-                        onIncrease={() => increaseQuantity(item.id, item.size)}
+                        onDecrease={() =>
+                          decreaseQuantity(item.id, item.size, item.color)
+                        }
+                        onIncrease={() =>
+                          increaseQuantity(item.id, item.size, item.color)
+                        }
                       />
                       {atMax && (
                         <span className="text-[9px] text-amber-500 tracking-wide whitespace-nowrap">
@@ -231,7 +252,9 @@ export default function CartPage() {
                     {/* Remove */}
                     <div className="flex justify-end md:justify-center">
                       <button
-                        onClick={() => removeItem(item.id, item.size)}
+                        onClick={() =>
+                          removeItem(item.id, item.size, item.color)
+                        }
                         aria-label={`Remove ${item.name}`}
                         className="w-8 h-8 flex items-center justify-center text-stone-300 hover:text-red-400 hover:bg-red-50 transition-all duration-150 rounded-full active:scale-95"
                       >

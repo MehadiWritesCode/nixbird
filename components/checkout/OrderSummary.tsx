@@ -17,6 +17,7 @@ type CartItem = {
   name: string;
   image: string;
   size: string;
+  color: string; // ✅ যোগ হয়েছে
   quantity: number;
   price: number;
   maxQty: number;
@@ -62,7 +63,10 @@ export function OrderSummary({
         {/* Items */}
         <div className="px-5 py-1 divide-y divide-stone-200/50">
           {items.map((item) => (
-            <div key={`${item.id}-${item.size}`} className="flex gap-3 py-3.5">
+            <div
+              key={`${item.id}-${item.size}-${item.color}`}
+              className="flex gap-3 py-3.5"
+            >
               {/* Image */}
               <div className="relative w-11 h-14 bg-stone-200 shrink-0 overflow-hidden">
                 {item.image ? (
@@ -85,13 +89,26 @@ export function OrderSummary({
                     <p className="text-[12px] font-medium text-stone-700 tracking-wide leading-snug line-clamp-1">
                       {item.name}
                     </p>
-                    <p className="text-[11px] text-stone-400 mt-0.5 tracking-wide">
-                      {item.size}
-                    </p>
+                    {/* Size + Color */}
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      <p className="text-[11px] text-stone-400 tracking-wide">
+                        {item.size}
+                      </p>
+                      <span className="text-stone-300 text-[10px]">·</span>
+                      <div className="flex items-center gap-1">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-black/10 shrink-0"
+                          style={{ backgroundColor: item.color.toLowerCase() }}
+                        />
+                        <span className="text-[11px] text-stone-400 tracking-wide capitalize">
+                          {item.color}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                   {/* Remove button */}
                   <button
-                    onClick={() => removeItem(item.id, item.size)}
+                    onClick={() => removeItem(item.id, item.size, item.color)}
                     className="shrink-0 text-stone-300 hover:text-red-400 transition-colors duration-150 mt-0.5"
                   >
                     <Trash2 className="w-3 h-3" strokeWidth={1.5} />
@@ -102,7 +119,9 @@ export function OrderSummary({
                 <div className="flex items-center justify-between mt-2.5">
                   <div className="flex items-center border border-stone-200 bg-white">
                     <button
-                      onClick={() => decreaseQuantity(item.id, item.size)}
+                      onClick={() =>
+                        decreaseQuantity(item.id, item.size, item.color)
+                      }
                       className="w-7 h-7 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 transition-colors duration-150"
                     >
                       <Minus className="w-2.5 h-2.5" strokeWidth={2} />
@@ -111,7 +130,9 @@ export function OrderSummary({
                       {item.quantity}
                     </span>
                     <button
-                      onClick={() => increaseQuantity(item.id, item.size)}
+                      onClick={() =>
+                        increaseQuantity(item.id, item.size, item.color)
+                      }
                       disabled={item.quantity >= item.maxQty}
                       className="w-7 h-7 flex items-center justify-center text-stone-400 hover:text-stone-800 hover:bg-stone-50 transition-colors duration-150 disabled:opacity-30 disabled:cursor-not-allowed"
                     >
@@ -159,7 +180,6 @@ export function OrderSummary({
               </span>
             )}
           </div>
-          {/* Free shipping progress hint */}
           {shipping > 0 && (
             <p className="text-[10px] text-[#c4a882] tracking-wide pt-0.5">
               ৳{(2000 - totalPrice).toLocaleString()} more for free shipping

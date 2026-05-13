@@ -102,6 +102,7 @@ export type Database = {
       };
       order_items: {
         Row: {
+          color: string;
           created_at: string | null;
           id: string;
           order_id: string;
@@ -114,6 +115,7 @@ export type Database = {
           variant_id: string | null;
         };
         Insert: {
+          color?: string;
           created_at?: string | null;
           id?: string;
           order_id: string;
@@ -126,6 +128,7 @@ export type Database = {
           variant_id?: string | null;
         };
         Update: {
+          color?: string;
           created_at?: string | null;
           id?: string;
           order_id?: string;
@@ -344,7 +347,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      deduct_stock: {
+        Args: { p_quantity: number; p_variant_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

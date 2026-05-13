@@ -3,34 +3,17 @@
 import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { X, ShoppingBag } from "lucide-react";
+import { X, ShoppingBag, ArrowRight } from "lucide-react";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { useCartStore } from "@/store/cartStore";
 import { ROUTES } from "@/constants/routes";
 import { BackLink } from "@/components/ui/BackLink";
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore();
-  const { addItem } = useCartStore();
 
   useEffect(() => {
     useWishlistStore.persist.rehydrate();
   }, []);
-
-  const handleMoveToCart = (item: (typeof items)[0]) => {
-    addItem({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      image: item.image,
-      size: "M",
-      gender: item.gender,
-      category: item.category,
-      slug: item.slug,
-      maxQty: 10,
-    });
-    removeItem(item.id);
-  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -130,14 +113,22 @@ export default function WishlistPage() {
                         ৳{item.price.toLocaleString()}
                       </p>
 
-                      {/* Move to cart */}
-                      <button
-                        onClick={() => handleMoveToCart(item)}
-                        className="mt-3 flex items-center gap-2 text-[10px] tracking-[0.14em] uppercase text-stone-600 hover:text-black transition-colors w-fit border-b border-stone-300 pb-0.5 hover:border-stone-800"
+                      {/* View product — size/color select করতে হবে */}
+                      <Link
+                        href={ROUTES.product(
+                          item.gender,
+                          item.category,
+                          item.slug,
+                        )}
+                        className="mt-3 flex items-center gap-2 text-[10px] tracking-[0.14em] uppercase text-stone-600 hover:text-black transition-colors w-fit border-b border-stone-300 pb-0.5 hover:border-stone-800 group/link"
                       >
                         <ShoppingBag className="w-3 h-3" strokeWidth={1.5} />
-                        Move to Cart
-                      </button>
+                        Add to Cart
+                        <ArrowRight
+                          className="w-3 h-3 group-hover/link:translate-x-0.5 transition-transform"
+                          strokeWidth={1.5}
+                        />
+                      </Link>
                     </div>
 
                     {/* Remove */}

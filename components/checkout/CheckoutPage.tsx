@@ -74,7 +74,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     const itemsText = items
       .map(
         (i) =>
-          `• ${i.name} (${i.size}) x${i.quantity} = ৳${(i.price * i.quantity).toLocaleString()}`,
+          `• ${i.name} (${i.size}, ${i.color}) x${i.quantity} = ৳${(i.price * i.quantity).toLocaleString()}`,
       )
       .join("\n");
     const addr = selectedAddressData;
@@ -151,6 +151,31 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     setLoading(true);
     setError("");
 
+    // ── 1. Stock real-time check ──────────────────────────────────
+    const variantIds = items.map((i) => i.variantId);
+    const { data: variants, error: variantFetchError } = await supabase
+      .from("product_variants")
+      .select("id, stock")
+      .in("id", variantIds);
+
+    if (variantFetchError || !variants) {
+      setError("Could not verify stock. Please try again.");
+      setLoading(false);
+      return;
+    }
+
+    for (const item of items) {
+      const variant = variants.find((v) => v.id === item.variantId);
+      if (!variant || variant.stock < item.quantity) {
+        setError(
+          `"${item.name}" (${item.size}, ${item.color}) এর পর্যাপ্ত স্টক নেই।`,
+        );
+        setLoading(false);
+        return;
+      }
+    }
+
+    // ── 2. Order insert ───────────────────────────────────────────
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
@@ -169,13 +194,16 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       return;
     }
 
+    // ── 3. Order items insert (color + variantId সহ) ──────────────
     const { error: itemsError } = await supabase.from("order_items").insert(
       items.map((item) => ({
         order_id: order.id,
         product_id: item.id,
+        variant_id: item.variantId,
         product_name: item.name,
         product_image: item.image,
         size: item.size,
+        color: item.color,
         quantity: item.quantity,
         price: item.price,
       })),
@@ -187,6 +215,29 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       return;
     }
 
+    // ── 4. Stock deduct (RPC দিয়ে atomic) ────────────────────────
+    for (const item of items) {
+      const { error: stockError } = await supabase.rpc("deduct_stock", {
+        p_variant_id: item.variantId,
+        p_quantity: item.quantity,
+      });
+
+      if (stockError) {
+        // Order cancel করে দাও
+        await supabase
+          .from("orders")
+          .update({ status: "cancelled" })
+          .eq("id", order.id);
+
+        setError(
+          `"${item.name}" (${item.size}, ${item.color}) এর স্টক শেষ হয়ে গেছে।`,
+        );
+        setLoading(false);
+        return;
+      }
+    }
+
+    // ── 5. Success ────────────────────────────────────────────────
     setOrderId(order.id);
     clearCart();
     setSuccess(true);
