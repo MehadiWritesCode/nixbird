@@ -9,7 +9,6 @@ import {
 import { UserOrder } from "@/lib/queries/account";
 import path from "path";
 
-// Cormorant — local TTF (heading/brand এ)
 Font.register({
   family: "Cormorant",
   fonts: [
@@ -26,9 +25,8 @@ Font.register({
     },
   ],
 });
-// Inter এর বদলে built-in Helvetica — কোনো file লাগে না
 
-// ── Palette (stone) ────────────────────────────────────────────────────────
+// ── Palette ────────────────────────────────────────────────────────────────
 const C = {
   black: "#1c1917",
   dark: "#292524",
@@ -184,19 +182,23 @@ const s = StyleSheet.create({
     flex: 1,
   },
   colSize: {
-    width: 40,
-    textAlign: "center",
-  },
-  colQty: {
     width: 36,
     textAlign: "center",
   },
+  colColor: {
+    width: 48,
+    textAlign: "center",
+  },
+  colQty: {
+    width: 30,
+    textAlign: "center",
+  },
   colPrice: {
-    width: 64,
+    width: 58,
     textAlign: "right",
   },
   colTotal: {
-    width: 72,
+    width: 66,
     textAlign: "right",
   },
   headerText: {
@@ -335,7 +337,6 @@ export default function InvoicePDF({
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  // float precision এর জন্য Math.round, negative হলে 0
   const shipping = Math.max(0, Math.round(order.total_price - subtotal));
   const status =
     (order.status ?? "pending").charAt(0).toUpperCase() +
@@ -398,6 +399,7 @@ export default function InvoicePDF({
           <Text style={[s.colNo, s.headerText]}>#</Text>
           <Text style={[s.colProduct, s.headerText]}>Product</Text>
           <Text style={[s.colSize, s.headerText]}>Size</Text>
+          <Text style={[s.colColor, s.headerText]}>Color</Text>
           <Text style={[s.colQty, s.headerText]}>Qty</Text>
           <Text style={[s.colPrice, s.headerText]}>Price</Text>
           <Text style={[s.colTotal, s.headerText]}>Total</Text>
@@ -410,7 +412,10 @@ export default function InvoicePDF({
               <Text style={s.cellText}>{item.product_name}</Text>
             </View>
             <Text style={[s.colSize, s.cellText, { textAlign: "center" }]}>
-              {item.size}
+              {item.size || "—"}
+            </Text>
+            <Text style={[s.colColor, s.cellText, { textAlign: "center" }]}>
+              {item.color || "—"}
             </Text>
             <Text style={[s.colQty, s.cellText, { textAlign: "center" }]}>
               {item.quantity}

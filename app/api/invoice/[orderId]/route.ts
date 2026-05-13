@@ -20,13 +20,12 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // ── Order fetch — explicit FK hint দিয়ে ──
   const { data: order, error } = await supabase
     .from("orders")
     .select(
       `
       id, status, total_price, created_at,
-      order_items ( id, product_name, product_image, size, quantity, price ),
+      order_items ( id, product_name, product_image, size, color, quantity, price ),
       addresses!orders_address_id_fkey (
         full_name, phone, address_line, upazila, district, division
       )
@@ -44,21 +43,18 @@ export async function GET(
   const addrRaw = order.addresses;
   const addr = Array.isArray(addrRaw) ? addrRaw[0] : addrRaw;
 
-  // ── Profile fetch ──
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, phone")
     .eq("id", user.id)
     .single();
 
-  // ── Shipping address string ──
   const shippingAddress = addr
     ? [addr.address_line, addr.upazila, addr.district, addr.division]
         .filter(Boolean)
         .join(", ")
     : undefined;
 
-  // ── PDF generate ──
   try {
     const pdfDoc = React.createElement(InvoicePDF, {
       order: {
