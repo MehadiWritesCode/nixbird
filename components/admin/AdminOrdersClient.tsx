@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Search, ChevronDown, Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { AdminOrder } from "@/lib/queries/admin";
-import { OrderStatusSelect } from "./OrdersStatusUpdate";
+import { OrderStatusUpdate } from "./OrdersStatusUpdate";
 import {
   STATUS_OPTIONS,
   formatAddress,
@@ -37,11 +37,15 @@ export default function AdminOrdersClient({ orders }: Props) {
 
   // ── Status change ─────────────────────────────────────────────────────────
   const handleStatusChange = async (order: AdminOrder, status: string) => {
+    console.log("[handleStatusChange] called", { orderId: order.id, status });
     setUpdatingId(order.id);
     const { error } = await supabase
       .from("orders")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", order.id);
+
+    console.log("[handleStatusChange] supabase result", { error });
+
     if (!error) {
       sendStatusEmail(order, status);
       startTransition(() => router.refresh());
@@ -174,7 +178,7 @@ export default function AdminOrdersClient({ orders }: Props) {
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
-                      <OrderStatusSelect
+                      <OrderStatusUpdate
                         order={order}
                         updatingId={updatingId}
                         onStatusChange={handleStatusChange}
@@ -228,7 +232,7 @@ export default function AdminOrdersClient({ orders }: Props) {
                 >
                   #{order.id.slice(0, 8).toUpperCase()}
                 </Link>
-                <OrderStatusSelect
+                <OrderStatusUpdate
                   order={order}
                   updatingId={updatingId}
                   onStatusChange={handleStatusChange}

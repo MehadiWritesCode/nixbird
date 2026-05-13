@@ -21,12 +21,12 @@ export const EMAIL_TRIGGER_STATUSES = new Set<string>([
 ]);
 
 export const STATUS_STYLES: Record<string, string> = {
-  pending: "border border-stone-300 text-stone-500 bg-transparent",
-  confirmed: "border border-stone-800 text-stone-800 bg-transparent",
-  processing: "bg-stone-800 text-white border border-stone-800",
-  shipped: "bg-stone-700 text-white border border-stone-700",
-  delivered: "bg-stone-900 text-white border border-stone-900",
-  cancelled: "border border-stone-200 text-stone-300 bg-transparent",
+  pending: "border border-stone-300 text-stone-600 bg-stone-50",
+  confirmed: "border border-stone-800 text-stone-800 bg-white",
+  processing: "border border-stone-700 text-stone-700 bg-stone-100",
+  shipped: "border border-stone-600 text-stone-600 bg-stone-50",
+  delivered: "border border-stone-900 text-stone-900 bg-white",
+  cancelled: "border border-stone-300 text-stone-400 bg-white",
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
