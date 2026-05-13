@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
@@ -10,6 +10,7 @@ import { Product } from "@/lib/queries/products";
 
 export function useProductDetail(product: Product) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
   const [openAccordion, setOpenAccordion] = useState<string | null>("details");
   const [sizeErrorMsg, setSizeErrorMsg] = useState("");
@@ -31,8 +32,43 @@ export function useProductDetail(product: Product) {
 
   const category = product.categories;
   const wishlisted = isWishlisted(product.id);
-  const images = product.images ?? [];
-  const sizeStock = (product.size_stock ?? {}) as Record<string, number>;
+  const variants = product.product_variants ?? [];
+
+  // Unique sizes from variants
+  const sizes = useMemo(() => {
+    const order = ["S", "M", "L", "XL", "XXL"];
+    const unique = [...new Set(variants.map((v) => v.size))];
+    return unique.sort((a, b) => {
+      const ai = order.indexOf(a);
+      const bi = order.indexOf(b);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+  }, [variants]);
+
+  // Colors available for selected size
+  const colorsForSize = useMemo(() => {
+    if (!selectedSize) return [];
+    return variants.filter((v) => v.size === selectedSize);
+  }, [variants, selectedSize]);
+
+  // Selected variant
+  const selectedVariant = useMemo(() => {
+    if (!selectedSize || !selectedColor) return null;
+    return (
+      variants.find(
+        (v) => v.size === selectedSize && v.color === selectedColor,
+      ) ?? null
+    );
+  }, [variants, selectedSize, selectedColor]);
+
+  const images = useMemo(() => {
+    const base = product.images ?? [];
+    if (selectedVariant?.image_url) {
+      const rest = base.filter((img) => img !== selectedVariant.image_url);
+      return [selectedVariant.image_url, ...rest];
+    }
+    return base;
+  }, [product.images, selectedVariant]);
 
   const hasDiscount =
     product.discount_price !== null && product.discount_price < product.price;
@@ -41,16 +77,45 @@ export function useProductDetail(product: Product) {
         ((product.price - product.discount_price!) / product.price) * 100,
       )
     : null;
-  const totalStock = Object.values(sizeStock).reduce(
-    (sum, qty) => sum + qty,
-    0,
+
+  // Total stock
+  const totalStock = useMemo(
+    () => variants.reduce((sum, v) => sum + v.stock, 0),
+    [variants],
   );
 
-  const getSizeStock = (size: string) => sizeStock[size] ?? 0;
-  const getCartQty = (size: string) =>
+  // Size এর total stock (সব colors মিলিয়ে)
+  const getSizeStock = (size: string) =>
+    variants
+      .filter((v) => v.size === size)
+      .reduce((sum, v) => sum + v.stock, 0);
+
+  // Specific variant stock
+  const getVariantStock = (size: string, color: string) =>
+    variants.find((v) => v.size === size && v.color === color)?.stock ?? 0;
+
+  const getCartQty = (size: string, color?: string) =>
     items
-      .filter((i) => i.id === product.id && i.size === size)
+      .filter(
+        (i) =>
+          i.id === product.id &&
+          i.size === size &&
+          (color ? i.color === color : true),
+      )
       .reduce((sum, i) => sum + i.quantity, 0);
+
+  // ─── Size & Color handlers (useEffect ছাড়া) ──────────────────────
+  // Size change করলে color reset + image reset একসাথে
+  const handleSizeChange = useCallback((size: string) => {
+    setSelectedSize(size);
+    setSelectedColor(null); // color reset
+  }, []);
+
+  // Color change করলে image reset একসাথে
+  const handleColorChange = useCallback((color: string) => {
+    setSelectedColor(color);
+    setSelectedImage(0); // image reset
+  }, []);
 
   // ─── Image navigation ────────────────────────────────────────────
   const handlePrev = useCallback(() => {
@@ -114,7 +179,7 @@ export function useProductDetail(product: Product) {
       id: product.id,
       name: product.name,
       price: product.discount_price ?? product.price,
-      image: images[0] ?? "",
+      image: (product.images ?? [])[0] ?? "",
       slug: product.slug,
       gender: product.gender,
       category: category?.slug ?? "",
@@ -132,12 +197,16 @@ export function useProductDetail(product: Product) {
       showError("Please select a size");
       return false;
     }
-    const available = getSizeStock(selectedSize);
-    const inCart = getCartQty(selectedSize);
+    if (!selectedColor) {
+      showError("Please select a color");
+      return false;
+    }
+    const available = getVariantStock(selectedSize, selectedColor);
+    const inCart = getCartQty(selectedSize, selectedColor);
     if (inCart >= available) {
       showError(
         available === 0
-          ? "This size is out of stock"
+          ? "This variant is out of stock"
           : `Only ${available} available — you already have ${inCart} in your cart`,
       );
       return false;
@@ -150,12 +219,14 @@ export function useProductDetail(product: Product) {
     id: product.id,
     name: product.name,
     price: product.discount_price ?? product.price,
-    image: images[0] ?? "",
+    image: (product.images ?? [])[0] ?? "",
     size: selectedSize!,
+    color: selectedColor!,
     gender: product.gender,
     category: category?.slug ?? "",
     slug: product.slug,
-    maxQty: getSizeStock(selectedSize ?? ""),
+    maxQty: getVariantStock(selectedSize!, selectedColor!),
+    variantId: selectedVariant?.id ?? "",
   });
 
   const handleAddToCart = () => {
@@ -177,7 +248,7 @@ export function useProductDetail(product: Product) {
         id: product.id,
         name: product.name,
         price: product.discount_price ?? product.price,
-        image: images[0] ?? "",
+        image: (product.images ?? [])[0] ?? "",
         gender: product.gender,
         category: category?.slug ?? "",
         slug: product.slug,
@@ -192,6 +263,8 @@ export function useProductDetail(product: Product) {
     // state
     selectedSize,
     setSelectedSize,
+    selectedColor,
+    setSelectedColor,
     selectedImage,
     setSelectedImage,
     openAccordion,
@@ -208,14 +281,21 @@ export function useProductDetail(product: Product) {
     category,
     wishlisted,
     images,
-    sizeStock,
+    variants,
+    sizes,
+    colorsForSize,
+    selectedVariant,
     hasDiscount,
     discountPercent,
     totalStock,
     recentItems,
     // helpers
     getSizeStock,
+    getVariantStock,
     getCartQty,
+    // handlers (নতুন)
+    handleSizeChange,
+    handleColorChange,
     // image nav
     handlePrev,
     handleNext,

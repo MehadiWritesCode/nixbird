@@ -1,37 +1,43 @@
-'use client'
+"use client";
 
-import { useState, useMemo, useEffect, useTransition, useCallback } from 'react'
-import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
-import ProductCard from './ProductCard'
-import { Product } from '@/lib/queries/products'
-import { SIZES } from '@/constants/sizes'
-import { Category } from '@/lib/queries/categories'
-import { useIntersection } from '@/hooks/useInterSection'
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useTransition,
+  useCallback,
+} from "react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import ProductCard from "./ProductCard";
+import { Product } from "@/lib/queries/products";
+import { SIZES } from "@/constants/sizes";
+import { Category } from "@/lib/queries/categories";
+import { useIntersection } from "@/hooks/useInterSection";
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 20;
 
 const PRICE_RANGES = [
-  { label: 'Under ৳500',        value: '0-500'       },
-  { label: '৳500 — ৳1,000',    value: '500-1000'    },
-  { label: '৳1,000 — ৳2,000',  value: '1000-2000'   },
-  { label: 'Above ৳2,000',      value: '2000-999999' },
-] as const
+  { label: "Under ৳500", value: "0-500" },
+  { label: "৳500 — ৳1,000", value: "500-1000" },
+  { label: "৳1,000 — ৳2,000", value: "1000-2000" },
+  { label: "Above ৳2,000", value: "2000-999999" },
+] as const;
 
 const SORT_OPTIONS = [
-  { label: 'Newest',             value: 'newest'     },
-  { label: 'Price: Low to High', value: 'price-asc'  },
-  { label: 'Price: High to Low', value: 'price-desc' },
-] as const
+  { label: "Newest", value: "newest" },
+  { label: "Price: Low to High", value: "price-asc" },
+  { label: "Price: High to Low", value: "price-desc" },
+] as const;
 
-type SortOption = (typeof SORT_OPTIONS)[number]['value']
+type SortOption = (typeof SORT_OPTIONS)[number]["value"];
 
 type Filters = {
-  categories: string[]
-  sizes: string[]
-  price: string | null
-  inStock: boolean
-  onSale: boolean
-}
+  categories: string[];
+  sizes: string[];
+  price: string | null;
+  inStock: boolean;
+  onSale: boolean;
+};
 
 const DEFAULT_FILTERS: Filters = {
   categories: [],
@@ -39,27 +45,33 @@ const DEFAULT_FILTERS: Filters = {
   price: null,
   inStock: false,
   onSale: false,
-}
+};
 
 type Props = {
-  products: Product[]
-  categories: Category[]
-  title: string
-  totalCount: number
-  gender: string
-  categorySlug?: string
-}
+  products: Product[];
+  categories: Category[];
+  title: string;
+  totalCount: number;
+  gender: string;
+  categorySlug?: string;
+};
 
 function toggleItem<T>(arr: T[], item: T): T[] {
-  return arr.includes(item) ? arr.filter((i) => i !== item) : [...arr, item]
+  return arr.includes(item) ? arr.filter((i) => i !== item) : [...arr, item];
 }
 
 function effectivePrice(p: Product): number {
-  return p.discount_price ?? p.price
+  return p.discount_price ?? p.price;
 }
 
-function FilterSection({ title, children }: { title: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(true)
+function FilterSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(true);
   return (
     <div className="border-b border-stone-100 pb-5 mb-5">
       <button
@@ -70,13 +82,13 @@ function FilterSection({ title, children }: { title: string; children: React.Rea
           {title}
         </span>
         <ChevronDown
-          className={`w-3 h-3 text-stone-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`w-3 h-3 text-stone-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           strokeWidth={1.5}
         />
       </button>
       {open && children}
     </div>
-  )
+  );
 }
 
 function FilterCheckbox({
@@ -84,9 +96,9 @@ function FilterCheckbox({
   checked,
   onChange,
 }: {
-  label: string
-  checked: boolean
-  onChange: () => void
+  label: string;
+  checked: boolean;
+  onChange: () => void;
 }) {
   return (
     <button
@@ -97,8 +109,8 @@ function FilterCheckbox({
       <div
         className={`w-4 h-4 border flex items-center justify-center shrink-0 transition-all duration-150 ${
           checked
-            ? 'bg-stone-800 border-stone-800'
-            : 'border-stone-300 group-hover:border-stone-500'
+            ? "bg-stone-800 border-stone-800"
+            : "border-stone-300 group-hover:border-stone-500"
         }`}
       >
         {checked && (
@@ -116,17 +128,23 @@ function FilterCheckbox({
       <span
         className={`text-sm transition-colors ${
           checked
-            ? 'text-stone-800 font-medium'
-            : 'text-stone-500 group-hover:text-stone-800'
+            ? "text-stone-800 font-medium"
+            : "text-stone-500 group-hover:text-stone-800"
         }`}
       >
         {label}
       </span>
     </button>
-  )
+  );
 }
 
-function ActiveTag({ label, onRemove }: { label: string; onRemove: () => void }) {
+function ActiveTag({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) {
   return (
     <div className="flex items-center gap-1.5 text-[11px] text-stone-700 bg-stone-100 px-2.5 py-1 rounded-sm">
       {label}
@@ -137,16 +155,16 @@ function ActiveTag({ label, onRemove }: { label: string; onRemove: () => void })
         <X className="w-3 h-3" strokeWidth={2} />
       </button>
     </div>
-  )
+  );
 }
 
 type FilterPanelProps = {
-  categories: Category[]
-  filters: Filters
-  hasActiveFilters: boolean
-  updateFilter: (patch: Partial<Filters>) => void
-  clearFilters: () => void
-}
+  categories: Category[];
+  filters: Filters;
+  hasActiveFilters: boolean;
+  updateFilter: (patch: Partial<Filters>) => void;
+  clearFilters: () => void;
+};
 
 function FilterPanel({
   categories,
@@ -165,7 +183,9 @@ function FilterPanel({
               label={cat.name}
               checked={filters.categories.includes(cat.slug)}
               onChange={() =>
-                updateFilter({ categories: toggleItem(filters.categories, cat.slug) })
+                updateFilter({
+                  categories: toggleItem(filters.categories, cat.slug),
+                })
               }
             />
           ))}
@@ -177,11 +197,13 @@ function FilterPanel({
           {SIZES.map((size) => (
             <button
               key={size}
-              onClick={() => updateFilter({ sizes: toggleItem(filters.sizes, size) })}
+              onClick={() =>
+                updateFilter({ sizes: toggleItem(filters.sizes, size) })
+              }
               className={`w-9 h-9 text-[11px] border transition-all duration-150 ${
                 filters.sizes.includes(size)
-                  ? 'bg-stone-800 text-white border-stone-800'
-                  : 'border-stone-200 text-stone-500 hover:border-stone-500 hover:text-stone-800'
+                  ? "bg-stone-800 text-white border-stone-800"
+                  : "border-stone-200 text-stone-500 hover:border-stone-500 hover:text-stone-800"
               }`}
             >
               {size}
@@ -231,7 +253,7 @@ function FilterPanel({
         </button>
       )}
     </aside>
-  )
+  );
 }
 
 export default function ProductGrid({
@@ -242,99 +264,130 @@ export default function ProductGrid({
   gender,
   categorySlug,
 }: Props) {
-  const [filters, setFilters]             = useState<Filters>(DEFAULT_FILTERS)
-  const [sort, setSort]                   = useState<SortOption>('newest')
-  const [mobileFilterOpen, setMobileOpen] = useState(false)
-  const [allProducts, setAllProducts]     = useState<Product[]>(initialProducts)
-  const [loadedCount, setLoadedCount]     = useState(initialProducts.length)
-  const [isFetchingMore, startFetch]      = useTransition()
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [sort, setSort] = useState<SortOption>("newest");
+  const [mobileFilterOpen, setMobileOpen] = useState(false);
+  const [allProducts, setAllProducts] = useState<Product[]>(initialProducts);
+  const [loadedCount, setLoadedCount] = useState(initialProducts.length);
+  const [isFetchingMore, startFetch] = useTransition();
 
   // Prevent body scroll when drawer is open
   useEffect(() => {
     if (mobileFilterOpen) {
-      document.body.style.overflow = 'hidden'
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = ''
+      document.body.style.overflow = "";
     }
-    return () => { document.body.style.overflow = '' }
-  }, [mobileFilterOpen])
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileFilterOpen]);
 
   const hasActiveFilters =
     filters.categories.length > 0 ||
-    filters.sizes.length > 0      ||
-    filters.price !== null        ||
-    filters.inStock               ||
-    filters.onSale
+    filters.sizes.length > 0 ||
+    filters.price !== null ||
+    filters.inStock ||
+    filters.onSale;
 
   const filteredProducts = useMemo(() => {
-    let result = [...allProducts]
+    let result = [...allProducts];
 
+    // Category filter — product level
     if (filters.categories.length > 0)
-      result = result.filter((p) => filters.categories.includes(p.categories?.slug ?? ''))
+      result = result.filter((p) =>
+        filters.categories.includes(p.categories?.slug ?? ""),
+      );
+
+    // Size filter — variant level
     if (filters.sizes.length > 0)
-      result = result.filter((p) => filters.sizes.some((s) => p.sizes?.includes(s)))
+      result = result.filter((p) =>
+        p.product_variants?.some((v) => filters.sizes.includes(v.size)),
+      );
+
+    // Price filter — product level (effective price)
     if (filters.price) {
-      const [min, max] = filters.price.split('-').map(Number)
+      const [min, max] = filters.price.split("-").map(Number);
       result = result.filter((p) => {
-        const ep = effectivePrice(p)
-        return ep >= min && ep <= max
-      })
+        const ep = effectivePrice(p);
+        return ep >= min && ep <= max;
+      });
     }
-    if (filters.inStock) result = result.filter((p) => (p.stock ?? 0) > 0)
-    if (filters.onSale)  result = result.filter((p) => p.discount_price !== null && p.discount_price < p.price)
-    if (sort === 'price-asc')  result.sort((a, b) => effectivePrice(a) - effectivePrice(b))
-    if (sort === 'price-desc') result.sort((a, b) => effectivePrice(b) - effectivePrice(a))
 
-    return result
-  }, [allProducts, filters, sort])
+    // In Stock filter — variant level (at least one variant with stock > 0)
+    if (filters.inStock)
+      result = result.filter((p) =>
+        p.product_variants?.some((v) => v.stock > 0),
+      );
 
-  const serverHasMore = !hasActiveFilters && loadedCount < totalCount
+    // On Sale filter — product level
+    if (filters.onSale)
+      result = result.filter(
+        (p) => p.discount_price !== null && p.discount_price < p.price,
+      );
+
+    // Sorting
+    if (sort === "price-asc")
+      result.sort((a, b) => effectivePrice(a) - effectivePrice(b));
+    if (sort === "price-desc")
+      result.sort((a, b) => effectivePrice(b) - effectivePrice(a));
+
+    return result;
+  }, [allProducts, filters, sort]);
+
+  const serverHasMore = !hasActiveFilters && loadedCount < totalCount;
 
   const loadMoreFromServer = useCallback(() => {
-    if (isFetchingMore || !serverHasMore) return
+    if (isFetchingMore || !serverHasMore) return;
     startFetch(async () => {
-      const nextPage = Math.floor(loadedCount / PAGE_SIZE) + 1
+      const nextPage = Math.floor(loadedCount / PAGE_SIZE) + 1;
       const params = new URLSearchParams({
         gender,
         page: String(nextPage),
         limit: String(PAGE_SIZE),
         ...(categorySlug ? { category: categorySlug } : {}),
-      })
+      });
       try {
-        const res = await fetch(`/api/products?${params}`)
-        if (!res.ok) return
-        const { products: newProducts }: { products: Product[] } = await res.json()
+        const res = await fetch(`/api/products?${params}`);
+        if (!res.ok) return;
+        const { products: newProducts }: { products: Product[] } =
+          await res.json();
         setAllProducts((prev) => {
-          const ids = new Set(prev.map((p) => p.id))
-          return [...prev, ...newProducts.filter((p) => !ids.has(p.id))]
-        })
-        setLoadedCount((prev) => prev + newProducts.length)
-      } catch { /* silently fail */ }
-    })
-  }, [isFetchingMore, serverHasMore, loadedCount, gender, categorySlug])
+          const ids = new Set(prev.map((p) => p.id));
+          return [...prev, ...newProducts.filter((p) => !ids.has(p.id))];
+        });
+        setLoadedCount((prev) => prev + newProducts.length);
+      } catch {
+        /* silently fail */
+      }
+    });
+  }, [isFetchingMore, serverHasMore, loadedCount, gender, categorySlug]);
 
-  const { ref: loaderRef, isIntersecting } = useIntersection({ threshold: 0.1, rootMargin: '300px' })
+  const { ref: loaderRef, isIntersecting } = useIntersection({
+    threshold: 0.1,
+    rootMargin: "300px",
+  });
 
   useEffect(() => {
-    if (!isIntersecting || hasActiveFilters) return
-    loadMoreFromServer()
-  }, [isIntersecting, hasActiveFilters, loadMoreFromServer])
+    if (!isIntersecting || hasActiveFilters) return;
+    loadMoreFromServer();
+  }, [isIntersecting, hasActiveFilters, loadMoreFromServer]);
 
   const updateFilter = (patch: Partial<Filters>) =>
-    setFilters((prev) => ({ ...prev, ...patch }))
-  const clearFilters = () => setFilters(DEFAULT_FILTERS)
+    setFilters((prev) => ({ ...prev, ...patch }));
+  const clearFilters = () => setFilters(DEFAULT_FILTERS);
 
   const activeFilterCount =
-    filters.categories.length +
-    filters.sizes.length +
-    (filters.price ? 1 : 0)
+    filters.categories.length + filters.sizes.length + (filters.price ? 1 : 0);
 
   const activeTags = [
     ...filters.categories.map((slug) => ({
       key: `cat-${slug}`,
       label: categories.find((c) => c.slug === slug)?.name ?? slug,
       onRemove: () =>
-        updateFilter({ categories: filters.categories.filter((c) => c !== slug) }),
+        updateFilter({
+          categories: filters.categories.filter((c) => c !== slug),
+        }),
     })),
     ...filters.sizes.map((size) => ({
       key: `size-${size}`,
@@ -343,19 +396,34 @@ export default function ProductGrid({
         updateFilter({ sizes: filters.sizes.filter((s) => s !== size) }),
     })),
     ...(filters.price
-      ? [{
-          key: 'price',
-          label: PRICE_RANGES.find((r) => r.value === filters.price)?.label ?? '',
-          onRemove: () => updateFilter({ price: null }),
-        }]
+      ? [
+          {
+            key: "price",
+            label:
+              PRICE_RANGES.find((r) => r.value === filters.price)?.label ?? "",
+            onRemove: () => updateFilter({ price: null }),
+          },
+        ]
       : []),
     ...(filters.inStock
-      ? [{ key: 'inStock', label: 'In Stock', onRemove: () => updateFilter({ inStock: false }) }]
+      ? [
+          {
+            key: "inStock",
+            label: "In Stock",
+            onRemove: () => updateFilter({ inStock: false }),
+          },
+        ]
       : []),
     ...(filters.onSale
-      ? [{ key: 'onSale',  label: 'On Sale',  onRemove: () => updateFilter({ onSale:  false }) }]
+      ? [
+          {
+            key: "onSale",
+            label: "On Sale",
+            onRemove: () => updateFilter({ onSale: false }),
+          },
+        ]
       : []),
-  ]
+  ];
 
   const filterPanelProps: FilterPanelProps = {
     categories,
@@ -363,7 +431,7 @@ export default function ProductGrid({
     hasActiveFilters,
     updateFilter,
     clearFilters,
-  }
+  };
 
   return (
     <div className="bg-white min-h-screen">
@@ -373,11 +441,10 @@ export default function ProductGrid({
           <div className="hidden md:flex items-center gap-3">
             <h1
               className="text-[18px] font-light text-stone-800 tracking-wide"
-              style={{ fontFamily: 'var(--font-cormorant)' }}
+              style={{ fontFamily: "var(--font-cormorant)" }}
             >
               {title}
             </h1>
-            
           </div>
           <div className="flex items-center gap-3">
             {/* Mobile filter button */}
@@ -411,9 +478,15 @@ export default function ProductGrid({
       {/* Active Filter Tags */}
       {hasActiveFilters && (
         <div className="px-4 lg:px-12 xl:px-16 py-3 border-b border-stone-100 flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] text-stone-400 tracking-wide">Filters:</span>
+          <span className="text-[11px] text-stone-400 tracking-wide">
+            Filters:
+          </span>
           {activeTags.map((tag) => (
-            <ActiveTag key={tag.key} label={tag.label} onRemove={tag.onRemove} />
+            <ActiveTag
+              key={tag.key}
+              label={tag.label}
+              onRemove={tag.onRemove}
+            />
           ))}
           <button
             onClick={clearFilters}
@@ -436,7 +509,7 @@ export default function ProductGrid({
             <div className="py-24 text-center">
               <p
                 className="text-3xl font-light text-stone-300 mb-3"
-                style={{ fontFamily: 'var(--font-cormorant)' }}
+                style={{ fontFamily: "var(--font-cormorant)" }}
               >
                 No products found
               </p>
@@ -457,7 +530,10 @@ export default function ProductGrid({
               ))}
 
               {serverHasMore && (
-                <div ref={loaderRef} className="col-span-full flex justify-center py-10">
+                <div
+                  ref={loaderRef}
+                  className="col-span-full flex justify-center py-10"
+                >
                   {isFetchingMore && (
                     <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-400">
                       <div className="w-4 h-4 border border-stone-300 border-t-stone-700 rounded-full animate-spin" />
@@ -467,19 +543,21 @@ export default function ProductGrid({
                 </div>
               )}
 
-              {!serverHasMore && !hasActiveFilters && allProducts.length > PAGE_SIZE && (
-                <div className="col-span-full text-center py-10">
-                  <p className="text-[11px] tracking-[0.1em] uppercase text-stone-300">
-                    All {totalCount} products shown
-                  </p>
-                </div>
-              )}
+              {!serverHasMore &&
+                !hasActiveFilters &&
+                allProducts.length > PAGE_SIZE && (
+                  <div className="col-span-full text-center py-10">
+                    <p className="text-[11px] tracking-[0.1em] uppercase text-stone-300">
+                      All {totalCount} products shown
+                    </p>
+                  </div>
+                )}
             </div>
           )}
         </div>
       </div>
 
-      {/* ── Mobile Filter Drawer (right-side slide-in) ── */}
+      {/* Mobile Filter Drawer */}
       {mobileFilterOpen && (
         <>
           {/* Backdrop */}
@@ -488,9 +566,8 @@ export default function ProductGrid({
             onClick={() => setMobileOpen(false)}
           />
 
-          {/* Drawer panel — slides in from the right */}
+          {/* Drawer panel */}
           <div className="fixed top-0 right-0 bottom-0 w-[300px] bg-white z-50 lg:hidden flex flex-col border-l border-stone-200">
-
             {/* Drawer header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 flex-shrink-0">
               <span className="text-[11px] tracking-[0.16em] uppercase font-medium text-stone-700">
@@ -519,7 +596,10 @@ export default function ProductGrid({
               </button>
               {hasActiveFilters && (
                 <button
-                  onClick={() => { clearFilters(); setMobileOpen(false) }}
+                  onClick={() => {
+                    clearFilters();
+                    setMobileOpen(false);
+                  }}
                   className="w-full text-[11px] tracking-[0.1em] uppercase text-stone-400 hover:text-stone-700 transition-colors py-1"
                 >
                   Clear all filters
@@ -530,5 +610,5 @@ export default function ProductGrid({
         </>
       )}
     </div>
-  )
+  );
 }

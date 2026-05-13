@@ -20,6 +20,8 @@ export default function ProductDetail({
   const {
     selectedSize,
     setSelectedSize,
+    selectedColor,
+    setSelectedColor,
     selectedImage,
     setSelectedImage,
     openAccordion,
@@ -35,6 +37,8 @@ export default function ProductDetail({
     category,
     wishlisted,
     images,
+    sizes,
+    colorsForSize,
     hasDiscount,
     discountPercent,
     totalStock,
@@ -109,6 +113,7 @@ export default function ProductDetail({
             product={product}
             category={category}
             selectedSize={selectedSize}
+            sizes={sizes}
             sizeErrorMsg={sizeErrorMsg}
             getSizeStock={getSizeStock}
             getCartQty={getCartQty}
@@ -117,6 +122,12 @@ export default function ProductDetail({
               setSizeErrorMsg("");
             }}
             onSizeGuideOpen={() => setSizeGuideOpen(true)}
+            selectedColor={selectedColor}
+            colorsForSize={colorsForSize}
+            onSelectColor={(color) => {
+              setSelectedColor(color);
+              setSizeErrorMsg("");
+            }}
             totalStock={totalStock}
             wishlisted={wishlisted}
             onAddToCart={handleAddToCart}

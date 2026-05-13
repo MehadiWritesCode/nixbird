@@ -7,6 +7,8 @@ export type CartItem = {
   price: number;
   image: string;
   size: string;
+  color: string;
+  variantId: string;
   gender: string;
   category: string;
   slug: string;
@@ -19,13 +21,17 @@ type AddItemInput = Omit<CartItem, "quantity"> & { maxQty?: number };
 type CartStore = {
   items: CartItem[];
   addItem: (item: AddItemInput) => void;
-  removeItem: (id: string, size: string) => void;
-  increaseQuantity: (id: string, size: string) => void;
-  decreaseQuantity: (id: string, size: string) => void;
+  removeItem: (id: string, size: string, color: string) => void;
+  increaseQuantity: (id: string, size: string, color: string) => void;
+  decreaseQuantity: (id: string, size: string, color: string) => void;
   clearCart: () => void;
   totalItems: () => number;
   totalPrice: () => number;
 };
+
+// size + color দিয়ে match
+const isMatch = (i: CartItem, id: string, size: string, color: string) =>
+  i.id === id && i.size === size && i.color === color;
 
 export const useCartStore = create<CartStore>()(
   persist(
@@ -34,16 +40,15 @@ export const useCartStore = create<CartStore>()(
 
       addItem: (item) => {
         const cap = item.maxQty ?? Infinity;
-        const existing = get().items.find(
-          (i) => i.id === item.id && i.size === item.size,
+        const existing = get().items.find((i) =>
+          isMatch(i, item.id, item.size, item.color),
         );
 
         if (existing) {
           if (existing.quantity >= cap) return;
-
           set((state) => ({
             items: state.items.map((i) =>
-              i.id === item.id && i.size === item.size
+              isMatch(i, item.id, item.size, item.color)
                 ? {
                     ...i,
                     quantity: i.quantity + 1,
@@ -62,38 +67,36 @@ export const useCartStore = create<CartStore>()(
         }
       },
 
-      removeItem: (id, size) => {
+      removeItem: (id, size, color) => {
         set((state) => ({
-          items: state.items.filter((i) => !(i.id === id && i.size === size)),
+          items: state.items.filter((i) => !isMatch(i, id, size, color)),
         }));
       },
 
-      increaseQuantity: (id, size) => {
-        const item = get().items.find((i) => i.id === id && i.size === size);
-        if (!item) return;
-        if (item.quantity >= item.maxQty) return;
-
+      increaseQuantity: (id, size, color) => {
+        const item = get().items.find((i) => isMatch(i, id, size, color));
+        if (!item || item.quantity >= item.maxQty) return;
         set((state) => ({
           items: state.items.map((i) =>
-            i.id === id && i.size === size
+            isMatch(i, id, size, color)
               ? { ...i, quantity: i.quantity + 1 }
               : i,
           ),
         }));
       },
 
-      decreaseQuantity: (id, size) => {
-        const item = get().items.find((i) => i.id === id && i.size === size);
+      decreaseQuantity: (id, size, color) => {
+        const item = get().items.find((i) => isMatch(i, id, size, color));
         if (!item) return;
 
         if (item.quantity === 1) {
           set((state) => ({
-            items: state.items.filter((i) => !(i.id === id && i.size === size)),
+            items: state.items.filter((i) => !isMatch(i, id, size, color)),
           }));
         } else {
           set((state) => ({
             items: state.items.map((i) =>
-              i.id === id && i.size === size
+              isMatch(i, id, size, color)
                 ? { ...i, quantity: i.quantity - 1 }
                 : i,
             ),
@@ -102,14 +105,10 @@ export const useCartStore = create<CartStore>()(
       },
 
       clearCart: () => set({ items: [] }),
-
       totalItems: () => get().items.reduce((acc, i) => acc + i.quantity, 0),
-
       totalPrice: () =>
         get().items.reduce((acc, i) => acc + i.price * i.quantity, 0),
     }),
-    {
-      name: "nixbird-cart",
-    },
+    { name: "nixbird-cart" },
   ),
 );

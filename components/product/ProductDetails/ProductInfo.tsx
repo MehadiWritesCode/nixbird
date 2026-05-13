@@ -1,4 +1,4 @@
-import { Product } from "@/lib/queries/products";
+import { Product, ProductVariant } from "@/lib/queries/products";
 import ShareButton from "../SharedButton";
 import SizeSelector from "./SizeSelector";
 import {
@@ -13,11 +13,16 @@ type Props = {
   category: Product["categories"];
   // size
   selectedSize: string | null;
+  sizes: string[];
   sizeErrorMsg: string;
   getSizeStock: (size: string) => number;
-  getCartQty: (size: string) => number;
+  getCartQty: (size: string, color?: string) => number;
   onSelectSize: (size: string) => void;
   onSizeGuideOpen: () => void;
+  // color
+  selectedColor: string | null;
+  colorsForSize: ProductVariant[];
+  onSelectColor: (color: string) => void;
   // stock
   totalStock: number;
   // actions
@@ -37,11 +42,15 @@ export default function ProductInfo({
   product,
   category,
   selectedSize,
+  sizes,
   sizeErrorMsg,
   getSizeStock,
   getCartQty,
   onSelectSize,
   onSizeGuideOpen,
+  selectedColor,
+  colorsForSize,
+  onSelectColor,
   totalStock,
   wishlisted,
   onAddToCart,
@@ -98,11 +107,6 @@ export default function ProductInfo({
     },
   ];
 
-  const sizes =
-    product.sizes && product.sizes.length > 0
-      ? product.sizes
-      : ["S", "M", "L", "XL", "XXL"];
-
   return (
     <div className="pt-0 lg:pt-2">
       <p className="text-[10px] tracking-[0.18em] uppercase text-[#c4a882] mb-2">
@@ -143,6 +147,7 @@ export default function ProductInfo({
         />
       </div>
 
+      {/* Size Selector */}
       <SizeSelector
         sizes={sizes}
         selectedSize={selectedSize}
@@ -152,6 +157,52 @@ export default function ProductInfo({
         onSelect={onSelectSize}
         onSizeGuideOpen={onSizeGuideOpen}
       />
+
+      {/* Color Selector — size select করলে দেখাবে */}
+      {selectedSize && colorsForSize.length > 0 && (
+        <div className="mb-5">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-[10px] tracking-[0.14em] uppercase text-stone-500">
+              Color
+              {selectedColor && (
+                <span className="ml-2 text-stone-700 normal-case tracking-normal">
+                  — {selectedColor}
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {colorsForSize.map((variant) => {
+              const isSelected = selectedColor === variant.color;
+              const isOutOfStock = variant.stock === 0;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={() => !isOutOfStock && onSelectColor(variant.color)}
+                  disabled={isOutOfStock}
+                  className={`relative px-4 py-2 text-[11px] tracking-widest border transition-colors ${
+                    isSelected
+                      ? "bg-stone-800 text-white border-stone-800"
+                      : isOutOfStock
+                        ? "bg-stone-50 text-stone-300 border-stone-100 cursor-not-allowed line-through"
+                        : "bg-white text-stone-600 border-stone-200 hover:border-stone-400"
+                  }`}
+                >
+                  {variant.color}
+                  {!isOutOfStock && (
+                    <span className="ml-1.5 text-[9px] opacity-50">
+                      ({variant.stock})
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Color error — sizeErrorMsg দিয়েই handle হচ্ছে */}
+        </div>
+      )}
 
       <StockIndicator totalStock={totalStock} />
 
