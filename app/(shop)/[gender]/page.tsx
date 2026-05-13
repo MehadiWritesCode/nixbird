@@ -1,48 +1,50 @@
-export const revalidate = 3600
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  return [{ gender: 'men' }, { gender: 'women' }]
+  return [{ gender: "men" }, { gender: "women" }];
 }
 
-import { Metadata } from 'next'
-import { notFound } from 'next/navigation'
-import ProductGrid from '@/components/product/ProductGrid'
-const WomensComingSoon = dynamic(() => import('@/components/sections/WomenComingSoon'))
-import { getProductsByGender } from '@/lib/queries/products'
-import { getCategoriesByGender } from '@/lib/queries/categories'
-import dynamic from 'next/dynamic'
+import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import ProductGrid from "@/components/product/ProductGrid";
+const WomensComingSoon = dynamic(
+  () => import("@/components/sections/WomenComingSoon"),
+);
+import { getProductsByGender } from "@/lib/queries/products";
+import { getCategoriesByGender } from "@/lib/queries/categories";
+import dynamic from "next/dynamic";
 
 type Props = {
-  params: Promise<{ gender: string }>
-}
+  params: Promise<{ gender: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { gender } = await params
-  if (!['men', 'women'].includes(gender)) return {}
-  const label = gender === 'men' ? "Men's" : "Women's"
+  const { gender } = await params;
+  if (!["men", "women"].includes(gender)) return {};
+  const label = gender === "men" ? "Men's" : "Women's";
   return {
     title: `${label} Collection`,
     description: `Shop Nixbird ${label} collection — minimal, premium clothing.`,
-  }
+  };
 }
 
 export default async function GenderPage({ params }: Props) {
-  const { gender } = await params
-  if (!['men', 'women'].includes(gender)) notFound()
-  if (gender === 'women') return <WomensComingSoon />
+  const { gender } = await params;
+  if (!["men", "women"].includes(gender)) notFound();
+  if (gender === "women") return <WomensComingSoon />;
 
   const [{ products, count }, categories] = await Promise.all([
     getProductsByGender(gender, 1, 20),
-    getCategoriesByGender(gender as 'men' | 'women'),
-  ])
+    getCategoriesByGender(gender as "men" | "women"),
+  ]);
 
   return (
     <ProductGrid
       products={products}
       categories={categories}
-      title={gender === 'men' ? "Men's Collection" : "Women's Collection"}
+      title={gender === "men" ? "Men's Collection" : "Women's Collection"}
       totalCount={count}
       gender={gender}
     />
-  )
+  );
 }

@@ -21,7 +21,10 @@ type ProductScrollStripProps = {
 const CARD_W = "clamp(160px, 22vw, 220px)";
 const GAP = 12;
 
-export default function ProductScrollStrip({ title, items }: ProductScrollStripProps) {
+export default function ProductScrollStrip({
+  title,
+  items,
+}: ProductScrollStripProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [totalDots, setTotalDots] = useState(0);
@@ -34,7 +37,8 @@ export default function ProductScrollStrip({ title, items }: ProductScrollStripP
   const updateDots = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
-    const cardWidth = (el.querySelector("a") as HTMLElement)?.offsetWidth ?? 200;
+    const cardWidth =
+      (el.querySelector("a") as HTMLElement)?.offsetWidth ?? 200;
     const visibleCards = Math.floor(el.clientWidth / (cardWidth + GAP));
     const total = Math.max(1, items.length - visibleCards + 1);
     setTotalDots(total);
@@ -81,12 +85,13 @@ export default function ProductScrollStrip({ title, items }: ProductScrollStripP
   const scrollToIndex = (index: number) => {
     const el = trackRef.current;
     if (!el) return;
-    const cardWidth = (el.querySelector("a") as HTMLElement)?.offsetWidth ?? 200;
+    const cardWidth =
+      (el.querySelector("a") as HTMLElement)?.offsetWidth ?? 200;
     el.scrollTo({ left: index * (cardWidth + GAP), behavior: "smooth" });
   };
 
   return (
-    <section className="mt-10 pt-7 border-t border-stone-100">
+    <section className="mt-10 pt-7 border-t border-stone-100 px-4 lg:px-16 xl:px-24">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <p className="text-[12px] tracking-[0.22em] uppercase text-stone-600">
@@ -133,7 +138,9 @@ export default function ProductScrollStrip({ title, items }: ProductScrollStripP
             <Link
               key={item.id}
               href={item.href}
-              onClick={(e) => { if (hasDragged.current) e.preventDefault() }}
+              onClick={(e) => {
+                if (hasDragged.current) e.preventDefault();
+              }}
               className="group flex-none flex flex-col gap-2"
               style={{ width: CARD_W }}
               draggable={false}

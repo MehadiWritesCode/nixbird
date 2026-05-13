@@ -1,6 +1,6 @@
 export default function SimilarProductsSkeleton() {
   return (
-    <section className="mt-12 px-4 lg:px-16 xl:px-24">
+    <section className="mt-12 px-4 lg:px-16 xl:px-24 bg-white">
       {/* Title placeholder */}
       <div className="h-7 w-48 bg-gray-200 rounded animate-pulse mb-6" />
 

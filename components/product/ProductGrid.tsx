@@ -25,6 +25,7 @@ import {
 import { ActiveFilters } from "./ProductGridSections/ActiveFilters";
 import { FilterPanel } from "./ProductGridSections/FilterPanel";
 import { FilterDrawer } from "./ProductGridSections/FilterDrawer";
+import { BackLink } from "../ui/BackLink";
 
 type Props = {
   products: Product[];
@@ -38,8 +39,8 @@ type Props = {
 export default function ProductGrid({
   products: initialProducts,
   categories,
-  title,
   totalCount,
+  title,
   gender,
   categorySlug,
 }: Props) {
@@ -160,17 +161,23 @@ export default function ProductGrid({
   return (
     <div className="bg-white min-h-screen">
       {/* Header */}
-      <div className="px-4 lg:px-12 xl:px-16 py-4 border-b border-stone-200">
+      <div className="px-4 lg:px-12 xl:px-16 pt-3 pb-4 border-b border-stone-200">
+        {/* Back link — desktop only, above title */}
+        <div className="hidden md:block mb-1">
+          <BackLink />
+        </div>
+
+        {/* Title row */}
         <div className="flex items-center justify-between">
-          <div className="hidden md:flex items-center gap-3">
-            <h1
-              className="text-[18px] font-light text-stone-800 tracking-wide"
-              style={{ fontFamily: "var(--font-cormorant)" }}
-            >
-              {title}
-            </h1>
-          </div>
+          <h1
+            className="hidden md:block text-[18px] font-light text-stone-800 tracking-wide"
+            style={{ fontFamily: "var(--font-cormorant)" }}
+          >
+            {title}
+          </h1>
+
           <div className="flex items-center gap-3">
+            {/* Mobile filter button */}
             <button
               onClick={() => setMobileOpen(true)}
               className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-stone-800 border border-stone-200 px-3 py-2 transition-colors"
@@ -183,6 +190,8 @@ export default function ProductGrid({
                 </span>
               )}
             </button>
+
+            {/* Sort select */}
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortOption)}

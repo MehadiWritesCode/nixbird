@@ -69,7 +69,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   return (
-    <>
+    <div className="bg-white">
       <ProductDetail product={product} />
 
       <Suspense fallback={<SimilarProductsSkeleton />}>
@@ -83,6 +83,6 @@ export default async function ProductPage({ params }: Props) {
       <Suspense fallback={null}>
         <RecentlyViewed currentProductId={product.id} />
       </Suspense>
-    </>
+    </div>
   );
 }
