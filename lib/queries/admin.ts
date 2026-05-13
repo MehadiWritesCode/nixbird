@@ -169,8 +169,11 @@ export async function updateProduct(
   return { error };
 }
 
+// ─── AdminOrder ───────────────────────────────────────────────────────────────
+
 export type AdminOrder = {
   id: string;
+  user_id: string | null; // auth থেকে email আনতে লাগবে
   status: string | null;
   total_price: number;
   notes: string | null;
@@ -193,7 +196,7 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
     .from("orders")
     .select(
       `
-      id, status, total_price, notes, created_at, updated_at,
+      id, user_id, status, total_price, notes, created_at, updated_at,
       profiles ( full_name, phone ),
       addresses ( full_name, phone, address_line, upazila, district, division )
     `,
