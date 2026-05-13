@@ -1,58 +1,57 @@
-import Link from 'next/link'
-import { ROUTES } from '@/constants/routes'
+import Link from "next/link";
+import { ROUTES } from "@/constants/routes";
 
 const shopLinks = [
   { label: "Men's Collection", href: ROUTES.men, active: true },
-  { label: 'T-Shirts', href: ROUTES.category('men', 't-shirt'), active: true },
-  { label: 'Shirts', href: ROUTES.category('men', 'shirt'), active: true },
-  { label: 'Jerseys', href: ROUTES.category('men', 'jersey'), active: true },
+  { label: "T-Shirts", href: ROUTES.category("men", "t-shirt"), active: true },
+  { label: "Shirts", href: ROUTES.category("men", "shirt"), active: true },
+  { label: "Jerseys", href: ROUTES.category("men", "jersey"), active: true },
   { label: "Women's", href: ROUTES.women, active: false },
-  { label: 'New Arrivals', href: ROUTES.men, active: true },
-]
+  { label: "New Arrivals", href: ROUTES.men, active: true },
+];
 
 const helpLinks = [
-  { label: 'Size Guide', href: '/size-guide' },
-  { label: 'Shipping Info', href: '/shipping' },
-  { label: 'Returns', href: '/returns' },
-  { label: 'Track Order', href: '/track-order' },
-  { label: 'Contact Us', href: '/contact' },
-  { label: 'FAQ', href: '/faq' },
-]
+  { label: "Size Guide", href: "/size-guide" },
+  { label: "Shipping Info", href: "/shipping-info" },
+  { label: "Returns", href: "/returns" },
+  { label: "Track Order", href: "/track-order" },
+  { label: "Contact Us", href: "/contact" },
+  { label: "FAQ", href: "/faq" },
+];
 
 const companyLinks = [
-  { label: 'About Nixbird', href: '/about' },
-  { label: 'Our Story', href: '/about#story' },
-  { label: 'Privacy Policy', href: '/privacy' },
-  { label: 'Terms of Service', href: '/terms' },
-]
+  { label: "About Nixbird", href: "/about" },
+  { label: "Our Story", href: "/about#story" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms of Service", href: "/terms-of-service" },
+];
 
 const socialLinks = [
-  { label: 'Instagram', href: 'https://instagram.com/nixbird' },
-  { label: 'Facebook', href: 'https://facebook.com/nixbird' },
-  { label: 'TikTok', href: 'https://tiktok.com/@nixbird' },
-]
+  { label: "Instagram", href: "https://instagram.com/nixbird" },
+  { label: "Facebook", href: "https://facebook.com/nixbird" },
+  { label: "TikTok", href: "https://tiktok.com/@nixbird" },
+];
 
-const paymentMethods = ['bKash', 'Nagad', 'SSL', 'COD']
+const paymentMethods = ["bKash", "Nagad", "SSL", "COD"];
 
 export default function Footer() {
   return (
     <footer className="bg-[#0a0a0a] text-white pt-16">
       <div className="max-w-7xl mx-auto px-5 lg:px-8">
-
         {/* Top Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-white/[0.08]">
-
           {/* Brand Column */}
           <div>
             <Link
               href={ROUTES.home}
               className="block text-2xl font-light tracking-[0.25em] uppercase mb-4"
-              style={{ fontFamily: 'var(--font-cormorant)' }}
+              style={{ fontFamily: "var(--font-cormorant)" }}
             >
               Nixbird
             </Link>
             <p className="text-[13px] text-white/40 leading-[1.8] tracking-wide mb-6">
-              Premium minimal clothing for the modern generation. Crafted with intention, worn with purpose.
+              Premium minimal clothing for the modern generation. Crafted with
+              intention, worn with purpose.
             </p>
 
             {/* Newsletter */}
@@ -127,12 +126,10 @@ export default function Footer() {
               ))}
             </ul>
           </div>
-
         </div>
 
         {/* Bottom Bar */}
         <div className="py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 flex-wrap">
-
           {/* Copyright */}
           <p className="text-[11px] text-white/25 tracking-wide">
             © {new Date().getFullYear()} Nixbird. All rights reserved.
@@ -153,7 +150,7 @@ export default function Footer() {
           {/* Socials */}
           <div className="flex items-center gap-4">
             {socialLinks.map((link) => (
-            <a
+              <a
                 key={link.label}
                 href={link.href}
                 target="_blank"
@@ -164,11 +161,10 @@ export default function Footer() {
               </a>
             ))}
           </div>
-
         </div>
       </div>
     </footer>
-  )
+  );
 }
 
 // Newsletter Form — client component
@@ -184,5 +180,5 @@ function NewsletterForm() {
         Subscribe
       </button>
     </div>
-  )
+  );
 }
