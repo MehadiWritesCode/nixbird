@@ -1,19 +1,35 @@
-// app/api/auth/magic-link/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-export async function POST(req: NextRequest) {
-  const { email, turnstileToken, callbackUrl } = await req.json();
+const schema = z.object({
+  email: z.string().email({ message: "Invalid email address." }),
+  turnstileToken: z.string().min(1, { message: "Security token is required." }),
+  callbackUrl: z.string().optional(),
+});
 
-  // ── Basic validation ──
-  if (!email || !turnstileToken) {
+const SAFE_CALLBACK = /^\/[a-zA-Z0-9\-_/?=&#]*$/;
+
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => null);
+
+  if (!body) {
     return NextResponse.json(
-      { error: "Email and security token are required." },
+      { error: "Invalid request body." },
       { status: 400 },
     );
   }
 
-  // ── Disposable email check ──
+  const parsed = schema.safeParse(body);
+
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Invalid request.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+
+  const { email, turnstileToken, callbackUrl } = parsed.data;
+
+  // ── Disposable email check ──────────────────────────────────────
   try {
     const checkRes = await fetch(
       `https://api.mailcheck.ai/email/${encodeURIComponent(email)}`,
@@ -29,12 +45,16 @@ export async function POST(req: NextRequest) {
     }
   } catch {}
 
-  const supabase = await createClient();
+  // ── callbackUrl sanitization ────────────────────────────────────
+  const safeCallback =
+    callbackUrl && SAFE_CALLBACK.test(callbackUrl)
+      ? callbackUrl
+      : "/account/profile";
 
-  const safe = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//");
-  const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?callbackUrl=${encodeURIComponent(
-    safe ? callbackUrl : "/account/profile",
-  )}`;
+  const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?callbackUrl=${encodeURIComponent(safeCallback)}`;
+
+  // ── Send magic link ─────────────────────────────────────────────
+  const supabase = await createClient();
 
   const { error } = await supabase.auth.signInWithOtp({
     email,

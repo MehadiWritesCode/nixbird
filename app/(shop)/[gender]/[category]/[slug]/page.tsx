@@ -50,15 +50,48 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
+
   if (!product) return {};
 
+  const title = product.name;
+  const description = product.description?.trim()
+    ? product.description
+    : `Shop ${product.name} at Nixbird — premium minimal fashion from Bangladesh.`;
+
+  // Transform Cloudinary URL to 1200x630 landscape for OG preview
+  // c_pad = keeps full image, fills remaining space with white background
+  const toOgUrl = (url: string) =>
+    url.replace("/upload/", "/upload/w_1200,h_630,c_pad,b_white,f_jpg,q_80/");
+
+  const ogImage = product.images?.[0]
+    ? {
+        url: toOgUrl(product.images[0]),
+        width: 1200,
+        height: 630,
+        alt: product.name,
+      }
+    : {
+        url: "/images/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Nixbird — Premium Minimal Fashion",
+      };
+
   return {
-    title: product.name,
-    description: product.description ?? `Shop ${product.name} at Nixbird.`,
+    title,
+    description,
     openGraph: {
-      title: product.name,
-      description: product.description ?? `Shop ${product.name} at Nixbird.`,
-      images: product.images?.[0] ? [{ url: product.images[0] }] : [],
+      title,
+      description,
+      type: "website",
+      siteName: "Nixbird",
+      images: [ogImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage.url],
     },
   };
 }

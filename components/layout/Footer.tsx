@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
-import ActiveFooterLinks from "@/components/ui/ActiveFooterLinks";
+import ActiveFooterLinks from "@/components/ui/Footer/ActiveFooterLinks";
+import NewsletterForm from "@/components/ui/Footer/NewsletterForm";
 
 const shopLinks = [
   { label: "Men's Collection", href: ROUTES.men, active: true },
@@ -119,20 +120,5 @@ export default function Footer() {
         </div>
       </div>
     </footer>
-  );
-}
-
-function NewsletterForm() {
-  return (
-    <div className="flex">
-      <input
-        type="email"
-        placeholder="Your email address"
-        className="flex-1 bg-white/[0.06] border border-white/10 border-r-0 text-white text-[12px] px-3 py-2.5 outline-none placeholder:text-white/25 tracking-wide"
-      />
-      <button className="bg-white text-black text-[11px] tracking-[0.1em] uppercase px-4 py-2.5 hover:bg-stone-100 transition-colors duration-200 whitespace-nowrap">
-        Subscribe
-      </button>
-    </div>
   );
 }
