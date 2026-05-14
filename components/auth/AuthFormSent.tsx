@@ -22,16 +22,16 @@ export default function AuthFormSent({
 }: AuthFormSentProps) {
   return (
     <div className="flex flex-col items-center gap-5 text-center">
-      <CheckCircle className="w-10 h-10 text-stone-400" strokeWidth={1} />
+      <CheckCircle className="w-10 h-10 text-stone-500" strokeWidth={1} />
 
       <div className="flex flex-col gap-1.5">
-        <p className="text-[13px] text-stone-700 tracking-wide">
+        <p className="text-[13px] text-stone-800 tracking-wide">
           We sent a magic link to
         </p>
         <p className="text-[14px] font-medium text-stone-900 tracking-wide">
           {email}
         </p>
-        <p className="text-[12px] text-stone-400 tracking-wide mt-1">
+        <p className="text-[12px] text-stone-500 tracking-wide mt-1">
           Click the link in your email to continue.
         </p>
       </div>
@@ -53,7 +53,7 @@ export default function AuthFormSent({
           disabled={
             resendCooldown > 0 || loading || turnstileStatus === "error"
           }
-          className="text-[11px] tracking-[0.12em] uppercase text-stone-400 hover:text-stone-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="text-[11px] tracking-[0.12em] uppercase text-stone-500 hover:text-stone-900 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? (
             <Loader2
@@ -69,7 +69,7 @@ export default function AuthFormSent({
 
         <button
           onClick={onBack}
-          className="text-[11px] tracking-[0.1em] uppercase text-stone-300 hover:text-stone-600 transition-colors"
+          className="text-[11px] tracking-[0.1em] uppercase text-stone-400 hover:text-stone-800 transition-colors"
         >
           ← Use different email
         </button>
