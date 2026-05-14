@@ -1,14 +1,26 @@
-const fieldLabelClass =
-  "block text-[10px] tracking-[0.16em] uppercase text-stone-500 mb-2 font-medium";
+"use client";
 
-const fieldInputClass = (hasError?: boolean) =>
-  `w-full bg-transparent border-b py-3 text-[15px] text-stone-800 outline-none transition-colors placeholder:text-stone-300 tracking-wide ${
+type FieldInputProps = {
+  label: string;
+  placeholder?: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  onFocus?: () => void;
+  type?: string;
+};
+
+export const fieldLabelClass =
+  "block text-[10px] tracking-[0.12em] uppercase mb-1.5 font-semibold";
+
+export function fieldInputClass(hasError = false) {
+  return [
+    "w-full bg-transparent border-b py-2.5 text-[14px] outline-none transition-colors tracking-wide",
     hasError
-      ? "border-red-400 focus:border-red-500"
-      : "border-stone-200 focus:border-stone-800"
-  }`;
-
-export { fieldLabelClass, fieldInputClass };
+      ? "border-b-red-400 text-red-600"
+      : "border-b-zinc-200 text-zinc-900",
+  ].join(" ");
+}
 
 export function FieldInput({
   label,
@@ -17,29 +29,36 @@ export function FieldInput({
   onChange,
   error,
   onFocus,
-  className = "",
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
-  onFocus?: () => void;
-  className?: string;
-}) {
+  type = "text",
+}: FieldInputProps) {
   return (
-    <div className={`pb-5 ${className}`}>
-      <label className={fieldLabelClass}>{label}</label>
+    <div className="pb-6">
+      <label
+        className={fieldLabelClass}
+        style={{ color: error ? "#ef4444" : "#a1a1aa" }}
+      >
+        {label}
+      </label>
       <input
-        type="text"
+        type={type}
+        placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        onFocus={onFocus}
-        placeholder={placeholder}
         className={fieldInputClass(!!error)}
+        style={{
+          fontFamily: "inherit",
+          borderBottomColor: error ? "#f87171" : "#e4e4e7",
+        }}
+        onFocus={(e) => {
+          if (!error) e.currentTarget.style.borderBottomColor = "#18181b";
+          onFocus?.();
+        }}
+        onBlur={(e) => {
+          if (!error) e.currentTarget.style.borderBottomColor = "#e4e4e7";
+        }}
       />
       {error && (
-        <p className="text-[10px] text-red-500 mt-1.5 tracking-wide">{error}</p>
+        <p className="text-[10px] mt-1 tracking-wide text-red-500">{error}</p>
       )}
     </div>
   );

@@ -41,7 +41,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const supabase = createClient();
   const { items, totalPrice, clearCart } = useCartStore();
 
-  // Address state
   const [selectedAddress, setSelectedAddress] = useState<string>(
     addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? "",
   );
@@ -56,7 +55,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  // Order state
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [bkashTrxId, setBkashTrxId] = useState("");
   const [notes, setNotes] = useState("");
@@ -151,7 +149,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     setLoading(true);
     setError("");
 
-    // ── 1. Stock real-time check ──────────────────────────────────
     const variantIds = items.map((i) => i.variantId);
     const { data: variants, error: variantFetchError } = await supabase
       .from("product_variants")
@@ -175,7 +172,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       }
     }
 
-    // ── 2. Order insert ───────────────────────────────────────────
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
@@ -194,7 +190,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       return;
     }
 
-    // ── 3. Order items insert (color + variantId সহ) ──────────────
     const { error: itemsError } = await supabase.from("order_items").insert(
       items.map((item) => ({
         order_id: order.id,
@@ -215,20 +210,16 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       return;
     }
 
-    // ── 4. Stock deduct (RPC দিয়ে atomic) ────────────────────────
     for (const item of items) {
       const { error: stockError } = await supabase.rpc("deduct_stock", {
         p_variant_id: item.variantId,
         p_quantity: item.quantity,
       });
-
       if (stockError) {
-        // Order cancel করে দাও
         await supabase
           .from("orders")
           .update({ status: "cancelled" })
           .eq("id", order.id);
-
         setError(
           `"${item.name}" (${item.size}, ${item.color}) এর স্টক শেষ হয়ে গেছে।`,
         );
@@ -237,7 +228,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       }
     }
 
-    // ── 5. Success ────────────────────────────────────────────────
     setOrderId(order.id);
     clearCart();
     setSuccess(true);
@@ -265,15 +255,15 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <div className="w-full border-b border-stone-100">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-4 sm:py-5 flex items-end justify-between">
+      <div className="w-full border-b border-zinc-100">
+        <div className="max-w-[1060px] mx-auto px-5 sm:px-8 lg:px-12 py-5 sm:py-6 flex items-end justify-between">
           <BackLink />
           <div className="text-right">
-            <p className="text-[9px] tracking-[0.22em] uppercase text-stone-400 mb-0.5 font-medium">
+            <p className="text-[9px] tracking-[0.22em] uppercase text-zinc-400 mb-1 font-normal">
               Nixbird — SS &apos;26
             </p>
             <h1
-              className="text-[26px] sm:text-[32px] font-light text-stone-800 leading-none tracking-wide"
+              className="text-[32px] sm:text-[42px] font-light text-zinc-900 leading-none tracking-wide"
               style={{ fontFamily: "var(--font-cormorant)" }}
             >
               Checkout
@@ -283,10 +273,10 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       </div>
 
       {/* Main content */}
-      <div className="max-w-6xl mx-auto px-0 sm:px-8 lg:px-12 py-0 sm:py-10 pb-24 sm:pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-0 lg:gap-10 items-start">
+      <div className="max-w-[1060px] mx-auto px-0 sm:px-8 lg:px-12 py-0 sm:py-10 pb-24 sm:pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-0 lg:gap-10 items-start">
           {/* Left column */}
-          <div className="flex flex-col divide-y divide-stone-100 lg:divide-y-0 lg:gap-0">
+          <div className="flex flex-col divide-y divide-zinc-100 lg:divide-y-0 lg:gap-0">
             <AddressSection
               addresses={addresses}
               selectedAddress={selectedAddress}

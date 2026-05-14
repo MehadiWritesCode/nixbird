@@ -52,21 +52,24 @@ export function AddressForm({
     <div
       ref={formRef}
       className="
-        fixed inset-0 z-50 bg-white overflow-y-auto
-        sm:relative sm:inset-auto sm:z-auto sm:mt-6 sm:border-t sm:border-stone-100
+        fixed inset-0 z-50 overflow-y-auto bg-white
+        sm:relative sm:inset-auto sm:z-auto sm:mt-6 sm:border-t sm:border-zinc-100
       "
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100 sm:border-none sm:px-0 sm:pt-5 sm:pb-2">
-        <p className="text-[10px] tracking-[0.18em] uppercase text-stone-700 font-semibold flex items-center gap-2">
-          <Plus className="w-3 h-3" strokeWidth={2.5} />
+      {/* Header — full width, no border radius */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 sm:border-none sm:px-0 sm:pt-5 sm:pb-2">
+        <p className="text-[10px] tracking-[0.2em] uppercase text-zinc-600 font-semibold flex items-center gap-2">
+          <span className="w-5 h-5 rounded-full bg-zinc-900 flex items-center justify-center">
+            <Plus className="w-2.5 h-2.5 text-white" strokeWidth={2.5} />
+          </span>
           New Address
         </p>
         <button
           onClick={onClose}
-          className="text-stone-400 hover:text-stone-700 transition-colors p-1"
+          className="text-zinc-400 hover:text-zinc-900 transition-colors p-1.5"
+          aria-label="Close form"
         >
-          <X className="w-5 h-5" strokeWidth={1.5} />
+          <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
@@ -120,11 +123,12 @@ export function AddressForm({
           addressLinePlaceholder="House no, Road, Block..."
         />
 
+        {/* Buttons — full width, no radius on mobile */}
         <div className="flex gap-3 pt-2">
           <button
             onClick={onSave}
             disabled={addressLoading}
-            className="flex-1 bg-stone-900 hover:bg-black active:scale-[0.99] text-white text-[10px] tracking-[0.18em] uppercase py-4 transition-all duration-150 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="flex-1 bg-zinc-900 hover:bg-black text-white text-[10px] tracking-[0.2em] uppercase py-4 transition-all duration-200 disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {addressLoading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
@@ -134,7 +138,7 @@ export function AddressForm({
           </button>
           <button
             onClick={onClose}
-            className="px-5 border-b border-stone-300 text-[10px] tracking-[0.12em] uppercase text-stone-500 hover:text-stone-800 hover:border-stone-600 transition-all duration-150"
+            className="px-5 text-[10px] tracking-[0.12em] uppercase text-zinc-400 hover:text-zinc-900 border border-zinc-200 hover:border-zinc-400 transition-all duration-200"
           >
             Cancel
           </button>

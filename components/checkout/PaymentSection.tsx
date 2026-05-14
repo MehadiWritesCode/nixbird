@@ -19,17 +19,17 @@ export function PaymentSection({
   setBkashTrxId,
 }: Props) {
   return (
-    <section className="px-5 sm:px-0 py-6 sm:py-8 lg:py-0 lg:mb-8">
-      <div className="flex items-center gap-2.5 mb-5">
-        <span className="flex items-center justify-center w-5 h-5 rounded-full bg-stone-900 text-white text-[9px] font-bold shrink-0">
+    <section className="px-5 sm:px-0 py-7 sm:py-8 lg:py-0 lg:mb-8">
+      <div className="flex items-center gap-3 mb-6">
+        <span className="flex items-center justify-center w-6 h-6 rounded-full bg-zinc-900 text-white text-[9px] font-semibold shrink-0">
           2
         </span>
-        <span className="text-[11px] tracking-[0.18em] uppercase text-stone-700 font-semibold">
+        <span className="text-[10px] tracking-[0.22em] uppercase text-zinc-500 font-semibold">
           Payment Method
         </span>
       </div>
 
-      <div className="space-y-2">
+      <div>
         <PaymentOption
           value="cod"
           name="Cash on Delivery"
