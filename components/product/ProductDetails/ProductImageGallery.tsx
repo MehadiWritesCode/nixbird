@@ -39,9 +39,8 @@ export default function ProductImageGallery({
   if (images.length === 0) {
     return (
       <>
-        {/* Mobile empty */}
         <div
-          className="lg:hidden w-full bg-stone-100 flex items-center justify-center rounded-sm"
+          className="lg:hidden w-full bg-stone-100 flex items-center justify-center"
           style={{ height: "380px" }}
         >
           <span
@@ -51,7 +50,6 @@ export default function ProductImageGallery({
             Nixbird
           </span>
         </div>
-        {/* Desktop empty */}
         <div
           className="hidden lg:flex w-full bg-stone-100 items-center justify-center"
           style={{ height: "580px" }}
@@ -73,7 +71,7 @@ export default function ProductImageGallery({
       <div className="lg:hidden">
         <div
           ref={sliderRef}
-          className="relative overflow-hidden select-none rounded-sm"
+          className="relative overflow-hidden select-none"
           style={{ height: "380px" }}
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
@@ -112,12 +110,6 @@ export default function ProductImageGallery({
           </div>
 
           {images.length > 1 && (
-            <div className="absolute top-3 right-3 bg-black/40 backdrop-blur-sm text-white text-[10px] tracking-[0.12em] px-2 py-1 z-20">
-              {selectedImage + 1} / {images.length}
-            </div>
-          )}
-
-          {images.length > 1 && (
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
               {images.map((_, i) => (
                 <button
@@ -126,23 +118,13 @@ export default function ProductImageGallery({
                     e.stopPropagation();
                     onDotClick(i);
                   }}
-                  className={`rounded-full transition-all duration-300 ${
+                  className={`transition-all duration-300 ${
                     i === selectedImage
                       ? "w-5 h-1.5 bg-white"
                       : "w-1.5 h-1.5 bg-white/50"
                   }`}
                 />
               ))}
-            </div>
-          )}
-
-          {images.length > 1 && isAutoPlaying && (
-            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-stone-200/30 z-20 overflow-hidden">
-              <div
-                key={selectedImage}
-                className="h-full bg-stone-800/50"
-                style={{ animation: "progress 4s linear forwards" }}
-              />
             </div>
           )}
         </div>
@@ -235,22 +217,6 @@ export default function ProductImageGallery({
                 </svg>
               </button>
             )}
-
-            {images.length > 1 && (
-              <div className="absolute bottom-3 left-3 bg-black/40 backdrop-blur-sm text-white text-[10px] tracking-[0.12em] px-2 py-1 z-20">
-                {selectedImage + 1} / {images.length}
-              </div>
-            )}
-
-            {images.length > 1 && isAutoPlaying && (
-              <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-stone-200/30 z-20 overflow-hidden">
-                <div
-                  key={selectedImage}
-                  className="h-full bg-stone-800/50"
-                  style={{ animation: "progress 4s linear forwards" }}
-                />
-              </div>
-            )}
           </div>
 
           {images.length > 1 && (
@@ -263,7 +229,7 @@ export default function ProductImageGallery({
                     pauseAutoPlay();
                     setTimeout(resumeAutoPlay, 6000);
                   }}
-                  className={`rounded-full transition-all duration-300 ${
+                  className={`transition-all duration-300 ${
                     i === selectedImage
                       ? "w-5 h-1.5 bg-stone-800"
                       : "w-1.5 h-1.5 bg-stone-300 hover:bg-stone-500"
