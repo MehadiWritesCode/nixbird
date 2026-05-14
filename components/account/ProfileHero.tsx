@@ -3,10 +3,12 @@ import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
 import { UserProfile, UserAddress } from "@/lib/queries/account";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import Image from "next/image";
 
 interface ProfileHeroProps {
   user: SupabaseUser;
   profile: UserProfile | null;
+  avatarUrl: string | null; // Passed from ProfileClient for optimistic updates
   addresses: UserAddress[];
   avatarUploading: boolean;
   onAvatarClick: () => void;
@@ -15,30 +17,25 @@ interface ProfileHeroProps {
 export function ProfileHero({
   user,
   profile,
+  avatarUrl,
   addresses,
   avatarUploading,
   onAvatarClick,
 }: ProfileHeroProps) {
-  const initials = (profile?.full_name ?? user.email ?? "U")
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
     <div className="bg-white">
       <div className="max-w-5xl mx-auto px-6 lg:px-10 pt-8 lg:pt-12 pb-0">
         <div className="flex items-center gap-5 sm:gap-7 pb-8">
           {/* Avatar */}
           <div className="relative shrink-0">
-            <div className="w-[64px] h-[64px] lg:w-[76px] lg:h-[76px] bg-stone-100 overflow-hidden flex items-center justify-center">
-              {profile?.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={profile.avatar_url}
+            <div className="relative w-[64px] h-[64px] lg:w-[76px] lg:h-[76px] bg-stone-100 overflow-hidden flex items-center justify-center">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
                   alt="Profile photo"
-                  className="w-full h-full object-cover"
+                  fill
+                  className="object-cover"
+                  sizes="76px"
                 />
               ) : (
                 <svg

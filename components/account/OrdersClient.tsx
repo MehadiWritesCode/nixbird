@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ShoppingBag,
   ArrowRight,
@@ -11,6 +12,7 @@ import {
   Download,
 } from "lucide-react";
 import { UserOrder } from "@/lib/queries/account";
+import { accountKeys } from "@/lib/queries/account.queries";
 import { ROUTES } from "@/constants/routes";
 import { BackLink } from "../ui/BackLink";
 
@@ -26,7 +28,6 @@ const STATUS_CONFIG: Record<string, { bg: string; text: string; dot: string }> =
     cancelled: { bg: "", text: "text-red-500", dot: "bg-red-400" },
   };
 
-// ── Download Button ──
 function DownloadInvoiceButton({ orderId }: { orderId: string }) {
   const [loading, setLoading] = React.useState(false);
 
@@ -77,18 +78,30 @@ function DownloadInvoiceButton({ orderId }: { orderId: string }) {
   );
 }
 
-// ── Main Component ──
-export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
+interface Props {
+  orders: UserOrder[];
+  userId: string; // needed to seed the query cache
+}
+
+export default function OrdersClient({ orders, userId }: Props) {
+  const queryClient = useQueryClient();
+
+  // Seed React Query cache with server-fetched data on first render.
+  // Next time the user visits this page, data is served from cache instantly.
+  React.useEffect(() => {
+    queryClient.setQueryData(accountKeys.orders(userId), orders);
+  }, [queryClient, userId, orders]);
+
   return (
     <div className="min-h-screen bg-stone-50">
-      {/* ── Sticky Top Nav ── */}
+      {/* Sticky Top Nav */}
       <div className="bg-white sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 lg:px-10 flex items-center h-12">
           <BackLink />
         </div>
       </div>
 
-      {/* ── Hero ── */}
+      {/* Hero */}
       <div className="bg-white">
         <div className="max-w-5xl mx-auto px-6 lg:px-10 pt-8 lg:pt-12 pb-0">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-8 pb-8">
@@ -137,9 +150,8 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
         </div>
       </div>
 
-      {/* ── Content ── */}
+      {/* Content */}
       <div className="max-w-5xl mx-auto py-6 lg:py-8">
-        {/* Empty state */}
         {orders.length === 0 ? (
           <div className="bg-white flex flex-col items-center justify-center py-28 gap-5">
             <ShoppingBag className="w-6 h-6 text-stone-200" strokeWidth={1} />
@@ -207,9 +219,7 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                       </div>
                     </div>
 
-                    {/* Right side — status + download */}
                     <div className="flex flex-col items-end gap-2 mt-0.5">
-                      {/* Status — text only, no bg pill */}
                       <span
                         className={`flex items-center gap-1.5 text-[9px] tracking-[0.12em] uppercase font-semibold ${cfg.text}`}
                       >
@@ -218,15 +228,12 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                         />
                         {status.charAt(0).toUpperCase() + status.slice(1)}
                       </span>
-
-                      {/* Invoice download */}
                       {canDownload && (
                         <DownloadInvoiceButton orderId={order.id} />
                       )}
                     </div>
                   </div>
 
-                  {/* Divider */}
                   <div className="h-px bg-stone-100 mx-6 lg:mx-10" />
 
                   {/* Items list */}
@@ -240,7 +247,6 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                             : ""
                         }`}
                       >
-                        {/* Product image */}
                         <div className="relative w-10 h-[52px] bg-stone-100 shrink-0 overflow-hidden">
                           {item.product_image ? (
                             <Image
@@ -260,7 +266,6 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                           )}
                         </div>
 
-                        {/* Product info */}
                         <div className="flex-1 min-w-0">
                           <p className="text-[13px] text-stone-800 line-clamp-1 tracking-wide font-medium">
                             {item.product_name}
@@ -270,7 +275,6 @@ export default function OrdersClient({ orders }: { orders: UserOrder[] }) {
                           </p>
                         </div>
 
-                        {/* Price */}
                         <p className="text-[13px] text-stone-700 shrink-0 tabular-nums">
                           ৳{(item.price * item.quantity).toLocaleString()}
                         </p>

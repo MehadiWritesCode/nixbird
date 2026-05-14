@@ -34,15 +34,19 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ── Profile state ─────────────────────────────────────────────────────────
+  // Profile state
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null); // ← new
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
+  // Optimistic avatar URL — updates instantly after upload without a page reload
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? null);
 
-  // ── Address state ─────────────────────────────────────────────────────────
+  // Address state — kept in local state to avoid router.refresh() on every mutation
+  const [localAddresses, setLocalAddresses] =
+    useState<UserAddress[]>(addresses);
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [addressForm, setAddressForm] =
     useState<AddressFormState>(EMPTY_ADDRESS);
@@ -53,7 +57,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // ── Toast state ───────────────────────────────────────────────────────────
+  // Toast state
   const [toast, setToast] = useState<{
     message: string;
     type: ToastType;
@@ -64,11 +68,11 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setTimeout(() => setToast(null), 3000);
   };
 
-  // ── Handlers ──────────────────────────────────────────────────────────────
+  // Handlers
 
   const handleSaveProfile = async () => {
     setSaving(true);
-    setSaveError(null); // ← reset on each attempt
+    setSaveError(null);
 
     const { error } = await supabase
       .from("profiles")
@@ -82,7 +86,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setSaving(false);
 
     if (error) {
-      setSaveError("Failed to save profile. Please try again."); // ← set on failure
+      setSaveError("Failed to save profile. Please try again.");
       showToast("Failed to save profile. Please try again.", "error");
       return;
     }
@@ -91,7 +95,6 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setSaveError(null);
     showToast("Profile updated successfully");
     setTimeout(() => setSaved(false), 2500);
-    router.refresh();
   };
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -121,19 +124,22 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     }
 
     const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+
     const { error: updateError } = await supabase
       .from("profiles")
       .update({ avatar_url: data.publicUrl })
       .eq("id", user.id);
 
     setAvatarUploading(false);
+
     if (updateError) {
       showToast("Failed to save avatar. Please try again.", "error");
       return;
     }
 
+    // Append timestamp to bust the CDN cache for the same storage path
+    setAvatarUrl(`${data.publicUrl}?t=${Date.now()}`);
     showToast("Avatar updated");
-    router.refresh();
   };
 
   const validateAddress = (): boolean => {
@@ -150,17 +156,23 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
   const handleAddAddress = async () => {
     if (!validateAddress()) return;
     setAddressLoading(true);
-    const { error } = await supabase.from("addresses").insert({
-      ...addressForm,
-      full_name: addressForm.full_name.trim(),
-      phone: addressForm.phone.trim(),
-      address_line: addressForm.address_line.trim(),
-      division: locationForm.division,
-      district: locationForm.district,
-      upazila: locationForm.upazila,
-      union_name: locationForm.union_name,
-      user_id: user.id,
-    });
+
+    const { data, error } = await supabase
+      .from("addresses")
+      .insert({
+        ...addressForm,
+        full_name: addressForm.full_name.trim(),
+        phone: addressForm.phone.trim(),
+        address_line: addressForm.address_line.trim(),
+        division: locationForm.division,
+        district: locationForm.district,
+        upazila: locationForm.upazila,
+        union_name: locationForm.union_name,
+        user_id: user.id,
+      })
+      .select() // Return the newly inserted row so we can update local state
+      .single();
+
     setAddressLoading(false);
 
     if (error) {
@@ -168,12 +180,12 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
       return;
     }
 
+    setLocalAddresses((prev) => [...prev, data as UserAddress]);
     setShowAddAddress(false);
     setAddressForm(EMPTY_ADDRESS);
     setLocationForm(EMPTY_LOCATION);
     setAddressErrors({});
     showToast("Address saved");
-    router.refresh();
   };
 
   const handleDeleteConfirm = async () => {
@@ -185,14 +197,16 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
       .from("addresses")
       .delete()
       .eq("id", deleteTargetId);
+
     setDeletingId(null);
 
     if (error) {
       showToast("Failed to remove address. Please try again.", "error");
       return;
     }
+
+    setLocalAddresses((prev) => prev.filter((a) => a.id !== deleteTargetId));
     showToast("Address removed");
-    router.refresh();
   };
 
   const handleSetDefault = async (id: string) => {
@@ -200,11 +214,15 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
       .from("addresses")
       .update({ is_default: true })
       .eq("id", id);
+
     if (error) {
       showToast("Failed to update default address.", "error");
       return;
     }
-    router.refresh();
+
+    setLocalAddresses((prev) =>
+      prev.map((a) => ({ ...a, is_default: a.id === id })),
+    );
   };
 
   const handleSignOut = async () => {
@@ -214,7 +232,6 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
       return;
     }
     router.push("/");
-    router.refresh();
   };
 
   const resetAddressForm = () => {
@@ -224,7 +241,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setLocationForm(EMPTY_LOCATION);
   };
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // Render
 
   return (
     <div className="min-h-screen bg-stone-50">
@@ -236,7 +253,6 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
         />
       )}
 
-      {/* Hidden file input */}
       <input
         ref={fileInputRef}
         type="file"
@@ -245,7 +261,6 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
         onChange={handleAvatarChange}
       />
 
-      {/* Sticky nav */}
       <div className="bg-white sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 lg:px-10 flex items-center justify-between h-12">
           <BackLink />
@@ -262,16 +277,15 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
         </div>
       </div>
 
-      {/* Hero */}
       <ProfileHero
         user={user}
         profile={profile}
-        addresses={addresses}
+        avatarUrl={avatarUrl}
+        addresses={localAddresses}
         avatarUploading={avatarUploading}
         onAvatarClick={() => fileInputRef.current?.click()}
       />
 
-      {/* Page content */}
       <div className="max-w-5xl mx-auto py-6 lg:py-8 space-y-2">
         <PersonalInfoForm
           user={user}
@@ -286,7 +300,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
         />
 
         <SavedAddresses
-          addresses={addresses}
+          addresses={localAddresses}
           showAddForm={showAddAddress}
           addressForm={addressForm}
           locationForm={locationForm}

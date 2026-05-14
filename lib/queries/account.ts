@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { Tables } from "@/types/database.types";
 
@@ -19,46 +20,53 @@ export type UserOrder = {
 };
 export type UserAddress = Tables<"addresses">;
 
-export async function getUserProfile(
-  userId: string,
-): Promise<UserProfile | null> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", userId)
-    .single();
-  return data;
-}
+// Wrapped with react cache() to deduplicate calls within the same request.
+// Safe for production — scoped per request, no cross-user data leaks.
 
-export async function getUserOrders(userId: string): Promise<UserOrder[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("orders")
-    .select(
-      `
+export const getUserProfile = cache(
+  async (userId: string): Promise<UserProfile | null> => {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .single();
+    return data;
+  },
+);
+
+export const getUserOrders = cache(
+  async (userId: string): Promise<UserOrder[]> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("orders")
+      .select(
+        `
       id, status, total_price, created_at,
       order_items ( id, product_name, product_image, size, color, quantity, price )
     `,
-    )
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
 
-  if (error) return [];
-  return data as UserOrder[];
-}
+    if (error) return [];
+    return data as UserOrder[];
+  },
+);
 
-export async function getUserAddresses(userId: string): Promise<UserAddress[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("addresses")
-    .select("*")
-    .eq("user_id", userId)
-    .order("is_default", { ascending: false });
+export const getUserAddresses = cache(
+  async (userId: string): Promise<UserAddress[]> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("addresses")
+      .select("*")
+      .eq("user_id", userId)
+      .order("is_default", { ascending: false });
 
-  if (error) return [];
-  return data;
-}
+    if (error) return [];
+    return data;
+  },
+);
 
 export async function updateUserProfile(
   userId: string,
@@ -72,25 +80,24 @@ export async function updateUserProfile(
   return { error };
 }
 
-// ── Invoice ───────────────────────────────────────────────────────────────────
+// Invoice
 
-export async function getUserOrderById(
-  orderId: string,
-  userId: string,
-): Promise<UserOrder | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("orders")
-    .select(
-      `
+export const getUserOrderById = cache(
+  async (orderId: string, userId: string): Promise<UserOrder | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("orders")
+      .select(
+        `
       id, status, total_price, created_at,
       order_items ( id, product_name, product_image, size, color, quantity, price )
     `,
-    )
-    .eq("id", orderId)
-    .eq("user_id", userId)
-    .single();
+      )
+      .eq("id", orderId)
+      .eq("user_id", userId)
+      .single();
 
-  if (error || !data) return null;
-  return data as UserOrder;
-}
+    if (error || !data) return null;
+    return data as UserOrder;
+  },
+);
