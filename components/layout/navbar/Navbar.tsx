@@ -1,8 +1,15 @@
+// Navbar.tsx
 "use client";
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect, useCallback, startTransition } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  startTransition,
+  useRef,
+} from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -34,19 +41,6 @@ const actionBtnClass =
 const badgeClass =
   "absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none";
 
-async function getRoleDestination(userId: string) {
-  const { createClient } = await import("@/lib/supabase/client");
-  const supabase = createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .single();
-  return Number(data?.role) === Number(ROLES.ADMIN)
-    ? ROUTES.dashboard
-    : ROUTES.profile;
-}
-
 const NAV_LINKS = [
   { label: "Women", href: ROUTES.women, active: false },
   { label: "New Arrivals", href: `${ROUTES.men}#new-arrivals`, active: true },
@@ -65,6 +59,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const pathname = usePathname();
   const cartCount = useCartStore((s) => s.totalItems());
   const wishlistCount = useWishlistStore((s) => s.totalItems());
+
+  // Cache role after first fetch — avoids DB call on every user icon click
+  const roleCache = useRef<number | null>(null);
 
   const isCart = pathname === ROUTES.cart;
   const isWishlist = pathname === ROUTES.wishlist;
@@ -99,6 +96,11 @@ export default function Navbar({ menCategories }: NavbarProps) {
     };
   }, [mobileOpen, searchOpen]);
 
+  // Reset role cache when user changes
+  useEffect(() => {
+    roleCache.current = null;
+  }, [user?.id]);
+
   const closeSearch = useCallback(() => {
     startTransition(() => {
       setSearchOpen(false);
@@ -120,7 +122,27 @@ export default function Navbar({ menCategories }: NavbarProps) {
         router.push(ROUTES.login);
         return;
       }
-      const dest = await getRoleDestination(user.id);
+
+      // Use cached role if available
+      if (roleCache.current !== null) {
+        const dest =
+          roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile;
+        router.push(dest);
+        return;
+      }
+
+      // First click only — fetch role once then cache it
+      const { createClient } = await import("@/lib/supabase/client");
+      const supabase = createClient();
+      const { data } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+      roleCache.current = Number(data?.role ?? ROLES.USER);
+      const dest =
+        roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile;
       router.push(dest);
     },
     [user, router],
@@ -160,7 +182,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
           {/* Desktop Nav */}
           <ul className="hidden md:flex items-center gap-8 list-none">
             <MegaMenu menCategories={menCategories} />
-
             {NAV_LINKS.map((link) => {
               const isActive =
                 link.active &&
