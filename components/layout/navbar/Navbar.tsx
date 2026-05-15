@@ -30,6 +30,7 @@ import { Category } from "@/lib/queries/categories";
 import MegaMenu from "./MegaMenu";
 import SearchPanel from "./SearchPanel";
 import MobileSidebar from "./MobileSidebar";
+import CartDrawer from "@/components/cart/CartDrawer";
 
 type NavbarProps = { menCategories: Category[] };
 
@@ -53,7 +54,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
-
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -254,11 +255,10 @@ export default function Navbar({ menCategories }: NavbarProps) {
             </Link>
 
             {/* Cart */}
-            <Link
-              href={ROUTES.cart}
+            <button
+              onClick={() => setCartDrawerOpen(true)}
               className={`relative ${actionBtnClass} ${isCart ? "text-black" : ""}`}
               aria-label="Cart"
-              aria-current={isCart ? "page" : undefined}
             >
               {isCart ? (
                 <IconShoppingCartFilled size={22} />
@@ -268,7 +268,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
               {mounted && cartCount > 0 && (
                 <span className={badgeClass}>{formatCount(cartCount)}</span>
               )}
-            </Link>
+            </button>
 
             {/* User — Desktop */}
             {loading ? (
@@ -320,6 +320,11 @@ export default function Navbar({ menCategories }: NavbarProps) {
         user={user}
         loading={loading}
         onUserClick={handleUserClick}
+      />
+
+      <CartDrawer
+        open={cartDrawerOpen}
+        onClose={() => setCartDrawerOpen(false)}
       />
     </>
   );
