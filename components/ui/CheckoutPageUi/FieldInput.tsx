@@ -11,7 +11,7 @@ type FieldInputProps = {
 };
 
 export const fieldLabelClass =
-  "block text-[10px] tracking-[0.12em] uppercase mb-1.5 font-semibold";
+  "block text-[10px] tracking-[0.12em] uppercase mb-1.5 font-semibold text-black";
 
 export function fieldInputClass(hasError = false) {
   return [
@@ -35,7 +35,7 @@ export function FieldInput({
     <div className="pb-6">
       <label
         className={fieldLabelClass}
-        style={{ color: error ? "#ef4444" : "#a1a1aa" }}
+        style={{ color: error ? "#ef4444" : "#000000" }}
       >
         {label}
       </label>

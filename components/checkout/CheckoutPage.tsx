@@ -7,6 +7,7 @@ import { useCartStore } from "@/store/cartStore";
 import { UserAddress } from "@/lib/queries/account";
 import { BackLink } from "@/components/ui/BackLink";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
+import { calculateShipping } from "@/constants/shipping_fee";
 
 import { AddressSection } from "./AddressSection";
 import { PaymentSection } from "./PaymentSection";
@@ -54,7 +55,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     address_line: "",
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [bkashTrxId, setBkashTrxId] = useState("");
   const [notes, setNotes] = useState("");
@@ -63,9 +63,12 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const [success, setSuccess] = useState(false);
   const [orderId, setOrderId] = useState("");
 
-  const shipping = totalPrice() >= 2000 ? 0 : 120;
-  const total = totalPrice() + shipping;
   const selectedAddressData = addresses.find((a) => a.id === selectedAddress);
+  const shipping = calculateShipping(
+    selectedAddressData?.district ?? "",
+    totalPrice(),
+  );
+  const total = totalPrice() + shipping;
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
   const generateWhatsAppMessage = (oId: string) => {
@@ -254,29 +257,37 @@ export default function CheckoutPage({ addresses, userId }: Props) {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Header */}
-      <div className="w-full border-b border-zinc-100">
-        <div className="max-w-[1060px] mx-auto px-5 sm:px-8 lg:px-12 py-5 sm:py-6 flex items-end justify-between">
+      {/* ── HEADER ──────────────────────────────────────────────── */}
+      <header className="w-full border-b border-zinc-100">
+        <div className="max-w-5xl xl:max-w-6xl mx-auto px-5 sm:px-8 xl:px-12 py-5 sm:py-6 flex items-center justify-between">
           <BackLink />
-          <div className="text-right">
-            <p className="text-[9px] tracking-[0.22em] uppercase text-zinc-400 mb-1 font-normal">
-              Nixbird — SS &apos;26
-            </p>
-            <h1
-              className="text-[32px] sm:text-[42px] font-light text-zinc-900 leading-none tracking-wide"
-              style={{ fontFamily: "var(--font-cormorant)" }}
-            >
-              Checkout
-            </h1>
+          {/* Step indicators */}
+          <div className="hidden sm:flex items-center gap-1 text-[9px] tracking-[0.2em] uppercase">
+            <span className="text-zinc-900 font-semibold">Address</span>
+            <span className="mx-2 text-zinc-200">——</span>
+            <span className="text-zinc-400">Payment</span>
+            <span className="mx-2 text-zinc-200">——</span>
+            <span className="text-zinc-400">Confirm</span>
           </div>
+          <h1
+            className="text-[28px] sm:text-[36px] font-light text-zinc-900 leading-none"
+            style={{ fontFamily: "var(--font-cormorant)" }}
+          >
+            Checkout
+          </h1>
         </div>
-      </div>
+      </header>
 
-      {/* Main content */}
-      <div className="max-w-[1060px] mx-auto px-0 sm:px-8 lg:px-12 py-0 sm:py-10 pb-24 sm:pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-0 lg:gap-10 items-start">
-          {/* Left column */}
-          <div className="flex flex-col divide-y divide-zinc-100 lg:divide-y-0 lg:gap-0">
+      {/* ── MAIN ────────────────────────────────────────────────── */}
+      <main className="max-w-5xl xl:max-w-6xl mx-auto px-0 sm:px-8 xl:px-12 py-0 sm:py-12 pb-24 sm:pb-16">
+        {/*
+          Two-column layout on lg+:
+          - Left: form sections take remaining space
+          - Right: order summary, fixed width 360px
+        */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_400px] gap-0 lg:gap-14 items-start">
+          {/* ── LEFT: Form sections ─────────────────────────────── */}
+          <div className="divide-y divide-zinc-100 lg:divide-y-0 lg:flex lg:flex-col lg:gap-10">
             <AddressSection
               addresses={addresses}
               selectedAddress={selectedAddress}
@@ -301,7 +312,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
             <NotesSection notes={notes} setNotes={setNotes} />
           </div>
 
-          {/* Right column */}
+          {/* ── RIGHT: Order summary ─────────────────────────────── */}
           <OrderSummary
             items={items}
             totalPrice={totalPrice()}
@@ -310,9 +321,10 @@ export default function CheckoutPage({ addresses, userId }: Props) {
             error={error}
             loading={loading}
             onPlaceOrder={handlePlaceOrder}
+            selectedDistrict={selectedAddressData?.district ?? ""}
           />
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -76,7 +76,7 @@ export function AddressForm({
       <div className="px-5 pt-6 pb-10 sm:px-0 sm:pt-5 sm:pb-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
           <FieldInput
-            label="Full Name *"
+            label="Full Name "
             placeholder="Recipient name"
             value={newAddressForm.full_name}
             onChange={(v) => setNewAddressForm((p) => ({ ...p, full_name: v }))}
@@ -84,7 +84,7 @@ export function AddressForm({
             onFocus={() => setFormErrors((p) => ({ ...p, full_name: "" }))}
           />
           <FieldInput
-            label="Phone *"
+            label="Phone "
             placeholder="01XXXXXXXXX"
             value={newAddressForm.phone}
             onChange={(v) => setNewAddressForm((p) => ({ ...p, phone: v }))}

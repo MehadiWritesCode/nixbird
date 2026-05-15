@@ -100,13 +100,7 @@ function SearchableSelect({
           isFloated
             ? "top-[-16px] text-[11px] tracking-[0.14em] uppercase font-medium"
             : "top-[8px] text-[15px] tracking-wide font-normal",
-          open
-            ? "text-stone-800"
-            : disabled || loading
-              ? "text-stone-300"
-              : isFloated
-                ? "text-stone-500"
-                : "text-stone-400",
+          disabled || loading ? "text-stone-300" : "text-black",
         ].join(" ")}
       >
         {label}
@@ -161,7 +155,7 @@ function SearchableSelect({
           <span
             className={[
               "flex-1 text-[15px] tracking-wide truncate",
-              hasValue ? "text-stone-900 font-medium" : "text-transparent",
+              hasValue ? "text-black font-medium" : "text-transparent",
             ].join(" ")}
           >
             {selected?.name ?? "\u00A0"}
@@ -206,7 +200,7 @@ function SearchableSelect({
                     "border-b border-stone-100 last:border-none",
                     opt.id === value
                       ? "bg-stone-800 text-white"
-                      : "text-stone-700 hover:bg-stone-50",
+                      : "text-black hover:bg-stone-50",
                   ].join(" ")}
                 >
                   {opt.name}
@@ -249,11 +243,7 @@ function AddressLine({
           isFloated
             ? "top-[-16px] text-[11px] tracking-[0.14em] uppercase font-medium"
             : "top-[8px] text-[15px] tracking-wide font-normal",
-          focused
-            ? "text-stone-800"
-            : isFloated
-              ? "text-stone-500"
-              : "text-stone-400",
+          "text-black",
         ].join(" ")}
       >
         {label}
@@ -267,7 +257,7 @@ function AddressLine({
         onBlur={() => setFocused(false)}
         placeholder={isFloated ? placeholder : ""}
         className={[
-          "w-full border-b-[1.5px] pb-2.5 pt-[8px] text-[15px] text-stone-900 outline-none bg-transparent",
+          "w-full border-b-[1.5px] pb-2.5 pt-[8px] text-[15px] text-black outline-none bg-transparent",
           "transition-colors duration-150 placeholder:text-stone-400 tracking-wide",
           focused
             ? "border-stone-800"

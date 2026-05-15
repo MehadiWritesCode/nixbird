@@ -347,6 +347,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_order_atomic: {
+        Args: {
+          p_address_id: string;
+          p_bkash_trx_id: string;
+          p_items: Json;
+          p_notes: string;
+          p_payment_method: string;
+          p_total_price: number;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       deduct_stock: {
         Args: { p_quantity: number; p_variant_id: string };
         Returns: undefined;
