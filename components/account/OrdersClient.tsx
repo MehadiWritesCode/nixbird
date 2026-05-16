@@ -18,15 +18,40 @@ import { BackLink } from "../ui/BackLink";
 
 const INVOICE_ALLOWED = ["confirmed", "shipped", "delivered"];
 
-const STATUS_CONFIG: Record<string, { bg: string; text: string; dot: string }> =
-  {
-    pending: { bg: "", text: "text-amber-600", dot: "bg-amber-400" },
-    confirmed: { bg: "", text: "text-blue-600", dot: "bg-blue-400" },
-    processing: { bg: "", text: "text-violet-600", dot: "bg-violet-400" },
-    shipped: { bg: "", text: "text-sky-600", dot: "bg-sky-400" },
-    delivered: { bg: "", text: "text-emerald-600", dot: "bg-emerald-400" },
-    cancelled: { bg: "", text: "text-red-500", dot: "bg-red-400" },
+const STATUS_CONFIG: Record<string, { text: string; dot: string }> = {
+  pending: { text: "text-amber-600", dot: "bg-amber-400" },
+  confirmed: { text: "text-blue-600", dot: "bg-blue-400" },
+  processing: { text: "text-violet-600", dot: "bg-violet-400" },
+  shipped: { text: "text-sky-600", dot: "bg-sky-400" },
+  delivered: { text: "text-emerald-600", dot: "bg-emerald-400" },
+  cancelled: { text: "text-red-500", dot: "bg-red-400" },
+};
+
+const PAYMENT_CONFIG: Record<string, { label: string; classes: string }> = {
+  cod: {
+    label: "Cash on Delivery",
+    classes: "text-stone-500 bg-stone-100 border-stone-200",
+  },
+  bkash: {
+    label: "bKash",
+    classes: "text-pink-600  bg-pink-50   border-pink-200",
+  },
+};
+
+function PaymentBadge({ method }: { method: string | null }) {
+  if (!method) return null;
+  const cfg = PAYMENT_CONFIG[method] ?? {
+    label: method,
+    classes: "text-stone-500 bg-stone-100 border-stone-200",
   };
+  return (
+    <span
+      className={`inline-flex items-center text-[9px] tracking-[0.12em] uppercase font-semibold border px-2 py-0.5 ${cfg.classes}`}
+    >
+      {cfg.label}
+    </span>
+  );
+}
 
 function DownloadInvoiceButton({ orderId }: { orderId: string }) {
   const [loading, setLoading] = React.useState(false);
@@ -80,14 +105,12 @@ function DownloadInvoiceButton({ orderId }: { orderId: string }) {
 
 interface Props {
   orders: UserOrder[];
-  userId: string; // needed to seed the query cache
+  userId: string;
 }
 
 export default function OrdersClient({ orders, userId }: Props) {
   const queryClient = useQueryClient();
 
-  // Seed React Query cache with server-fetched data on first render.
-  // Next time the user visits this page, data is served from cache instantly.
   React.useEffect(() => {
     queryClient.setQueryData(accountKeys.orders(userId), orders);
   }, [queryClient, userId, orders]);
@@ -217,6 +240,18 @@ export default function OrdersClient({ orders, userId }: Props) {
                           {order.order_items.length !== 1 ? "s" : ""}
                         </span>
                       </div>
+
+                      {/* Payment badge — below meta row */}
+                      <div className="mt-2">
+                        <PaymentBadge method={order.payment_method} />
+                      </div>
+
+                      {/* Notes — only if present */}
+                      {order.notes && (
+                        <p className="mt-2 text-[11px] text-stone-400 tracking-wide italic max-w-xs">
+                          {order.notes}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-col items-end gap-2 mt-0.5">

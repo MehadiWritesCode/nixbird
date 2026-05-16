@@ -1,48 +1,73 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import Image from 'next/image'
-import Link from 'next/link'
-import { ArrowLeft, ChevronDown } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
-import { getOrderById } from '@/lib/queries/admin'
+import { useState, useTransition } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, ChevronDown } from "lucide-react";
+import { getOrderById } from "@/lib/queries/admin";
+import { adminUpdateOrderStatus } from "@/app/actions/adminUpdateOrderStatus";
 
-const STATUS_OPTIONS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']
-type OrderDetail = NonNullable<Awaited<ReturnType<typeof getOrderById>>>
+const STATUS_OPTIONS = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+type OrderDetail = NonNullable<Awaited<ReturnType<typeof getOrderById>>>;
+
 const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-amber-50 text-amber-600',
-  confirmed: 'bg-blue-50 text-blue-600',
-  processing: 'bg-purple-50 text-purple-600',
-  shipped: 'bg-cyan-50 text-cyan-600',
-  delivered: 'bg-emerald-50 text-emerald-600',
-  cancelled: 'bg-red-50 text-red-500',
-}
+  pending: "bg-amber-50   text-amber-600",
+  confirmed: "bg-blue-50    text-blue-600",
+  processing: "bg-purple-50  text-purple-600",
+  shipped: "bg-cyan-50    text-cyan-600",
+  delivered: "bg-emerald-50 text-emerald-600",
+  cancelled: "bg-red-50     text-red-500",
+};
+
+const PAYMENT_CONFIG: Record<string, { label: string; classes: string }> = {
+  cod: {
+    label: "Cash on Delivery",
+    classes: "text-stone-500 bg-stone-100 border border-stone-200",
+  },
+  bkash: {
+    label: "bKash",
+    classes: "text-pink-600  bg-pink-50   border border-pink-200",
+  },
+};
 
 export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
-  const [status, setStatus] = useState(order.status ?? 'pending')
-  const [loading, setLoading] = useState(false)
-  const router = useRouter()
-  const supabase = createClient()
+  const [status, setStatus] = useState(order.status ?? "pending");
+  const [isPending, startTransition] = useTransition();
+  const [updateError, setUpdateError] = useState("");
 
-  const handleStatusUpdate = async (newStatus: string) => {
-    setLoading(true)
-    setStatus(newStatus)
-    await supabase
-      .from('orders')
-      .update({ status: newStatus, updated_at: new Date().toISOString() })
-      .eq('id', order.id)
-    setLoading(false)
-    router.refresh()
-  }
+  const handleStatusUpdate = (newStatus: string) => {
+    if (isPending) return;
+    const previous = status;
+    setStatus(newStatus); // optimistic update
+    setUpdateError("");
+
+    startTransition(async () => {
+      const result = await adminUpdateOrderStatus(order.id, newStatus);
+      if (!result.success) {
+        setStatus(previous); // rollback on failure
+        setUpdateError(result.error);
+      }
+    });
+  };
+
+  const paymentCfg = order.payment_method
+    ? (PAYMENT_CONFIG[order.payment_method] ?? {
+        label: order.payment_method,
+        classes: "text-stone-500 bg-stone-100 border border-stone-200",
+      })
+    : null;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 bg-stone-50 min-h-screen">
-
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 mb-6 sm:mb-8">
-
-        {/* Back + Title row */}
         <div className="flex items-center gap-3">
           <Link
             href="/admin/orders"
@@ -56,23 +81,27 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
             </p>
             <h1
               className="text-[22px] sm:text-[28px] font-light text-stone-800 tracking-wide"
-              style={{ fontFamily: 'var(--font-cormorant)' }}
+              style={{ fontFamily: "var(--font-cormorant)" }}
             >
               #{order.id.slice(0, 8).toUpperCase()}
             </h1>
           </div>
         </div>
 
-        {/* Status Badge — mobile: left aligned, sm+: ml-auto */}
+        {/* Status selector */}
         <div className="relative sm:ml-auto">
           <select
             value={status}
             onChange={(e) => handleStatusUpdate(e.target.value)}
-            disabled={loading}
-            className={`text-[11px] tracking-[0.08em] uppercase px-3 py-2 rounded-sm border-none outline-none cursor-pointer appearance-none pr-8 font-medium disabled:opacity-50 ${STATUS_COLORS[status]}`}
+            disabled={isPending}
+            className={`text-[11px] tracking-[0.08em] uppercase px-3 py-2 rounded-sm border-none outline-none cursor-pointer appearance-none pr-8 font-medium transition-opacity ${STATUS_COLORS[status]} ${isPending ? "opacity-50 cursor-not-allowed" : ""}`}
           >
             {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s} className="text-stone-700 bg-white normal-case text-[12px]">
+              <option
+                key={s}
+                value={s}
+                className="text-stone-700 bg-white normal-case text-[12px]"
+              >
                 {s.charAt(0).toUpperCase() + s.slice(1)}
               </option>
             ))}
@@ -84,8 +113,14 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
+      {/* Update error */}
+      {updateError && (
+        <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 text-[12px] text-red-600 tracking-wide">
+          {updateError}
+        </div>
+      )}
 
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
         {/* Order Items */}
         <div className="flex flex-col gap-4">
           <div className="bg-white border border-stone-200 p-4 sm:p-6">
@@ -94,7 +129,10 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
             </h2>
             <div className="divide-y divide-stone-100">
               {order.order_items?.map((item) => (
-                <div key={item.id} className="flex items-center gap-3 sm:gap-4 py-3 sm:py-4">
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 sm:gap-4 py-3 sm:py-4"
+                >
                   <div className="relative w-12 h-14 sm:w-14 sm:h-16 bg-stone-100 shrink-0 overflow-hidden">
                     {item.product_image ? (
                       <Image
@@ -115,7 +153,8 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
                       {item.product_name}
                     </p>
                     <p className="text-[11px] text-stone-400 mt-0.5">
-                      Size: {item.size} · Qty: {item.quantity}
+                      Size: {item.size} · Color: {item.color} · Qty:{" "}
+                      {item.quantity}
                     </p>
                   </div>
                   <p className="text-[12px] sm:text-[13px] font-medium text-stone-700 shrink-0">
@@ -132,7 +171,7 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
               </span>
               <span
                 className="text-[16px] sm:text-[18px] font-light text-stone-800"
-                style={{ fontFamily: 'var(--font-cormorant)' }}
+                style={{ fontFamily: "var(--font-cormorant)" }}
               >
                 ৳{order.total_price.toLocaleString()}
               </span>
@@ -152,9 +191,8 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
           )}
         </div>
 
-        {/* Sidebar cards — stacks below on mobile, side on lg */}
+        {/* Sidebar */}
         <div className="flex flex-col gap-4">
-
           {/* Customer */}
           <div className="bg-white border border-stone-200 p-4 sm:p-6">
             <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
@@ -162,7 +200,7 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
             </h2>
             <div className="flex flex-col gap-1.5">
               <p className="text-[14px] text-stone-700 font-medium">
-                {order.profiles?.full_name ?? 'Guest'}
+                {order.profiles?.full_name ?? "Guest"}
               </p>
               {order.profiles?.phone && (
                 <p className="text-[13px] text-stone-500">
@@ -172,29 +210,55 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
             </div>
           </div>
 
+          {/* Payment */}
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
+              Payment
+            </h2>
+            {paymentCfg ? (
+              <div className="flex flex-col gap-2">
+                <span
+                  className={`self-start text-[9px] tracking-[0.14em] uppercase font-semibold px-2 py-1 ${paymentCfg.classes}`}
+                >
+                  {paymentCfg.label}
+                </span>
+                {order.bkash_trx_id && (
+                  <p className="text-[12px] text-stone-500 tracking-wide font-mono">
+                    TRX: {order.bkash_trx_id}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-[13px] text-stone-400">—</p>
+            )}
+          </div>
+
           {/* Delivery Address */}
-          {/* Delivery Address */}
-<div className="bg-white border border-stone-200 p-4 sm:p-6">
-  <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
-    Delivery Address
-  </h2>
-  {order.addresses ? (
-    <div className="flex flex-col gap-1.5 text-[13px] text-stone-600">
-      <p className="font-medium text-stone-700">{order.addresses.full_name}</p>
-      <p>{order.addresses.phone}</p>
-      <p>{order.addresses.address_line}</p>
-      <p>
-        {[
-          order.addresses.upazila,
-          order.addresses.district,
-          order.addresses.division,
-        ].filter(Boolean).join(', ')}
-      </p>
-    </div>
-  ) : (
-    <p className="text-[13px] text-stone-400">No address</p>
-  )}
-</div>
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
+              Delivery Address
+            </h2>
+            {order.addresses ? (
+              <div className="flex flex-col gap-1.5 text-[13px] text-stone-600">
+                <p className="font-medium text-stone-700">
+                  {order.addresses.full_name}
+                </p>
+                <p>{order.addresses.phone}</p>
+                <p>{order.addresses.address_line}</p>
+                <p>
+                  {[
+                    order.addresses.upazila,
+                    order.addresses.district,
+                    order.addresses.division,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+              </div>
+            ) : (
+              <p className="text-[13px] text-stone-400">No address</p>
+            )}
+          </div>
 
           {/* Timeline */}
           <div className="bg-white border border-stone-200 p-4 sm:p-6">
@@ -206,27 +270,30 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
                 <span>Created</span>
                 <span>
                   {order.created_at
-                    ? new Date(order.created_at).toLocaleDateString('en-US', {
-                        day: 'numeric', month: 'short', year: 'numeric',
+                    ? new Date(order.created_at).toLocaleDateString("en-US", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
                       })
-                    : '—'}
+                    : "—"}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Updated</span>
                 <span>
                   {order.updated_at
-                    ? new Date(order.updated_at).toLocaleDateString('en-US', {
-                        day: 'numeric', month: 'short', year: 'numeric',
+                    ? new Date(order.updated_at).toLocaleDateString("en-US", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
                       })
-                    : '—'}
+                    : "—"}
                 </span>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>
-  )
+  );
 }

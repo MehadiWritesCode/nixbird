@@ -8,6 +8,9 @@ export type UserOrder = {
   status: string | null;
   total_price: number;
   created_at: string | null;
+  notes: string | null;
+  payment_method: string | null;
+  bkash_trx_id: string | null;
   order_items: {
     id: string;
     product_name: string;
@@ -19,9 +22,6 @@ export type UserOrder = {
   }[];
 };
 export type UserAddress = Tables<"addresses">;
-
-// Wrapped with react cache() to deduplicate calls within the same request.
-// Safe for production — scoped per request, no cross-user data leaks.
 
 export const getUserProfile = cache(
   async (userId: string): Promise<UserProfile | null> => {
@@ -42,9 +42,9 @@ export const getUserOrders = cache(
       .from("orders")
       .select(
         `
-      id, status, total_price, created_at,
-      order_items ( id, product_name, product_image, size, color, quantity, price )
-    `,
+        id, status, total_price, created_at, notes, payment_method, bkash_trx_id,
+        order_items ( id, product_name, product_image, size, color, quantity, price )
+        `,
       )
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
@@ -80,8 +80,6 @@ export async function updateUserProfile(
   return { error };
 }
 
-// Invoice
-
 export const getUserOrderById = cache(
   async (orderId: string, userId: string): Promise<UserOrder | null> => {
     const supabase = await createClient();
@@ -89,9 +87,9 @@ export const getUserOrderById = cache(
       .from("orders")
       .select(
         `
-      id, status, total_price, created_at,
-      order_items ( id, product_name, product_image, size, color, quantity, price )
-    `,
+        id, status, total_price, created_at, notes, payment_method, bkash_trx_id,
+        order_items ( id, product_name, product_image, size, color, quantity, price )
+        `,
       )
       .eq("id", orderId)
       .eq("user_id", userId)

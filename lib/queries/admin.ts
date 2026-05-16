@@ -215,22 +215,44 @@ export async function updateOrderStatus(id: string, status: string) {
   return { error };
 }
 
+// In your admin.ts queries file — replace getOrderById with this version
+// Also add getOrderById with admin guard
+
 export async function getOrderById(id: string) {
   const supabase = await createClient();
+
+  // ── Admin check — verify caller is role=1 ───────────────────────
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return null;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile || profile.role !== 1) return null;
+
+  // ── Fetch order ─────────────────────────────────────────────────
   const { data, error } = await supabase
     .from("orders")
     .select(
       `
       id, status, total_price, notes, created_at, updated_at,
+      payment_method, bkash_trx_id,
       profiles ( full_name, phone ),
       addresses ( full_name, phone, address_line, upazila, district, division ),
       order_items (
-        id, product_name, product_image, size, quantity, price
+        id, product_name, product_image, size, color, quantity, price
       )
-    `,
+      `,
     )
     .eq("id", id)
     .single();
+
   if (error) return null;
   return data;
 }
