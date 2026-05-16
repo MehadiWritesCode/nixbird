@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { validateAddressForServer } from "@/lib/validator/address";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -10,7 +11,6 @@ const MAX_QUANTITY_PER_ITEM = 10;
 const MAX_NOTES_LENGTH = 500;
 const MAX_BKASH_TRX_LENGTH = 20;
 const BKASH_TRX_REGEX = /^[A-Z0-9]{8,20}$/i;
-const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,7 +22,7 @@ export type CartItemInput = {
   size: string;
   color: string;
   quantity: number;
-  price: number; // client price — used only as fallback display, server re-prices
+  price: number; // client price — ignored; server re-prices from DB
 };
 
 export type PlaceOrderInput = {
@@ -58,7 +58,7 @@ export async function placeOrder(
 ): Promise<PlaceOrderResult> {
   const supabase = await createClient();
 
-  // ── 1. Authenticate — never trust client-passed userId ──────────────────────
+  // ── 1. Authenticate ──────────────────────────────────────────────────────────
   const {
     data: { user },
     error: authError,
@@ -71,7 +71,7 @@ export async function placeOrder(
     };
   }
 
-  // ── 2. Structural / type validation ─────────────────────────────────────────
+  // ── 2. Structural validation ─────────────────────────────────────────────────
   if (!isValidUUID(input.addressId)) {
     return { success: false, error: "Invalid delivery address." };
   }
@@ -91,7 +91,7 @@ export async function placeOrder(
     return { success: false, error: "Invalid payment method." };
   }
 
-  // ── 3. Per-item structural validation ───────────────────────────────────────
+  // ── 3. Per-item validation ───────────────────────────────────────────────────
   for (const item of input.items) {
     if (!isValidUUID(item.id) || !isValidUUID(item.variantId)) {
       return { success: false, error: "Malformed cart item." };
@@ -122,8 +122,7 @@ export async function placeOrder(
     if (!BKASH_TRX_REGEX.test(rawTrxId)) {
       return {
         success: false,
-        error:
-          "Invalid bKash TRX ID. Must be 8–20 alphanumeric characters (e.g. 8N6XXXXXXX).",
+        error: "Invalid bKash TRX ID. Must be 8–20 alphanumeric characters.",
       };
     }
   }
@@ -133,12 +132,12 @@ export async function placeOrder(
   const sanitizedTrxId =
     input.paymentMethod === "bkash" ? rawTrxId.toUpperCase() : null;
 
-  // ── 6. Verify address belongs to this user ───────────────────────────────────
+  // ── 6. Verify address belongs to this user (IDOR guard) ──────────────────────
   const { data: address, error: addrError } = await supabase
     .from("addresses")
     .select("id, district")
     .eq("id", input.addressId)
-    .eq("user_id", user.id) // IDOR guard — critical
+    .eq("user_id", user.id)
     .single();
 
   if (addrError || !address) {
@@ -146,7 +145,6 @@ export async function placeOrder(
   }
 
   // ── 7. Server-side stock + price verification ────────────────────────────────
-  // Prices live on `products`, not `product_variants` — join via product_id
   const variantIds = input.items.map((i) => i.variantId);
 
   const { data: variants, error: variantError } = await supabase
@@ -161,7 +159,7 @@ export async function placeOrder(
     };
   }
 
-  // Detect duplicate variantIds in cart (tampering guard)
+  // Duplicate variantId detection
   const seenVariants = new Set<string>();
   for (const item of input.items) {
     if (seenVariants.has(item.variantId)) {
@@ -180,7 +178,7 @@ export async function placeOrder(
       };
     }
 
-    // Verify the variant actually belongs to the product the client claims
+    // Variant ↔ product mismatch guard
     if (variant.product_id !== item.id) {
       return {
         success: false,
@@ -196,7 +194,7 @@ export async function placeOrder(
     }
   }
 
-  // ── 8. Server-side price recalculation (client prices are ignored) ───────────
+  // ── 8. Server-side price recalculation (client prices ignored) ───────────────
   const { calculateShipping } = await import("@/constants/shipping_fee");
 
   const lineItems = input.items.map((item) => {
@@ -206,7 +204,6 @@ export async function placeOrder(
       discount_price: number | null;
     } | null;
 
-    // Always use server price — never trust client price
     const serverPrice = productData?.discount_price ?? productData?.price ?? 0;
 
     return {
@@ -228,7 +225,7 @@ export async function placeOrder(
   const shipping = calculateShipping(address.district, subtotal);
   const totalPrice = subtotal + shipping;
 
-  // ── 9. Atomic order creation via DB transaction ───────────────────────────────
+  // ── 9. Atomic order creation ─────────────────────────────────────────────────
   const { data: orderResult, error: txError } = await supabase.rpc(
     "create_order_atomic",
     {
@@ -257,6 +254,5 @@ export async function placeOrder(
   }
 
   revalidatePath("/orders");
-
   return { success: true, orderId: orderResult as string };
 }

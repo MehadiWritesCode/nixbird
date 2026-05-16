@@ -8,6 +8,10 @@ import { UserAddress } from "@/lib/queries/account";
 import { BackLink } from "@/components/ui/BackLink";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
 import { calculateShipping } from "@/constants/shipping_fee";
+import {
+  validateAddress,
+  type AddressValidationErrors,
+} from "@/lib/validator/address";
 
 import { placeOrder } from "@/lib/actions/placeOrder";
 import { AddressSection } from "./AddressSection";
@@ -18,7 +22,6 @@ import { SuccessScreen } from "./SuccessScreen";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
 const BKASH_TRX_REGEX = /^[A-Z0-9]{8,20}$/i;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -52,7 +55,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const supabase = createClient();
   const { items, totalPrice, clearCart } = useCartStore();
 
-  // useTransition — gives isPending for free, prevents double-submit
   const [isPending, startTransition] = useTransition();
 
   const [selectedAddress, setSelectedAddress] = useState<string>(
@@ -67,7 +69,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     label: "home",
     address_line: "",
   });
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [formErrors, setFormErrors] = useState<AddressValidationErrors>({});
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [bkashTrxId, setBkashTrxId] = useState("");
   const [notes, setNotes] = useState("");
@@ -83,7 +85,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const total = totalPrice() + shipping;
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
-  // ── WhatsApp message generator ─────────────────────────────────────────────
+  // ── WhatsApp message ───────────────────────────────────────────────────────
   const generateWhatsAppMessage = (oId: string) => {
     const itemsText = items
       .map(
@@ -103,29 +105,19 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     return encodeURIComponent(msg);
   };
 
-  // ── Address form validation ────────────────────────────────────────────────
-  const validateNewAddress = () => {
-    const errs: Record<string, string> = {};
-    if (!newAddressForm.full_name.trim()) {
-      errs.full_name = "Required";
-    } else if (newAddressForm.full_name.trim().length < 2) {
-      errs.full_name = "Name too short";
-    }
-    if (!newAddressForm.phone.trim()) {
-      errs.phone = "Required";
-    } else if (!BD_PHONE_REGEX.test(newAddressForm.phone.trim())) {
-      errs.phone = "Enter a valid BD number (01XXXXXXXXX)";
-    }
-    if (!newAddressForm.address_line.trim()) {
-      errs.address_line = "Required";
-    } else if (newAddressForm.address_line.trim().length < 5) {
-      errs.address_line = "Please enter a more detailed address";
-    }
-    setFormErrors(errs);
-    return Object.keys(errs).length === 0;
+  // ── Address form validation — uses shared validator ────────────────────────
+  const validateNewAddress = (): boolean => {
+    const errors = validateAddress({
+      full_name: newAddressForm.full_name,
+      phone: newAddressForm.phone,
+      address_line: newAddressForm.address_line,
+      label: newAddressForm.label,
+    });
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
-  // ── Client-side order validation ───────────────────────────────────────────
+  // ── Order validation ───────────────────────────────────────────────────────
   const validateOrder = (): string | null => {
     if (items.length === 0) return "Your cart is empty.";
     if (!selectedAddress) return "Please select a delivery address.";
@@ -178,7 +170,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
 
   // ── Place order ────────────────────────────────────────────────────────────
   const handlePlaceOrder = () => {
-    if (isPending) return; // hard guard against double-submit
+    if (isPending) return;
 
     const validationError = validateOrder();
     if (validationError) {
@@ -213,7 +205,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     });
   };
 
-  // ── WhatsApp resend (success screen only) ──────────────────────────────────
   const handleOpenWhatsApp = () => {
     window.open(
       `https://wa.me/${whatsappNumber}?text=${generateWhatsAppMessage(orderId)}`,
@@ -234,7 +225,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
         isPending ? "opacity-60 pointer-events-none select-none" : ""
       }`}
     >
-      {/* ── HEADER ──────────────────────────────────────────────── */}
       <header className="w-full border-b border-zinc-100">
         <div className="max-w-5xl xl:max-w-6xl mx-auto px-5 sm:px-8 xl:px-12 py-5 sm:py-6 flex items-center justify-between">
           <BackLink />
@@ -254,10 +244,8 @@ export default function CheckoutPage({ addresses, userId }: Props) {
         </div>
       </header>
 
-      {/* ── MAIN ────────────────────────────────────────────────── */}
       <main className="max-w-5xl xl:max-w-6xl mx-auto px-0 sm:px-8 xl:px-12 py-0 sm:py-12 pb-24 sm:pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_400px] gap-0 lg:gap-14 items-start">
-          {/* LEFT */}
           <div className="divide-y divide-zinc-100 lg:divide-y-0 lg:flex lg:flex-col lg:gap-10">
             <AddressSection
               addresses={addresses}
@@ -283,7 +271,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
             <NotesSection notes={notes} setNotes={setNotes} />
           </div>
 
-          {/* RIGHT */}
           <OrderSummary
             items={items}
             totalPrice={totalPrice()}
@@ -292,7 +279,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
             error={error}
             loading={isPending}
             onPlaceOrder={handlePlaceOrder}
-            onOpenWhatsApp={handlePlaceOrder} // WhatsApp also goes through full order flow
+            onOpenWhatsApp={handlePlaceOrder}
             selectedDistrict={selectedAddressData?.district ?? ""}
           />
         </div>
