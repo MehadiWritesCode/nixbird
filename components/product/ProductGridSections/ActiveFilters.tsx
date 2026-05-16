@@ -19,13 +19,20 @@ function ActiveTag({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex items-center gap-1.5 text-[11px] text-stone-700 bg-stone-100 px-2.5 py-1 rounded-sm">
-      {label}
+    <div className="flex items-center gap-1 text-[11px] text-black bg-black/8 px-2.5 py-1 rounded-sm">
+      <span>{label}</span>
       <button
         onClick={onRemove}
-        className="text-stone-400 hover:text-stone-700 transition-colors"
+        aria-label={`Remove ${label} filter`}
+        className="
+          w-4 h-4 flex items-center justify-center rounded-full ml-0.5
+          text-black
+          hover:bg-black hover:text-white
+          active:bg-black/70 active:text-white active:scale-90
+          transition-all duration-100
+        "
       >
-        <X className="w-3 h-3" strokeWidth={2} />
+        <X className="w-2.5 h-2.5" strokeWidth={2.5} />
       </button>
     </div>
   );
@@ -40,14 +47,22 @@ export function ActiveFilters({
   const activeTags = buildActiveTags(filters, categories, updateFilter);
 
   return (
-    <div className="px-4 lg:px-12 xl:px-16 py-3 border-b border-stone-100 flex items-center gap-2 flex-wrap">
-      <span className="text-[11px] text-stone-400 tracking-wide">Filters:</span>
+    <div className="px-4 lg:px-12 xl:px-16 py-3 border-b border-black/10 flex items-center gap-2 flex-wrap">
+      <span className="text-[11px] text-black tracking-wide font-medium">
+        Filters:
+      </span>
       {activeTags.map((tag) => (
         <ActiveTag key={tag.key} label={tag.label} onRemove={tag.onRemove} />
       ))}
       <button
         onClick={clearFilters}
-        className="text-[11px] text-stone-400 hover:text-stone-700 transition-colors underline underline-offset-2"
+        className="
+          text-[11px] text-black
+          border-b border-black pb-px
+          hover:border-transparent hover:text-black/50
+          active:text-black/30 active:scale-95
+          transition-all duration-100
+        "
       >
         Clear all
       </button>

@@ -14,28 +14,45 @@ import {
 function FilterSection({
   title,
   children,
+  defaultOpen = false,
 }: {
   title: string;
   children: React.ReactNode;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
+
   return (
-    <div className="border-b border-stone-100 pb-5 mb-5">
+    <div className="border-b border-black/10 pb-5 mb-5">
       <button
         onClick={() => setOpen((p) => !p)}
-        className="w-full flex items-center justify-between mb-4"
+        className="
+          w-full flex items-center justify-between mb-4
+          py-1 -mx-1 px-1 rounded
+          hover:bg-black/5
+          active:bg-black/10
+          transition-colors duration-100
+        "
       >
-        <span className="text-[10px] tracking-[0.16em] uppercase text-stone-700 font-medium">
+        <span className="text-[10px] tracking-[0.16em] uppercase text-black font-semibold">
           {title}
         </span>
         <ChevronDown
-          className={`w-3 h-3 text-stone-400 transition-transform duration-200 ${
+          className={`w-3.5 h-3.5 text-black transition-transform duration-200 ${
             open ? "rotate-180" : ""
           }`}
-          strokeWidth={1.5}
+          strokeWidth={2}
         />
       </button>
-      {open && children}
+
+      {/* Smooth open/close with height animation */}
+      <div
+        className={`overflow-hidden transition-all duration-300 ease-in-out ${
+          open ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0 mb-0"
+        }`}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -55,32 +72,39 @@ function FilterCheckbox({
     <button
       type="button"
       onClick={onChange}
-      className="flex items-center gap-3 cursor-pointer group w-full text-left py-2 px-0"
+      className="
+        flex items-center gap-3 w-full text-left
+        py-2.5 px-2 -mx-2 rounded
+        hover:bg-black/5
+        active:bg-black/10
+        transition-colors duration-100
+      "
     >
+      {/* Checkbox box */}
       <div
-        className={`w-4 h-4 border flex items-center justify-center shrink-0 transition-all duration-150 ${
-          checked
-            ? "bg-stone-800 border-stone-800"
-            : "border-stone-300 group-hover:border-stone-500"
-        }`}
+        className={`
+          w-4 h-4 border-2 flex items-center justify-center shrink-0
+          transition-all duration-150
+          ${checked ? "bg-black border-black" : "border-black bg-white"}
+        `}
       >
         {checked && (
           <svg className="w-2.5 h-2.5" viewBox="0 0 8 8" fill="none">
             <path
               d="M1 4l2 2 4-4"
               stroke="white"
-              strokeWidth="1.5"
+              strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
         )}
       </div>
+
+      {/* Label */}
       <span
-        className={`text-sm transition-colors ${
-          checked
-            ? "text-stone-800 font-medium"
-            : "text-stone-500 group-hover:text-stone-800"
+        className={`text-[13px] leading-none ${
+          checked ? "text-black font-semibold" : "text-black font-normal"
         }`}
       >
         {label}
@@ -100,8 +124,9 @@ export function FilterPanel({
 }: FilterPanelProps) {
   return (
     <aside className="w-full">
-      <FilterSection title="Category">
-        <div className="flex flex-col">
+      {/* Category — open by default (most used) */}
+      <FilterSection title="Category" defaultOpen={true}>
+        <div className="flex flex-col gap-0.5">
           {categories.map((cat) => (
             <FilterCheckbox
               key={cat.id}
@@ -117,19 +142,26 @@ export function FilterPanel({
         </div>
       </FilterSection>
 
-      <FilterSection title="Size">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Size — open by default (second most used) */}
+      <FilterSection title="Size" defaultOpen={true}>
+        <div className="flex flex-wrap gap-2">
           {SIZES.map((size) => (
             <button
               key={size}
               onClick={() =>
                 updateFilter({ sizes: toggleItem(filters.sizes, size) })
               }
-              className={`w-9 h-9 text-[11px] border transition-all duration-150 ${
-                filters.sizes.includes(size)
-                  ? "bg-stone-800 text-white border-stone-800"
-                  : "border-stone-200 text-stone-500 hover:border-stone-500 hover:text-stone-800"
-              }`}
+              className={`
+                w-10 h-10 text-[12px] font-medium border-2
+                transition-all duration-150
+                hover:bg-black hover:text-white hover:border-black
+                active:scale-95 active:bg-black active:text-white active:border-black
+                ${
+                  filters.sizes.includes(size)
+                    ? "bg-black text-white border-black"
+                    : "bg-white text-black border-black"
+                }
+              `}
             >
               {size}
             </button>
@@ -137,8 +169,9 @@ export function FilterPanel({
         </div>
       </FilterSection>
 
-      <FilterSection title="Price">
-        <div className="flex flex-col">
+      {/* Price — closed by default */}
+      <FilterSection title="Price" defaultOpen={false}>
+        <div className="flex flex-col gap-0.5">
           {PRICE_RANGES.map((range) => (
             <FilterCheckbox
               key={range.value}
@@ -154,8 +187,9 @@ export function FilterPanel({
         </div>
       </FilterSection>
 
-      <FilterSection title="Availability">
-        <div className="flex flex-col">
+      {/* Availability — closed by default */}
+      <FilterSection title="Availability" defaultOpen={false}>
+        <div className="flex flex-col gap-0.5">
           <FilterCheckbox
             label="In Stock"
             checked={filters.inStock}
@@ -172,7 +206,13 @@ export function FilterPanel({
       {hasActiveFilters && (
         <button
           onClick={clearFilters}
-          className="text-[11px] tracking-[0.1em] uppercase text-stone-400 hover:text-stone-700 transition-colors mt-1"
+          className="
+            mt-2 text-[11px] tracking-[0.12em] uppercase text-black
+            border-b-2 border-black pb-0.5
+            hover:border-transparent hover:text-black/60
+            active:scale-95 active:text-black/40
+            transition-all duration-150
+          "
         >
           Clear all filters
         </button>

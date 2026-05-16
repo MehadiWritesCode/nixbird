@@ -7,78 +7,36 @@ import { useRouter } from "next/navigation";
 import { X, Minus, Plus, ArrowRight, ShoppingBag } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
-
-// ─── Constants ────────────────────────────────────────────────────────────────
+import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 
 const CLOSE_ANIMATION_MS = 380;
-const SWIPE_CLOSE_THRESHOLD = 90;
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function isValidCssColor(color: string): boolean {
   if (typeof window === "undefined") return false;
   return CSS.supports("color", color);
 }
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 type CartDrawerProps = {
   open: boolean;
   onClose: () => void;
 };
 
-// ─── Component ────────────────────────────────────────────────────────────────
 export default function CartDrawer({ open, onClose }: CartDrawerProps) {
   const router = useRouter();
   const drawerRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-
-  // Focus trap refs
   const firstFocusableRef = useRef<HTMLButtonElement>(null);
   const lastFocusableRef = useRef<HTMLButtonElement>(null);
 
-  // Touch gesture state
-  const touchStartX = useRef<number>(0);
-  const touchCurrentX = useRef<number>(0);
-  const isDragging = useRef<boolean>(false);
+  const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
+    onClose,
+    direction: "right",
+    threshold: 90,
+    drawerRef,
+    overlayRef,
+  });
 
-  // ── Touch handlers ──────────────────────────────────────────────────────────
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchCurrentX.current = e.touches[0].clientX;
-    isDragging.current = true;
-    if (drawerRef.current) drawerRef.current.style.transition = "none";
-    if (overlayRef.current) overlayRef.current.style.transition = "none";
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!isDragging.current) return;
-    touchCurrentX.current = e.touches[0].clientX;
-    const delta = Math.max(0, touchCurrentX.current - touchStartX.current);
-    if (drawerRef.current)
-      drawerRef.current.style.transform = `translateX(${delta}px)`;
-    if (overlayRef.current)
-      overlayRef.current.style.opacity = String(Math.max(0, 1 - delta / 300));
-  }, []);
-
-  const handleTouchEnd = useCallback(() => {
-    if (!isDragging.current) return;
-    isDragging.current = false;
-    const delta = touchCurrentX.current - touchStartX.current;
-    const easing = `transform ${CLOSE_ANIMATION_MS}ms cubic-bezier(0.22,1,0.36,1)`;
-    if (drawerRef.current) drawerRef.current.style.transition = easing;
-    if (overlayRef.current)
-      overlayRef.current.style.transition = `opacity ${CLOSE_ANIMATION_MS}ms ease`;
-
-    if (delta > SWIPE_CLOSE_THRESHOLD) {
-      onClose();
-    } else {
-      if (drawerRef.current)
-        drawerRef.current.style.transform = "translateX(0)";
-      if (overlayRef.current) overlayRef.current.style.opacity = "1";
-    }
-  }, [onClose]);
-
-  // ── Reset inline styles when closed ────────────────────────────────────────
+  // Reset inline styles when closed
   useEffect(() => {
     if (!open) {
       const drawer = drawerRef.current;
@@ -95,7 +53,7 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
     }
   }, [open]);
 
-  // ── Body scroll lock ────────────────────────────────────────────────────────
+  // Body scroll lock
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -103,25 +61,19 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
     };
   }, [open]);
 
-  // ── Keyboard: Escape + Tab focus trap ──────────────────────────────────────
+  // Keyboard: Escape + Tab focus trap
   useEffect(() => {
     if (!open) return;
-
-    // Auto-focus close button when drawer opens
     firstFocusableRef.current?.focus();
-
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
         return;
       }
-
-      // Focus trap: cycle Tab within drawer
       if (e.key === "Tab") {
         const first = firstFocusableRef.current;
         const last = lastFocusableRef.current;
         if (!first || !last) return;
-
         if (e.shiftKey) {
           if (document.activeElement === first) {
             e.preventDefault();
@@ -135,12 +87,10 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
         }
       }
     };
-
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, onClose]);
 
-  // ── Cart store ──────────────────────────────────────────────────────────────
   const {
     items,
     removeItem,
@@ -153,7 +103,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
   const subtotal = totalPrice();
   const total = subtotal;
 
-  // ── Navigation: wait for close animation before pushing route ──────────────
   const navigateAfterClose = useCallback(
     (route: string) => {
       onClose();
@@ -166,13 +115,11 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
     () => navigateAfterClose(ROUTES.checkout),
     [navigateAfterClose],
   );
-
   const goFullCart = useCallback(
     () => navigateAfterClose(ROUTES.cart),
     [navigateAfterClose],
   );
 
-  // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <>
       {/* Overlay */}
@@ -193,9 +140,9 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Shopping cart"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
         className={`fixed top-0 right-0 bottom-0 z-50 w-[390px] max-w-full bg-white flex flex-col shadow-2xl transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
@@ -232,18 +179,16 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
               <div className="divide-y divide-black/10">
                 {items.map((item) => {
                   const atMax =
-                    item.maxQty != null ? item.quantity >= item.maxQty : false; // No stock cap = no max indicator
-
+                    item.maxQty != null ? item.quantity >= item.maxQty : false;
                   const swatchColor = isValidCssColor(item.color)
                     ? item.color
-                    : undefined; // Graceful fallback — no broken swatch
+                    : undefined;
 
                   return (
                     <div
                       key={`${item.id}-${item.size}-${item.color}`}
                       className="flex gap-4 px-6 py-4 group"
                     >
-                      {/* Product image */}
                       <Link
                         href={ROUTES.product(
                           item.gender,
@@ -252,7 +197,7 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                         )}
                         onClick={onClose}
                         className="shrink-0"
-                        tabIndex={-1} // Decorative link; product name below is the real link
+                        tabIndex={-1}
                         aria-hidden="true"
                       >
                         <div className="relative w-[72px] h-[90px] bg-black/5 overflow-hidden">
@@ -272,9 +217,7 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                         </div>
                       </Link>
 
-                      {/* Info */}
                       <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
-                        {/* Product name */}
                         <Link
                           href={ROUTES.product(
                             item.gender,
@@ -287,7 +230,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                           {item.name}
                         </Link>
 
-                        {/* Size & color */}
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[11px] text-black/70">
                             {item.size}
@@ -301,7 +243,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                                 aria-hidden="true"
                               />
                             ) : (
-                              // Fallback: show color name only, no broken swatch
                               <span
                                 className="w-2 h-2 rounded-full bg-black/15 border border-black/20 shrink-0"
                                 aria-hidden="true"
@@ -311,12 +252,10 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                           </span>
                         </div>
 
-                        {/* Price */}
                         <span className="text-[14px] font-semibold text-black tabular-nums">
                           ৳{(item.price * item.quantity).toLocaleString()}
                         </span>
 
-                        {/* Quantity controls */}
                         <div className="flex items-center gap-2.5 mt-1">
                           <div
                             className="inline-flex items-center border border-black/20"
@@ -366,7 +305,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                         </div>
                       </div>
 
-                      {/* Remove button */}
                       <button
                         onClick={() =>
                           removeItem(item.id, item.size, item.color)
@@ -384,7 +322,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
 
             {/* Footer */}
             <div className="px-6 pt-4 pb-6 border-t border-black/10 shrink-0 space-y-3">
-              {/* Grand total */}
               <div className="flex items-baseline justify-between">
                 <span className="text-[12px] text-black">
                   Total ({totalItems()} {totalItems() === 1 ? "item" : "items"})
@@ -397,7 +334,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                 </span>
               </div>
 
-              {/* Checkout CTA */}
               <button
                 onClick={goCheckout}
                 className="w-full bg-black hover:bg-black/85 active:scale-[0.99] text-white text-[11px] tracking-[0.2em] uppercase py-4 flex items-center justify-center gap-2 transition-all duration-150 font-semibold mt-1"
@@ -406,7 +342,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                 <ArrowRight size={12} strokeWidth={2} />
               </button>
 
-              {/* View full cart */}
               <button
                 ref={lastFocusableRef}
                 onClick={goFullCart}
@@ -422,7 +357,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
   );
 }
 
-// ─── Empty State ──────────────────────────────────────────────────────────────
 function EmptyState({
   onClose,
   lastFocusableRef,
@@ -435,7 +369,6 @@ function EmptyState({
       <div className="w-14 h-14 border border-black/15 flex items-center justify-center">
         <ShoppingBag size={20} strokeWidth={1} className="text-black" />
       </div>
-
       <div>
         <p
           className="text-[28px] font-normal text-black leading-tight mb-1"
@@ -445,7 +378,6 @@ function EmptyState({
         </p>
         <p className="text-[12px] text-black/60">Add something you love</p>
       </div>
-
       <button
         ref={lastFocusableRef}
         onClick={onClose}

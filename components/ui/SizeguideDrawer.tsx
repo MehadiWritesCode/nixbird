@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { X } from "lucide-react";
-import { SIZE_GUIDES, getSizeGuideKey, SizeRow, KidsSizeRow } from "@/constants/sizeguide";
+import {
+  SIZE_GUIDES,
+  getSizeGuideKey,
+  SizeRow,
+  KidsSizeRow,
+} from "@/constants/sizeguide";
+import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 
 type Props = {
   open: boolean;
@@ -15,12 +21,22 @@ function isKids(sizes: SizeRow[] | KidsSizeRow[]): sizes is KidsSizeRow[] {
   return "age" in sizes[0];
 }
 
-export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryName }: Props) {
+export default function SizeGuideDrawer({
+  open,
+  onClose,
+  categorySlug,
+  categoryName,
+}: Props) {
   const key = getSizeGuideKey(categorySlug);
   const guide = SIZE_GUIDES[key];
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const touchStartX = useRef<number>(0);
+
+  const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
+    onClose,
+    direction: "right",
+    drawerRef,
+  });
 
   // Focus trap
   useEffect(() => {
@@ -29,23 +45,32 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
     const handleTab = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || !drawerRef.current) return;
       const focusable = drawerRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
       );
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (e.shiftKey) {
-        if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        }
       } else {
-        if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+        if (document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener("keydown", handleTab);
     return () => document.removeEventListener("keydown", handleTab);
   }, [open]);
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === "Escape") onClose();
-  }, [onClose]);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    },
+    [onClose],
+  );
 
   useEffect(() => {
     if (open) document.addEventListener("keydown", handleKeyDown);
@@ -63,14 +88,6 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
     };
   }, [open]);
 
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  }, []);
-
-  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    if (e.changedTouches[0].clientX - touchStartX.current > 80) onClose();
-  }, [onClose]);
-
   const kids = guide.sizes.length > 0 && isKids(guide.sizes);
   const sizeRows = guide.sizes as SizeRow[];
   const hasHip = !kids && !!sizeRows[0]?.hip;
@@ -78,14 +95,22 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
 
   const headers = kids
     ? ["Size", "Age", "Height", "Chest"]
-    : ["Size", "Chest", "Waist", ...(hasHip ? ["Hip"] : []), ...(hasLength ? ["Length"] : [])];
+    : [
+        "Size",
+        "Chest",
+        "Waist",
+        ...(hasHip ? ["Hip"] : []),
+        ...(hasLength ? ["Length"] : []),
+      ];
 
   return (
     <>
       {/* Backdrop */}
       <div
         className={`fixed inset-0 z-[90] bg-black/25 transition-opacity duration-300 ${
-          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          open
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none"
         }`}
         onClick={onClose}
         aria-hidden="true"
@@ -97,8 +122,9 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
         role="dialog"
         aria-modal="true"
         aria-label="Size Guide"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
         className={`fixed top-0 right-0 z-[100] h-full w-full sm:max-w-[420px] bg-white flex flex-col transition-transform duration-300 ease-in-out ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
@@ -116,7 +142,7 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
           <button
             ref={closeButtonRef}
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center bg-black text-white hover:text-stone-400 transition-colors "
+            className="w-8 h-8 flex items-center justify-center bg-black text-white hover:text-stone-400 transition-colors"
             aria-label="Close size guide"
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
@@ -125,7 +151,6 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto overscroll-contain">
-
           {/* Size Table */}
           <div className="px-6 py-6 border-b border-stone-100">
             <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-4">
@@ -155,7 +180,6 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
                         key={row.size}
                         className={`${!isLast ? "border-b border-stone-100" : ""} hover:bg-stone-50 transition-colors`}
                       >
-                        {/* Size label */}
                         <td className="py-3.5 pr-6 text-left">
                           <span className="inline-flex items-center justify-center w-9 h-7 border border-stone-800 text-[11px] font-medium text-stone-800 tracking-wide">
                             {row.size}
@@ -214,19 +238,22 @@ export default function SizeGuideDrawer({ open, onClose, categorySlug, categoryN
                   <div key={i} className="flex gap-4">
                     <div className="w-px bg-stone-200 shrink-0 ml-1.5 mt-1.5" />
                     <div>
-                      <p className="text-[12px] font-medium text-stone-800 mb-0.5">{label}</p>
-                      <p className="text-[12px] text-stone-400 leading-relaxed">{desc}</p>
+                      <p className="text-[12px] font-medium text-stone-800 mb-0.5">
+                        {label}
+                      </p>
+                      <p className="text-[12px] text-stone-400 leading-relaxed">
+                        {desc}
+                      </p>
                     </div>
                   </div>
                 );
               })}
             </div>
           </div>
-
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-stone-100  shrink-0">
+        <div className="px-6 py-4 border-t border-stone-100 shrink-0">
           <p className="text-[11px] text-stone-400 leading-relaxed">
             Between sizes? Size up for a comfortable fit.
           </p>

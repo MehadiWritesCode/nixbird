@@ -7,9 +7,9 @@ import { useRouter } from "next/navigation";
 import { X, ArrowRight, Heart } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useWishlistStore } from "@/store/wishlistStore";
+import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 
 const CLOSE_ANIMATION_MS = 380;
-const SWIPE_CLOSE_THRESHOLD = 90;
 
 type WishlistDrawerProps = {
   open: boolean;
@@ -23,45 +23,15 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   const firstFocusableRef = useRef<HTMLButtonElement>(null);
   const lastFocusableRef = useRef<HTMLButtonElement>(null);
 
-  const touchStartX = useRef<number>(0);
-  const touchCurrentX = useRef<number>(0);
-  const isDragging = useRef<boolean>(false);
+  const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
+    onClose,
+    direction: "right",
+    threshold: 90,
+    drawerRef,
+    overlayRef,
+  });
 
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchCurrentX.current = e.touches[0].clientX;
-    isDragging.current = true;
-    if (drawerRef.current) drawerRef.current.style.transition = "none";
-    if (overlayRef.current) overlayRef.current.style.transition = "none";
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!isDragging.current) return;
-    touchCurrentX.current = e.touches[0].clientX;
-    const delta = Math.max(0, touchCurrentX.current - touchStartX.current);
-    if (drawerRef.current)
-      drawerRef.current.style.transform = `translateX(${delta}px)`;
-    if (overlayRef.current)
-      overlayRef.current.style.opacity = String(Math.max(0, 1 - delta / 300));
-  }, []);
-
-  const handleTouchEnd = useCallback(() => {
-    if (!isDragging.current) return;
-    isDragging.current = false;
-    const delta = touchCurrentX.current - touchStartX.current;
-    const easing = `transform ${CLOSE_ANIMATION_MS}ms cubic-bezier(0.22,1,0.36,1)`;
-    if (drawerRef.current) drawerRef.current.style.transition = easing;
-    if (overlayRef.current)
-      overlayRef.current.style.transition = `opacity ${CLOSE_ANIMATION_MS}ms ease`;
-    if (delta > SWIPE_CLOSE_THRESHOLD) {
-      onClose();
-    } else {
-      if (drawerRef.current)
-        drawerRef.current.style.transform = "translateX(0)";
-      if (overlayRef.current) overlayRef.current.style.opacity = "1";
-    }
-  }, [onClose]);
-
+  // Reset inline styles when closed
   useEffect(() => {
     if (!open) {
       const drawer = drawerRef.current;
@@ -78,6 +48,7 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
     }
   }, [open]);
 
+  // Body scroll lock
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -85,6 +56,7 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
     };
   }, [open]);
 
+  // Keyboard: Escape + Tab focus trap
   useEffect(() => {
     if (!open) return;
     firstFocusableRef.current?.focus();
@@ -147,9 +119,9 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Wishlist"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
         className={`fixed top-0 right-0 bottom-0 z-50 w-[390px] max-w-full bg-white flex flex-col shadow-2xl transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
           open ? "translate-x-0" : "translate-x-full"
         }`}

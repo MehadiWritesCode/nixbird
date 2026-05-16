@@ -24,9 +24,7 @@ export default function MegaMenu({ menCategories }: MegaMenuProps) {
     >
       {/* Nav trigger — font matches NAV_LINKS */}
       <button
-        className={`flex items-center gap-1 text-[14px] font-normal tracking-normal normal-case transition-colors relative group ${
-          isMenActive ? "text-black" : "text-stone-600 hover:text-black"
-        }`}
+        className="flex items-center gap-1 text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
         aria-haspopup="true"
         aria-expanded={open}
       >
@@ -52,7 +50,6 @@ export default function MegaMenu({ menCategories }: MegaMenuProps) {
         role="menu"
       >
         <div className="grid grid-cols-2 divide-x divide-stone-100">
-
           {/* Left — categories */}
           <div className="flex flex-col py-2">
             <p className="px-6 pt-4 pb-3 text-[10px] tracking-[0.2em] uppercase text-black/40 font-semibold">
@@ -122,7 +119,6 @@ export default function MegaMenu({ menCategories }: MegaMenuProps) {
               Best Sellers
             </Link>
           </div>
-
         </div>
       </div>
     </li>

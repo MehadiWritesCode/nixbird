@@ -37,7 +37,6 @@ type Props = {
   categorySlug?: string;
 };
 
-// Shape of the validated API response
 interface ProductsApiResponse {
   products: Product[];
   count: number;
@@ -45,7 +44,6 @@ interface ProductsApiResponse {
   limit: number;
 }
 
-// Shape of the API error response
 interface ProductsApiError {
   error: { message: string; code: string };
 }
@@ -65,10 +63,8 @@ export default function ProductGrid({
   const [loadedCount, setLoadedCount] = useState(initialProducts.length);
   const [isFetchingMore, startFetch] = useTransition();
 
-  // Keep a ref to the latest AbortController so we can cancel in-flight requests
   const abortRef = useRef<AbortController | null>(null);
 
-  // Body scroll lock
   useEffect(() => {
     document.body.style.overflow = mobileFilterOpen ? "hidden" : "";
     return () => {
@@ -76,7 +72,6 @@ export default function ProductGrid({
     };
   }, [mobileFilterOpen]);
 
-  // Cancel any in-flight fetch on unmount
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
@@ -137,7 +132,6 @@ export default function ProductGrid({
   const loadMoreFromServer = useCallback(() => {
     if (isFetchingMore || !serverHasMore) return;
 
-    // Cancel any previous in-flight request before starting a new one
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -157,7 +151,6 @@ export default function ProductGrid({
         });
 
         if (!res.ok) {
-          // Surface structured error from the API route
           const body = (await res
             .json()
             .catch(() => null)) as ProductsApiError | null;
@@ -194,10 +187,7 @@ export default function ProductGrid({
 
         setLoadedCount((prev) => prev + data.products.length);
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
-          // Expected — user scrolled away or component unmounted
-          return;
-        }
+        if (err instanceof Error && err.name === "AbortError") return;
         console.error("[ProductGrid] Failed to load more products:", err);
       }
     });
@@ -227,42 +217,41 @@ export default function ProductGrid({
 
   return (
     <div className="bg-white min-h-screen">
-      {/* Header */}
-      <div className="px-4 lg:px-12 xl:px-16 pt-3 pb-4 border-b border-stone-200">
+      {/* ── Header ─────────────────────────────────────────────── */}
+      <div className="px-4 lg:px-6 pt-3 pb-4 border-b border-black/10">
         <div className="hidden md:block mb-1">
           <BackLink />
         </div>
 
-        <div className="flex items-center justify-between">
-          <h1
-            className="hidden md:block text-[18px] font-light text-stone-800 tracking-wide"
-            style={{ fontFamily: "var(--font-cormorant)" }}
-          >
+        <div className="flex items-center justify-between gap-3">
+          {/* Desktop title */}
+          <h1 className="hidden md:block text-[18px] font-light font-serif text-gray-600 tracking-wide">
             {title}
           </h1>
 
-          <div className="flex items-center gap-3">
-            {/* Mobile filter button */}
+          {/* Mobile: Filter left — Sort right | Desktop: both right */}
+          <div className="flex items-center justify-between w-full md:w-auto md:ml-auto md:gap-3">
+            {/* Filter button — left on mobile */}
             <button
               onClick={() => setMobileOpen(true)}
               aria-label={`Open filters${hasActiveFilters ? ` (${activeFilterCount} active)` : ""}`}
-              className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-stone-800 border border-stone-200 px-3 py-2 transition-colors"
+              className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-black font-medium border-[1px] border-gray-500 px-4 py-2.5 hover:bg-black hover:text-white active:bg-black/80 active:text-white active:scale-[0.97] transition-all duration-150"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={2} />
               Filter
               {hasActiveFilters && (
-                <span className="bg-stone-800 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">
+                <span className="bg-black text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">
                   {activeFilterCount}
                 </span>
               )}
             </button>
 
-            {/* Sort select */}
+            {/* Sort select — right on mobile */}
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortOption)}
               aria-label="Sort products"
-              className="text-[11px] font-sans text-stone-500 border border-stone-200 px-3 py-2 outline-none cursor-pointer hover:border-stone-400 transition-colors bg-white"
+              className="text-[11px] font-sans text-black font-medium border-[1px] border-gray-500 px-3 py-2.5 outline-none cursor-pointer bg-white active:bg-gray-300 transition-colors duration-150"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -284,28 +273,52 @@ export default function ProductGrid({
         />
       )}
 
+      {/* ── Body: Sidebar + Grid ────────────────────────────────── */}
       <div className="flex items-start">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block w-64 xl:w-72 shrink-0 sticky top-0 self-start h-screen overflow-y-auto border-r border-stone-100 px-6 py-8 bg-white">
-          <FilterPanel {...filterPanelProps} />
-        </div>
+        {/*
+          Desktop Sidebar
+          ──────────────────────────────────────────────────────
+          sticky top-0 + h-screen + overflow-y-auto  →  sidebar
+          stays fixed in viewport and scrolls its OWN content.
+
+          scrollbarWidth / msOverflowStyle + [&::-webkit-scrollbar]
+          hide the scrollbar on every browser while keeping scroll
+          functionality intact.  Premium / Zara-style.
+        */}
+        <aside
+          className="
+            hidden lg:block
+            w-64 xl:w-72 shrink-0
+            sticky top-0
+            h-screen
+            overflow-y-auto
+            border-r border-black/10
+            bg-white
+            [&::-webkit-scrollbar]:hidden
+          "
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
+          <div className="px-6 py-8">
+            <FilterPanel {...filterPanelProps} />
+          </div>
+        </aside>
 
         {/* Products Grid */}
         <div className="flex-1 min-w-0 overflow-hidden">
           {filteredProducts.length === 0 ? (
             <div className="py-24 text-center">
               <p
-                className="text-3xl font-light text-stone-300 mb-3"
+                className="text-3xl font-light text-black mb-3"
                 style={{ fontFamily: "var(--font-cormorant)" }}
               >
                 No products found
               </p>
-              <p className="text-[12px] uppercase tracking-[0.1em] text-stone-400 mb-4">
+              <p className="text-[12px] uppercase tracking-[0.1em] text-black/60 mb-4">
                 Try adjusting your filters
               </p>
               <button
                 onClick={clearFilters}
-                className="text-[11px] tracking-[0.12em] uppercase text-stone-800 border-b border-stone-800 pb-0.5 hover:opacity-60 transition-opacity"
+                className="text-[11px] tracking-[0.12em] uppercase text-black border-b-2 border-black pb-0.5 hover:border-transparent hover:text-black/50 active:scale-95 active:text-black/30 transition-all duration-150"
               >
                 Clear filters
               </button>
@@ -326,8 +339,8 @@ export default function ProductGrid({
                   }
                 >
                   {isFetchingMore && (
-                    <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-400">
-                      <div className="w-4 h-4 border border-stone-300 border-t-stone-700 rounded-full animate-spin" />
+                    <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-black">
+                      <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
                       Loading more
                     </div>
                   )}
@@ -338,7 +351,7 @@ export default function ProductGrid({
                 !hasActiveFilters &&
                 allProducts.length > PAGE_SIZE && (
                   <div className="col-span-full text-center py-10">
-                    <p className="text-[11px] tracking-[0.1em] uppercase text-stone-300">
+                    <p className="text-[11px] tracking-[0.1em] uppercase text-black/40">
                       All {totalCount} products shown
                     </p>
                   </div>
