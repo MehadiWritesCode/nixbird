@@ -167,9 +167,11 @@ export type Database = {
       orders: {
         Row: {
           address_id: string | null;
+          bkash_trx_id: string | null;
           created_at: string | null;
           id: string;
           notes: string | null;
+          payment_method: string;
           status: string | null;
           total_price: number;
           updated_at: string | null;
@@ -177,9 +179,11 @@ export type Database = {
         };
         Insert: {
           address_id?: string | null;
+          bkash_trx_id?: string | null;
           created_at?: string | null;
           id?: string;
           notes?: string | null;
+          payment_method?: string;
           status?: string | null;
           total_price: number;
           updated_at?: string | null;
@@ -187,9 +191,11 @@ export type Database = {
         };
         Update: {
           address_id?: string | null;
+          bkash_trx_id?: string | null;
           created_at?: string | null;
           id?: string;
           notes?: string | null;
+          payment_method?: string;
           status?: string | null;
           total_price?: number;
           updated_at?: string | null;

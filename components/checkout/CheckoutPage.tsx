@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useCartStore } from "@/store/cartStore";
@@ -9,6 +9,7 @@ import { BackLink } from "@/components/ui/BackLink";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
 import { calculateShipping } from "@/constants/shipping_fee";
 
+import { placeOrder } from "@/lib/queries/placeOrder";
 import { AddressSection } from "./AddressSection";
 import { PaymentSection } from "./PaymentSection";
 import { NotesSection } from "./NotesSection";
@@ -42,6 +43,9 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const supabase = createClient();
   const { items, totalPrice, clearCart } = useCartStore();
 
+  // useTransition — gives isPending for free, prevents double-submit
+  const [isPending, startTransition] = useTransition();
+
   const [selectedAddress, setSelectedAddress] = useState<string>(
     addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? "",
   );
@@ -58,7 +62,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [bkashTrxId, setBkashTrxId] = useState("");
   const [notes, setNotes] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [orderId, setOrderId] = useState("");
@@ -135,110 +138,33 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     setAddressLoading(false);
   };
 
-  const handlePlaceOrder = async () => {
-    if (!selectedAddress) {
-      setError("Please select a delivery address");
-      return;
-    }
-    if (paymentMethod === "bkash" && !bkashTrxId.trim()) {
-      setError("Please enter your bKash Transaction ID");
-      return;
-    }
-    if (items.length === 0) {
-      setError("Your cart is empty");
-      return;
-    }
-
-    setLoading(true);
+  const handlePlaceOrder = () => {
+    if (isPending) return; // hard guard against double-submit
     setError("");
 
-    const variantIds = items.map((i) => i.variantId);
-    const { data: variants, error: variantFetchError } = await supabase
-      .from("product_variants")
-      .select("id, stock")
-      .in("id", variantIds);
-
-    if (variantFetchError || !variants) {
-      setError("Could not verify stock. Please try again.");
-      setLoading(false);
-      return;
-    }
-
-    for (const item of items) {
-      const variant = variants.find((v) => v.id === item.variantId);
-      if (!variant || variant.stock < item.quantity) {
-        setError(
-          `"${item.name}" (${item.size}, ${item.color}) এর পর্যাপ্ত স্টক নেই।`,
-        );
-        setLoading(false);
-        return;
-      }
-    }
-
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        user_id: userId,
-        address_id: selectedAddress,
-        status: "pending",
-        total_price: total,
-        notes: notes.trim() || null,
-      })
-      .select()
-      .single();
-
-    if (orderError || !order) {
-      setError("Failed to place order. Please try again.");
-      setLoading(false);
-      return;
-    }
-
-    const { error: itemsError } = await supabase.from("order_items").insert(
-      items.map((item) => ({
-        order_id: order.id,
-        product_id: item.id,
-        variant_id: item.variantId,
-        product_name: item.name,
-        product_image: item.image,
-        size: item.size,
-        color: item.color,
-        quantity: item.quantity,
-        price: item.price,
-      })),
-    );
-
-    if (itemsError) {
-      setError("Failed to save order items.");
-      setLoading(false);
-      return;
-    }
-
-    for (const item of items) {
-      const { error: stockError } = await supabase.rpc("deduct_stock", {
-        p_variant_id: item.variantId,
-        p_quantity: item.quantity,
+    startTransition(async () => {
+      const result = await placeOrder({
+        addressId: selectedAddress,
+        paymentMethod,
+        bkashTrxId: bkashTrxId.trim(),
+        notes: notes.trim(),
+        items,
       });
-      if (stockError) {
-        await supabase
-          .from("orders")
-          .update({ status: "cancelled" })
-          .eq("id", order.id);
-        setError(
-          `"${item.name}" (${item.size}, ${item.color}) এর স্টক শেষ হয়ে গেছে।`,
-        );
-        setLoading(false);
+
+      if (!result.success) {
+        setError(result.error);
         return;
       }
-    }
 
-    setOrderId(order.id);
-    clearCart();
-    setSuccess(true);
-    setLoading(false);
-    window.open(
-      `https://wa.me/${whatsappNumber}?text=${generateWhatsAppMessage(order.id)}`,
-      "_blank",
-    );
+      clearCart();
+      setOrderId(result.orderId);
+      setSuccess(true);
+
+      window.open(
+        `https://wa.me/${whatsappNumber}?text=${generateWhatsAppMessage(result.orderId)}`,
+        "_blank",
+      );
+    });
   };
 
   if (success) {
@@ -256,12 +182,16 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    // Entire page fades + pointer-events disabled while order is submitting
+    <div
+      className={`min-h-screen bg-white transition-opacity duration-200 ${
+        isPending ? "opacity-60 pointer-events-none select-none" : ""
+      }`}
+    >
       {/* ── HEADER ──────────────────────────────────────────────── */}
       <header className="w-full border-b border-zinc-100">
         <div className="max-w-5xl xl:max-w-6xl mx-auto px-5 sm:px-8 xl:px-12 py-5 sm:py-6 flex items-center justify-between">
           <BackLink />
-          {/* Step indicators */}
           <div className="hidden sm:flex items-center gap-1 text-[9px] tracking-[0.2em] uppercase">
             <span className="text-zinc-900 font-semibold">Address</span>
             <span className="mx-2 text-zinc-200">——</span>
@@ -280,13 +210,8 @@ export default function CheckoutPage({ addresses, userId }: Props) {
 
       {/* ── MAIN ────────────────────────────────────────────────── */}
       <main className="max-w-5xl xl:max-w-6xl mx-auto px-0 sm:px-8 xl:px-12 py-0 sm:py-12 pb-24 sm:pb-16">
-        {/*
-          Two-column layout on lg+:
-          - Left: form sections take remaining space
-          - Right: order summary, fixed width 360px
-        */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_400px] gap-0 lg:gap-14 items-start">
-          {/* ── LEFT: Form sections ─────────────────────────────── */}
+          {/* LEFT */}
           <div className="divide-y divide-zinc-100 lg:divide-y-0 lg:flex lg:flex-col lg:gap-10">
             <AddressSection
               addresses={addresses}
@@ -312,14 +237,14 @@ export default function CheckoutPage({ addresses, userId }: Props) {
             <NotesSection notes={notes} setNotes={setNotes} />
           </div>
 
-          {/* ── RIGHT: Order summary ─────────────────────────────── */}
+          {/* RIGHT */}
           <OrderSummary
             items={items}
             totalPrice={totalPrice()}
             shipping={shipping}
             total={total}
             error={error}
-            loading={loading}
+            loading={isPending}
             onPlaceOrder={handlePlaceOrder}
             selectedDistrict={selectedAddressData?.district ?? ""}
           />
