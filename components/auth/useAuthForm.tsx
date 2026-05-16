@@ -11,6 +11,20 @@ interface UseAuthFormProps {
   resetTurnstile: () => void;
 }
 
+// Prevents open redirect by ensuring callbackUrl is always same-origin.
+// Absolute URLs from other origins are rejected and fall back to the default.
+function getSafeCallbackUrl(url: string): string {
+  try {
+    if (url.startsWith("/") && !url.startsWith("//")) return url;
+    const parsed = new URL(url);
+    if (parsed.origin === window.location.origin)
+      return parsed.pathname + parsed.search;
+  } catch {
+    // invalid URL — fall through to default
+  }
+  return "/account/profile";
+}
+
 export function useAuthForm({
   callbackUrl,
   turnstileStatus,
@@ -44,10 +58,11 @@ export function useAuthForm({
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     setError("");
+    const safeCallback = getSafeCallbackUrl(callbackUrl); //  validated
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?callbackUrl=${encodeURIComponent(callbackUrl)}`,
+        redirectTo: `${window.location.origin}/auth/callback?callbackUrl=${encodeURIComponent(safeCallback)}`,
       },
     });
     if (error) {
@@ -70,13 +85,15 @@ export function useAuthForm({
       return false;
     }
 
+    const safeCallback = getSafeCallbackUrl(callbackUrl); //  validated
+
     const res = await fetch("/api/auth/magic-link", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email: email.trim(),
         turnstileToken: token,
-        callbackUrl,
+        callbackUrl: safeCallback,
       }),
     });
 

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Tables } from "@/types/database.types";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/utils/adminAuth";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type RecentOrder = {
   id: string;
@@ -454,6 +455,70 @@ export async function deleteCategory(id: string) {
   const { error } = await supabase.from("categories").delete().eq("id", id);
   if (!error) revalidateShop();
   return { error };
+}
+
+// ─── AdminUser ───────────────────────────────────────────
+// file এর যেকোনো জায়গায় যোগ করুন
+
+export type AdminUser = {
+  id: string;
+  full_name: string | null;
+  phone: string | null;
+  avatar_url: string | null;
+  role: number | null;
+  created_at: string | null;
+  email?: string;
+};
+
+const PER_PAGE = 1000;
+const MAX_PAGES = 20;
+
+async function getAllAuthEmails(): Promise<Record<string, string | undefined>> {
+  const result: Record<string, string | undefined> = {};
+  let page = 1;
+
+  while (page <= MAX_PAGES) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({
+      page,
+      perPage: PER_PAGE,
+    });
+    if (error) {
+      console.error("[getAllAuthEmails] listUsers failed:", error.message);
+      break;
+    }
+    if (!data?.users?.length) break;
+    for (const u of data.users) result[u.id] = u.email;
+    if (data.users.length < PER_PAGE) break;
+    page++;
+  }
+
+  return result;
+}
+
+export async function getAdminUsers(): Promise<AdminUser[]> {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return [];
+
+  const [profilesResult, emailMap] = await Promise.all([
+    supabaseAdmin
+      .from("profiles")
+      .select("id, full_name, phone, avatar_url, role, created_at")
+      .order("created_at", { ascending: false }),
+    getAllAuthEmails(),
+  ]);
+
+  if (profilesResult.error) {
+    console.error(
+      "[getAdminUsers] profiles fetch failed:",
+      profilesResult.error.message,
+    );
+    throw new Error("Failed to load users");
+  }
+
+  return profilesResult.data.map((p) => ({
+    ...p,
+    email: emailMap[p.id],
+  }));
 }
 
 function revalidateShop() {

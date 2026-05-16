@@ -1,6 +1,5 @@
-// app/api/invoice/[orderId]/route.tsx
 import { NextRequest, NextResponse } from "next/server";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer, DocumentProps } from "@react-pdf/renderer";
 import React from "react";
 import InvoicePDF from "@/components/account/InvoicePDF";
 import { createClient } from "@/lib/supabase/server";
@@ -71,9 +70,8 @@ export async function GET(
       customerEmail: user.email ?? "",
       customerPhone: profile?.phone ?? addr?.phone ?? undefined,
       shippingAddress,
-    });
+    }) as unknown as React.ReactElement<DocumentProps>;
 
-    // @ts-expect-error — react-pdf type mismatch known issue
     const buffer = await renderToBuffer(pdfDoc);
 
     return new NextResponse(new Uint8Array(buffer), {
@@ -87,7 +85,7 @@ export async function GET(
   } catch (err) {
     console.error("PDF generation failed:", err);
     return NextResponse.json(
-      { error: "PDF generation failed", detail: String(err) },
+      { error: "PDF generation failed" },
       { status: 500 },
     );
   }

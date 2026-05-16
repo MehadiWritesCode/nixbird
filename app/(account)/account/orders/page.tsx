@@ -1,7 +1,8 @@
 import { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
 import { getUserOrders } from "@/lib/queries/account";
 import OrdersClient from "@/components/account/OrdersClient";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/utils/userAuth";
 
 export const metadata: Metadata = {
   title: "My Orders",
@@ -9,12 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default async function OrdersPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const auth = await requireUser();
+  if (!auth.authorized) redirect(auth.redirectTo);
 
-  const orders = await getUserOrders(user!.id);
-
-  return <OrdersClient orders={orders} userId={user!.id} />;
+  const orders = await getUserOrders(auth.user.id);
+  return <OrdersClient orders={orders} userId={auth.user.id} />;
 }

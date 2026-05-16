@@ -1,5 +1,6 @@
 import { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/utils/userAuth";
 import { getUserProfile, getUserAddresses } from "@/lib/queries/account";
 import ProfileClient from "@/components/account/ProfileClient";
 
@@ -9,15 +10,15 @@ export const metadata: Metadata = {
 };
 
 export default async function ProfilePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const auth = await requireUser();
+  if (!auth.authorized) redirect(auth.redirectTo);
 
   const [profile, addresses] = await Promise.all([
-    getUserProfile(user!.id),
-    getUserAddresses(user!.id),
+    getUserProfile(auth.user.id),
+    getUserAddresses(auth.user.id),
   ]);
 
-  return <ProfileClient user={user!} profile={profile} addresses={addresses} />;
+  return (
+    <ProfileClient user={auth.user} profile={profile} addresses={addresses} />
+  );
 }

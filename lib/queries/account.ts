@@ -73,10 +73,20 @@ export async function updateUserProfile(
   data: { full_name?: string; phone?: string },
 ) {
   const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user || user.id !== userId) {
+    return { error: new Error("Unauthorized") };
+  }
+
   const { error } = await supabase
     .from("profiles")
     .update({ ...data, updated_at: new Date().toISOString() })
-    .eq("id", userId);
+    .eq("id", user.id);
+
   return { error };
 }
 
