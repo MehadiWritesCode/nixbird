@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { X, ShoppingBag, ArrowRight } from "lucide-react";
@@ -11,14 +10,9 @@ import { BackLink } from "@/components/ui/BackLink";
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore();
 
-  useEffect(() => {
-    useWishlistStore.persist.rehydrate();
-  }, []);
-
   return (
     <div className="min-h-screen bg-white">
       <div className="max-w-4xl mx-auto px-4 lg:px-8 py-8">
-        {/* Back link */}
         <div className="mb-6">
           <BackLink />
         </div>
@@ -62,7 +56,6 @@ export default function WishlistPage() {
               {items.length} {items.length === 1 ? "item" : "items"}
             </p>
 
-            {/* Items */}
             <div className="divide-y divide-stone-100">
               {items.map((item) => (
                 <div key={item.id} className="flex gap-5 py-5 group">
@@ -75,6 +68,8 @@ export default function WishlistPage() {
                       style={{ height: "104px" }}
                     >
                       {item.image ? (
+                        // ✅ item.image is validated in wishlistStore onRehydrateStorage
+                        //    and also at addItem() via parseWishlistItem()
                         <Image
                           src={item.image}
                           alt={item.name}
@@ -113,7 +108,6 @@ export default function WishlistPage() {
                         ৳{item.price.toLocaleString()}
                       </p>
 
-                      {/* View product — size/color select করতে হবে */}
                       <Link
                         href={ROUTES.product(
                           item.gender,
@@ -131,7 +125,6 @@ export default function WishlistPage() {
                       </Link>
                     </div>
 
-                    {/* Remove */}
                     <button
                       onClick={() => removeItem(item.id)}
                       className="p-1 text-black hover:text-stone-700 transition-colors shrink-0 ml-4"

@@ -1,8 +1,8 @@
-// Navbar.tsx
 "use client";
 
 import Link from "next/link";
 import Image from "next/image";
+import WishlistDrawer from "@/components/wishlist/WishlistDrawer";
 import {
   useState,
   useEffect,
@@ -31,6 +31,7 @@ import MegaMenu from "./MegaMenu";
 import SearchPanel from "./SearchPanel";
 import MobileSidebar from "./MobileSidebar";
 import CartDrawer from "@/components/cart/CartDrawer";
+import { useHydrated } from "@/hooks/useHydrated";
 
 type NavbarProps = { menCategories: Category[] };
 
@@ -53,20 +54,22 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [scrolled, setScrolled] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [wishlistDrawerOpen, setWishlistDrawerOpen] = useState(false);
+
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const cartCount = useCartStore((s) => s.totalItems());
   const wishlistCount = useWishlistStore((s) => s.totalItems());
+  const hydrated = useHydrated();
 
-  // Cache role after first fetch — avoids DB call on every user icon click
   const roleCache = useRef<number | null>(null);
 
   const isCart = pathname === ROUTES.cart;
   const isWishlist = pathname === ROUTES.wishlist;
 
+  // Close panels on route change
   useEffect(() => {
     startTransition(() => {
       setMobileOpen(false);
@@ -75,21 +78,14 @@ export default function Navbar({ menCategories }: NavbarProps) {
     });
   }, [pathname]);
 
+  // Scroll shadow
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      useCartStore.persist.rehydrate();
-      useWishlistStore.persist.rehydrate();
-      setMounted(true);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
+  // Lock body scroll when overlays are open
   useEffect(() => {
     document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
     return () => {
@@ -124,7 +120,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
         return;
       }
 
-      // Use cached role if available
       if (roleCache.current !== null) {
         const dest =
           roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile;
@@ -132,7 +127,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
         return;
       }
 
-      // First click only — fetch role once then cache it
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const { data } = await supabase
@@ -238,21 +232,20 @@ export default function Navbar({ menCategories }: NavbarProps) {
             <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
 
             {/* Wishlist */}
-            <Link
-              href={ROUTES.wishlist}
+            <button
+              onClick={() => setWishlistDrawerOpen(true)}
               className={`relative ${actionBtnClass} ${isWishlist ? "text-black" : ""}`}
               aria-label="Wishlist"
-              aria-current={isWishlist ? "page" : undefined}
             >
               {isWishlist ? (
                 <IconHeartFilled size={22} />
               ) : (
                 <IconHeart size={22} stroke={1.5} />
               )}
-              {mounted && wishlistCount > 0 && (
+              {hydrated && wishlistCount > 0 && (
                 <span className={badgeClass}>{formatCount(wishlistCount)}</span>
               )}
-            </Link>
+            </button>
 
             {/* Cart */}
             <button
@@ -265,7 +258,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
               ) : (
                 <IconShoppingCart size={22} stroke={1.5} />
               )}
-              {mounted && cartCount > 0 && (
+              {hydrated && cartCount > 0 && (
                 <span className={badgeClass}>{formatCount(cartCount)}</span>
               )}
             </button>
@@ -325,6 +318,10 @@ export default function Navbar({ menCategories }: NavbarProps) {
       <CartDrawer
         open={cartDrawerOpen}
         onClose={() => setCartDrawerOpen(false)}
+      />
+      <WishlistDrawer
+        open={wishlistDrawerOpen}
+        onClose={() => setWishlistDrawerOpen(false)}
       />
     </>
   );

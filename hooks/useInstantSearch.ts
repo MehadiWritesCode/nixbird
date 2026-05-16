@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef, startTransition } from "react";
 import { Product } from "@/lib/queries/products";
 
+const MAX_QUERY_LEN = 100; // mirrors SearchResults.tsx and SearchPanel.tsx
+
+function isProductArray(data: unknown): data is Product[] {
+  return Array.isArray(data);
+}
+
 export function useInstantSearch(query: string, enabled: boolean) {
   const [results, setResults] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
@@ -11,7 +17,10 @@ export function useInstantSearch(query: string, enabled: boolean) {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (abortRef.current) abortRef.current.abort();
 
-    if (!enabled || !query.trim() || query.trim().length < 2) {
+    //  Cap query length before any processing
+    const safeQuery = query.trim().slice(0, MAX_QUERY_LEN);
+
+    if (!enabled || safeQuery.length < 2) {
       startTransition(() => {
         setResults([]);
         setLoading(false);
@@ -26,15 +35,28 @@ export function useInstantSearch(query: string, enabled: boolean) {
       abortRef.current = controller;
       try {
         const res = await fetch(
-          `/api/products?q=${encodeURIComponent(query.trim())}&limit=4`,
-          { signal: controller.signal }
+          `/api/products?q=${encodeURIComponent(safeQuery)}&limit=4`,
+          { signal: controller.signal },
         );
-        const data: Product[] = await res.json();
+
+        //  Check HTTP status before parsing
+        if (!res.ok) {
+          startTransition(() => {
+            setResults([]);
+            setLoading(false);
+          });
+          return;
+        }
+
+        const data: unknown = await res.json();
+
+        //  Validate response shape before using it
         startTransition(() => {
-          setResults(data.slice(0, 4));
+          setResults(isProductArray(data) ? data.slice(0, 4) : []);
           setLoading(false);
         });
       } catch {
+        // AbortError from cleanup or network failure — both are fine to ignore
         startTransition(() => setLoading(false));
       }
     }, 280);

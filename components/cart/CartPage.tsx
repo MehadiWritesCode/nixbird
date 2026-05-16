@@ -16,6 +16,7 @@ import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
 import { BackLink } from "@/components/ui/BackLink";
+import { safeColor } from "@/lib/validator/store.schema";
 
 export default function CartPage() {
   const {
@@ -29,9 +30,14 @@ export default function CartPage() {
   } = useCartStore();
 
   const router = useRouter();
-  const shipping = totalPrice() >= 2000 ? 0 : 120;
-  const total = totalPrice();
-  const freeShippingProgress = Math.min((totalPrice() / 2000) * 100, 100);
+
+  // ── Compute once — avoids inconsistency if store updates mid-render ──
+  const subtotal = totalPrice();
+  const itemCount = totalItems();
+  const shipping = subtotal >= 2000 ? 0 : 120;
+  const grandTotal = subtotal + shipping;
+  const freeShippingLeft = Math.max(0, 2000 - subtotal);
+  const freeShippingPct = Math.min((subtotal / 2000) * 100, 100);
 
   if (items.length === 0) {
     return (
@@ -96,7 +102,7 @@ export default function CartPage() {
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
             <span className="text-[11px] text-stone-600 tracking-wide hidden sm:block">
-              {totalItems()} {totalItems() === 1 ? "item" : "items"}
+              {itemCount} {itemCount === 1 ? "item" : "items"}
             </span>
             <div className="w-px h-4 bg-stone-200 hidden sm:block" />
             <button
@@ -128,6 +134,9 @@ export default function CartPage() {
             <div className="divide-y divide-stone-100">
               {items.map((item) => {
                 const atMax = item.quantity >= (item.maxQty ?? Infinity);
+                // safeColor already ran at rehydration, but validate again
+                // for items added in the same session (not yet persisted)
+                const displayColor = safeColor(item.color);
 
                 return (
                   <div
@@ -178,7 +187,6 @@ export default function CartPage() {
                           {item.name}
                         </Link>
 
-                        {/* Size + Color */}
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[11px] text-stone-500 tracking-wide">
                             Size:{" "}
@@ -188,11 +196,10 @@ export default function CartPage() {
                           </span>
                           <span className="text-stone-300">·</span>
                           <span className="flex items-center gap-1.5 text-[11px] text-stone-500 tracking-wide">
+                            {/* ✅ CSS injection fixed — displayColor is validated */}
                             <span
                               className="w-2.5 h-2.5 rounded-full border border-black/10 shrink-0"
-                              style={{
-                                backgroundColor: item.color.toLowerCase(),
-                              }}
+                              style={{ backgroundColor: displayColor }}
                             />
                             <span className="text-stone-700 font-medium capitalize">
                               {item.color}
@@ -295,15 +302,13 @@ export default function CartPage() {
                 {/* Subtotal */}
                 <div className="flex justify-between items-center">
                   <span className="text-[12px] text-stone-600 tracking-wide">
-                    Subtotal ({totalItems()}{" "}
-                    {totalItems() === 1 ? "item" : "items"})
+                    Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"})
                   </span>
                   <span className="text-[13px] text-stone-800 font-medium tabular-nums">
-                    ৳{totalPrice().toLocaleString()}
+                    ৳{subtotal.toLocaleString()}
                   </span>
                 </div>
 
-                {/* Shipping row — only show "Free" when earned */}
                 {shipping === 0 ? (
                   <div className="flex justify-between items-center">
                     <span className="text-[12px] text-stone-600 tracking-wide">
@@ -314,19 +319,18 @@ export default function CartPage() {
                     </span>
                   </div>
                 ) : (
-                  /* Progress toward free shipping */
                   <div className="pt-1 space-y-1.5">
                     <p className="text-[11px] text-stone-500 leading-relaxed">
                       Add{" "}
                       <span className="text-stone-800 font-semibold">
-                        ৳{(2000 - totalPrice()).toLocaleString()}
+                        ৳{freeShippingLeft.toLocaleString()}
                       </span>{" "}
                       more for free shipping
                     </p>
                     <div className="h-[3px] bg-stone-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-gradient-to-r from-stone-600 to-stone-800 rounded-full transition-all duration-500 ease-out"
-                        style={{ width: `${freeShippingProgress}%` }}
+                        style={{ width: `${freeShippingPct}%` }}
                       />
                     </div>
                   </div>
@@ -339,7 +343,7 @@ export default function CartPage() {
                   Total
                 </span>
                 <span className="text-[22px] font-light text-stone-800 tabular-nums">
-                  ৳{total.toLocaleString()}
+                  ৳{grandTotal.toLocaleString()}
                 </span>
               </div>
 
@@ -387,7 +391,7 @@ export default function CartPage() {
   );
 }
 
-/* ─── Quantity Control ─── */
+/* ─── Quantity Control ─────────────────────────────────────────────────────── */
 function QuantityControl({
   quantity,
   maxQty,

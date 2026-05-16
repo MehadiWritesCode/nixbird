@@ -2,12 +2,13 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { parseCartItem } from "@/lib/validator/store.schema";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-/** Hard cap so localStorage never stores Infinity (which serializes to null in JSON) */
 const FALLBACK_MAX_QTY = 99;
-const ABSOLUTE_MAX_QTY = 10; // mirrors server-side MAX_QUANTITY_PER_ITEM
+const ABSOLUTE_MAX_QTY = 10;
+const MAX_CART_ITEMS = 50; // sanity cap on total distinct lines
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,7 +24,6 @@ export type CartItem = {
   category: string;
   slug: string;
   quantity: number;
-  /** Capped at FALLBACK_MAX_QTY — never stored as Infinity */
   maxQty: number;
 };
 
@@ -45,12 +45,6 @@ type CartStore = {
 const isMatch = (i: CartItem, id: string, size: string, color: string) =>
   i.id === id && i.size === size && i.color === color;
 
-/**
- * Resolve maxQty safely:
- * - Clamp to ABSOLUTE_MAX_QTY so users can't bypass the per-item server limit
- * - Replace Infinity / NaN / null / undefined with FALLBACK_MAX_QTY so
- *   JSON.stringify (used by zustand/persist) never writes a null
- */
 function resolveMaxQty(raw: number | undefined | null): number {
   if (!raw || !isFinite(raw) || isNaN(raw)) return FALLBACK_MAX_QTY;
   return Math.min(Math.max(1, Math.floor(raw)), ABSOLUTE_MAX_QTY);
@@ -79,17 +73,17 @@ export const useCartStore = create<CartStore>()(
             ),
           }));
         } else {
+          if (get().items.length >= MAX_CART_ITEMS) return; // hard cap
           set((state) => ({
             items: [...state.items, { ...item, quantity: 1, maxQty: cap }],
           }));
         }
       },
 
-      removeItem: (id, size, color) => {
+      removeItem: (id, size, color) =>
         set((state) => ({
           items: state.items.filter((i) => !isMatch(i, id, size, color)),
-        }));
-      },
+        })),
 
       increaseQuantity: (id, size, color) => {
         const item = get().items.find((i) => isMatch(i, id, size, color));
@@ -106,7 +100,6 @@ export const useCartStore = create<CartStore>()(
       decreaseQuantity: (id, size, color) => {
         const item = get().items.find((i) => isMatch(i, id, size, color));
         if (!item) return;
-
         if (item.quantity === 1) {
           set((state) => ({
             items: state.items.filter((i) => !isMatch(i, id, size, color)),
@@ -130,15 +123,13 @@ export const useCartStore = create<CartStore>()(
     {
       name: "nixbird-cart",
 
+      // ── Every item coming OUT of localStorage is validated here ──
       onRehydrateStorage: () => (state) => {
         if (!state) return;
         state.items = state.items
-          .filter((i) => i.id && i.variantId && i.quantity >= 1)
-          .map((i) => ({
-            ...i,
-            maxQty: resolveMaxQty(i.maxQty),
-            quantity: Math.min(i.quantity, ABSOLUTE_MAX_QTY),
-          }));
+          .slice(0, MAX_CART_ITEMS)
+          .map(parseCartItem)
+          .filter((i): i is CartItem => i !== null);
       },
     },
   ),

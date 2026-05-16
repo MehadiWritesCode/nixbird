@@ -8,6 +8,8 @@ import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
 import { useInstantSearch } from "@/hooks/useInstantSearch";
 
+const MAX_QUERY_LEN = 100;
+
 type SearchPanelProps = {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
@@ -57,14 +59,16 @@ export default function SearchPanel({
   const handleSearch = useCallback(
     (e?: React.FormEvent) => {
       e?.preventDefault();
-      if (!searchQuery.trim()) return;
-      router.push(`${ROUTES.search}?q=${encodeURIComponent(searchQuery.trim())}`);
+      //  Cap before pushing to URL
+      const trimmed = searchQuery.trim().slice(0, MAX_QUERY_LEN);
+      if (!trimmed) return;
+      router.push(`${ROUTES.search}?q=${encodeURIComponent(trimmed)}`);
       startTransition(() => {
         setSearchQuery("");
         onClose();
       });
     },
-    [searchQuery, router, setSearchQuery, onClose]
+    [searchQuery, router, setSearchQuery, onClose],
   );
 
   return (
@@ -75,7 +79,6 @@ export default function SearchPanel({
         className="absolute top-full left-0 right-0 bg-white border-t border-stone-100 shadow-lg z-[51]"
       >
         <div className="max-w-3xl mx-auto px-4 py-5">
-
           {/* Input row */}
           <form
             role="combobox"
@@ -84,13 +87,20 @@ export default function SearchPanel({
             onSubmit={handleSearch}
             className="flex items-center gap-3 border-b border-stone-200 pb-3"
           >
-            <Search className="w-4 h-4 text-stone-400 shrink-0" strokeWidth={1.5} />
+            <Search
+              className="w-4 h-4 text-stone-400 shrink-0"
+              strokeWidth={1.5}
+            />
             <input
               ref={searchInputRef}
               type="text"
               placeholder="Search products…"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              maxLength={MAX_QUERY_LEN}
+              onChange={(e) =>
+                //  Cap at source — belt-and-suspenders with maxLength attr
+                setSearchQuery(e.target.value.slice(0, MAX_QUERY_LEN))
+              }
               className="flex-1 outline-none text-[14px] text-stone-700 placeholder:text-stone-300 bg-transparent tracking-[0.04em] font-light"
               autoComplete="off"
               autoCorrect="off"
@@ -111,13 +121,19 @@ export default function SearchPanel({
 
           {/* Instant results */}
           {(showDropdown || showNoResults) && (
-            <div className="pt-2 pb-1" role="listbox" aria-label="Search suggestions">
-
+            <div
+              className="pt-2 pb-1"
+              role="listbox"
+              aria-label="Search suggestions"
+            >
               {/* Skeleton */}
               {loading && results.length === 0 && (
                 <div className="flex flex-col gap-0.5 py-1">
                   {[...Array(3)].map((_, i) => (
-                    <div key={i} className="flex items-center gap-3 py-2.5 px-1">
+                    <div
+                      key={i}
+                      className="flex items-center gap-3 py-2.5 px-1"
+                    >
                       <div className="w-10 h-12 bg-stone-100 animate-pulse shrink-0" />
                       <div className="flex flex-col gap-2 flex-1">
                         <div className="h-2.5 w-24 bg-stone-100 animate-pulse rounded" />
@@ -138,11 +154,15 @@ export default function SearchPanel({
                       const href = ROUTES.product(
                         product.gender,
                         category?.slug ?? "uncategorized",
-                        product.slug
+                        product.slug,
                       );
                       const price = product.discount_price ?? product.price;
                       return (
-                        <li key={product.id} role="option" aria-selected="false">
+                        <li
+                          key={product.id}
+                          role="option"
+                          aria-selected="false"
+                        >
                           <Link
                             href={href}
                             onClick={onClose}
@@ -185,7 +205,7 @@ export default function SearchPanel({
                       onClick={() => handleSearch()}
                       className="flex items-center gap-1.5 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-black transition-colors group"
                     >
-                      See all results for &ldquo;{searchQuery}&rdquo;
+                      View all
                       <ArrowRight
                         className="w-3 h-3 group-hover:translate-x-0.5 transition-transform"
                         strokeWidth={1.5}
@@ -202,13 +222,6 @@ export default function SearchPanel({
                 </p>
               )}
             </div>
-          )}
-
-          {/* Hint */}
-          {!searchQuery && (
-            <p className="text-[11px] text-stone-300 pt-3 tracking-[0.06em]">
-              Start typing to see instant results
-            </p>
           )}
         </div>
       </div>
