@@ -52,6 +52,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   // ══════════════════════════════════════════════════════════════════════════
   // MODE 1 — Search
+  // Returns a plain Product[] array so clients can do Array.isArray() checks.
   // ══════════════════════════════════════════════════════════════════════════
   const rawQuery = searchParams.get("q") ?? "";
   const query = rawQuery.trim();
@@ -67,15 +68,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     try {
       const products = await searchProducts(query);
-      return NextResponse.json(
-        { products },
-        {
-          headers: {
-            // Search results change often — short cache, no stale serving
-            "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
-          },
+
+      // ── Return array directly (not wrapped in { products }) ──
+      // useInstantSearch and SearchResults fetcher both do Array.isArray()
+      // checks — wrapping in an object caused results to always be empty.
+      return NextResponse.json(products, {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
         },
-      );
+      });
     } catch (err) {
       console.error("[GET /api/products] searchProducts error:", err);
       return errorResponse(
@@ -88,11 +89,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   // ══════════════════════════════════════════════════════════════════════════
   // MODE 2 — Paginated listing
+  // Returns { products, count, page, limit } — clients use .products field.
   // ══════════════════════════════════════════════════════════════════════════
   const gender = searchParams.get("gender")?.toLowerCase().trim() ?? "";
 
   if (gender) {
-    // Validate gender
     if (!VALID_GENDERS.has(gender)) {
       return errorResponse(
         `Invalid gender. Must be one of: ${[...VALID_GENDERS].join(", ")}.`,
@@ -101,7 +102,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // Validate optional category slug
     const rawCategory = searchParams.get("category");
     let category: string | undefined;
 
@@ -140,10 +140,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  // ══════════════════════════════════════════════════════════════════════════
   // No recognised mode → empty but valid response
-  // ══════════════════════════════════════════════════════════════════════════
-  return NextResponse.json({ products: [] });
+  return NextResponse.json([]);
 }
 
 // All mutating methods → 405

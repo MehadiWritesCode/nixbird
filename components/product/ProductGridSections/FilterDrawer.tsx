@@ -66,15 +66,11 @@ export function FilterDrawer({
           </button>
         </div>
 
-        {/*
-          Body — scrollable but scrollbar completely hidden.
-          Works on Chrome, Safari, Firefox.
-        */}
         <div
           className="flex-1 overflow-y-auto px-5 py-5"
           style={{
-            scrollbarWidth: "none" /* Firefox */,
-            msOverflowStyle: "none" /* IE/Edge */,
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
           }}
         >
           {/* Hide scrollbar on WebKit (Chrome, Safari) */}

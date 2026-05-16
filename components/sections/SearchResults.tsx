@@ -13,22 +13,36 @@ import { Product } from "@/lib/queries/products";
 
 const MAX_QUERY_LEN = 100;
 
-// ─── Fetcher — validates response before returning ────────────────────────────
+// ─── Fetcher ──────────────────────────────────────────────────────────────────
 
+/**
+ * Search mode — /api/products?q=... returns a plain Product[] array.
+ * Listing mode — /api/products?gender=... returns { products, count, ... }.
+ * This fetcher is only used for search, so we expect an array.
+ */
 const fetcher = async (url: string): Promise<Product[]> => {
   const res = await fetch(url);
 
-  // Treat non-2xx as an error so useSWR shows error state, not empty results
   if (!res.ok) {
     throw new Error(`Search request failed: ${res.status}`);
   }
 
   const data: unknown = await res.json();
 
-  // Guard against unexpected API shapes
-  if (!Array.isArray(data)) return [];
+  // API search mode returns array directly
+  if (Array.isArray(data)) return data;
 
-  return data;
+  // Fallback: handle { products: [...] } shape defensively
+  if (
+    data &&
+    typeof data === "object" &&
+    "products" in data &&
+    Array.isArray((data as { products: unknown }).products)
+  ) {
+    return (data as { products: Product[] }).products;
+  }
+
+  return [];
 };
 
 // ─── Sort ─────────────────────────────────────────────────────────────────────
@@ -69,7 +83,7 @@ function sortProducts(products: Product[], key: SortKey): Product[] {
 export default function SearchResults() {
   const searchParams = useSearchParams();
 
-  //  Length-cap the raw query before using it anywhere
+  // Cap raw query before using it anywhere
   const rawQuery = searchParams.get("q") ?? "";
   const query = rawQuery.slice(0, MAX_QUERY_LEN).trim();
 
@@ -81,7 +95,6 @@ export default function SearchResults() {
     isLoading,
     error,
   } = useSWR<Product[]>(
-    // Only fetch when there is a non-empty, length-capped query
     query ? `/api/products?q=${encodeURIComponent(query)}` : null,
     fetcher,
     { shouldRetryOnError: false },
@@ -117,7 +130,7 @@ export default function SearchResults() {
             <p className="text-[11px] tracking-[0.14em] uppercase text-stone-400 mb-1">
               Search results for
             </p>
-            {/*  React escapes this automatically — XSS safe */}
+            {/* React escapes JSX text — XSS safe */}
             <h1
               className="text-[28px] font-light text-stone-800 tracking-wide"
               style={{ fontFamily: "var(--font-cormorant)" }}
@@ -143,7 +156,9 @@ export default function SearchResults() {
                     {SORT_OPTIONS.find((o) => o.value === sortKey)?.label}
                   </span>
                   <ChevronDown
-                    className={`w-3 h-3 text-stone-400 transition-transform duration-200 ${sortOpen ? "rotate-180" : ""}`}
+                    className={`w-3 h-3 text-stone-400 transition-transform duration-200 ${
+                      sortOpen ? "rotate-180" : ""
+                    }`}
                     strokeWidth={1.5}
                   />
                 </button>
@@ -201,7 +216,7 @@ export default function SearchResults() {
           </div>
         )}
 
-        {/*  Error state — was completely missing before */}
+        {/* Error */}
         {!isLoading && error && (
           <div className="py-20 text-center">
             <p

@@ -83,7 +83,7 @@ function FilterCheckbox({
       {/* Checkbox box */}
       <div
         className={`
-          w-4 h-4 border-2 flex items-center justify-center shrink-0
+          w-4 h-4 border-[1px] flex items-center justify-center shrink-0
           transition-all duration-150
           ${checked ? "bg-black border-black" : "border-black bg-white"}
         `}
@@ -152,7 +152,7 @@ export function FilterPanel({
                 updateFilter({ sizes: toggleItem(filters.sizes, size) })
               }
               className={`
-                w-10 h-10 text-[12px] font-medium border-2
+                w-10 h-10 text-[12px] font-medium border-[1px]
                 transition-all duration-150
                 hover:bg-black hover:text-white hover:border-black
                 active:scale-95 active:bg-black active:text-white active:border-black

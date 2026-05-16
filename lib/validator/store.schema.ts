@@ -18,10 +18,15 @@ type Gender = (typeof ALLOWED_GENDERS)[number];
 
 const SAFE_COLOR_RE = /^(#[0-9a-fA-F]{3,6}|[a-zA-Z]{2,30})$/;
 
-/** Only relative paths or known CDN origins */
+/**
+ * Trusted image origins.
+ * - Cloudinary: all accounts share res.cloudinary.com
+ * - Supabase: set NEXT_PUBLIC_SUPABASE_URL in .env
+ */
 const TRUSTED_IMAGE_ORIGINS = [
-  "https://cdn.nixbird.com", // ← replace with your real CDN
-];
+  "https://res.cloudinary.com",
+  process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+].filter(Boolean);
 
 // ─── Individual sanitizers ────────────────────────────────────────────────────
 
@@ -50,7 +55,6 @@ export function safeName(raw: unknown): string | null {
 
 export function safePrice(raw: unknown): number | null {
   if (typeof raw !== "number" || !isFinite(raw) || raw < 0) return null;
-  // Max realistic price ৳1,000,000 — reject anything absurd
   if (raw > 1_000_000) return null;
   return Math.round(raw * 100) / 100;
 }
@@ -64,13 +68,14 @@ export function safeColor(raw: unknown): string {
 export function safeImage(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const s = raw.trim();
-  if (s.startsWith("/")) return s; // relative path — always safe
+
+  // Relative path — always safe for Next.js <Image>
+  if (s.startsWith("/")) return s;
+
   try {
     const url = new URL(s);
-    if (
-      (url.protocol === "https:" || url.protocol === "http:") &&
-      TRUSTED_IMAGE_ORIGINS.some((origin) => s.startsWith(origin))
-    ) {
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+    if (TRUSTED_IMAGE_ORIGINS.some((origin) => s.startsWith(origin))) {
       return s;
     }
   } catch {
@@ -82,7 +87,6 @@ export function safeImage(raw: unknown): string {
 export function safeSize(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const s = raw.trim().toUpperCase().slice(0, 10);
-  // Sizes like S, M, L, XL, XXL, 28, 30, 32 …
   return /^[A-Z0-9]{1,10}$/.test(s) ? s : null;
 }
 
@@ -111,11 +115,10 @@ export function parseCartItem(raw: unknown): CartItem | null {
   const slug = safeSlug(o.slug);
   const variantId = safeSlug(o.variantId);
   const size = safeSize(o.size);
-  const color = safeColor(o.color); // never null — fallback "transparent"
+  const color = safeColor(o.color);
   const quantity = safeQty(o.quantity);
   const maxQty = safeMaxQty(o.maxQty);
 
-  // All required fields must pass
   if (
     !id ||
     !name ||
@@ -140,7 +143,7 @@ export function parseCartItem(raw: unknown): CartItem | null {
     size,
     color,
     image: safeImage(o.image),
-    quantity: Math.min(quantity, maxQty), // quantity never exceeds maxQty
+    quantity: Math.min(quantity, maxQty),
     maxQty,
   };
 }

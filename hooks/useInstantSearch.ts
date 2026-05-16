@@ -1,11 +1,15 @@
 import { useState, useEffect, useRef, startTransition } from "react";
 import { Product } from "@/lib/queries/products";
 
-const MAX_QUERY_LEN = 100; // mirrors SearchResults.tsx and SearchPanel.tsx
+const MAX_QUERY_LEN = 100; // mirrors SearchPanel.tsx and SearchResults.tsx
+
+// ─── Type guard ───────────────────────────────────────────────────────────────
 
 function isProductArray(data: unknown): data is Product[] {
   return Array.isArray(data);
 }
+
+// ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useInstantSearch(query: string, enabled: boolean) {
   const [results, setResults] = useState<Product[]>([]);
@@ -17,7 +21,7 @@ export function useInstantSearch(query: string, enabled: boolean) {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (abortRef.current) abortRef.current.abort();
 
-    //  Cap query length before any processing
+    // Cap query length before any processing
     const safeQuery = query.trim().slice(0, MAX_QUERY_LEN);
 
     if (!enabled || safeQuery.length < 2) {
@@ -33,13 +37,13 @@ export function useInstantSearch(query: string, enabled: boolean) {
     timerRef.current = setTimeout(async () => {
       const controller = new AbortController();
       abortRef.current = controller;
+
       try {
         const res = await fetch(
           `/api/products?q=${encodeURIComponent(safeQuery)}&limit=4`,
           { signal: controller.signal },
         );
 
-        //  Check HTTP status before parsing
         if (!res.ok) {
           startTransition(() => {
             setResults([]);
@@ -50,13 +54,12 @@ export function useInstantSearch(query: string, enabled: boolean) {
 
         const data: unknown = await res.json();
 
-        //  Validate response shape before using it
         startTransition(() => {
           setResults(isProductArray(data) ? data.slice(0, 4) : []);
           setLoading(false);
         });
       } catch {
-        // AbortError from cleanup or network failure — both are fine to ignore
+        // AbortError from cleanup or network failure — safe to ignore
         startTransition(() => setLoading(false));
       }
     }, 280);
