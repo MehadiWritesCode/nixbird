@@ -11,6 +11,15 @@ export type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidUUID(value: unknown): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
+
 // ─── Profile ──────────────────────────────────────────────────────────────────
 
 const FULL_NAME_RE = /^.{2,80}$/;
@@ -96,16 +105,22 @@ export async function uploadAvatarAction(
 // ─── Addresses ────────────────────────────────────────────────────────────────
 
 const ADDRESS_PHONE_RE = /^01[3-9]\d{8}$/;
+const ALLOWED_LABELS = new Set(["home", "office", "other"]);
 
 function validateAddressPayload(payload: {
   full_name: string;
   phone: string;
   address_line: string;
+  label: string;
 }): string | null {
-  if (!payload.full_name.trim()) return "Recipient name is required.";
+  if (!payload.full_name.trim() || payload.full_name.trim().length < 2)
+    return "Recipient name must be at least 2 characters.";
   if (!ADDRESS_PHONE_RE.test(payload.phone.trim()))
-    return "Enter a valid BD phone number.";
-  if (!payload.address_line.trim()) return "Address line is required.";
+    return "Enter a valid BD phone number (01XXXXXXXXX).";
+  if (!payload.address_line.trim() || payload.address_line.trim().length < 5)
+    return "Please enter a more detailed address.";
+  // ── label whitelist — prevents arbitrary strings being stored ──
+  if (!ALLOWED_LABELS.has(payload.label)) return "Invalid address label.";
   return null;
 }
 
@@ -140,7 +155,7 @@ export async function addAddressAction(payload: {
       union_name: payload.union_name,
       label: payload.label,
       is_default: payload.is_default,
-      user_id: auth.user.id, // Always from server auth — never from client props
+      user_id: auth.user.id, // Always from server auth — never from client
     })
     .select("id")
     .single();
@@ -154,14 +169,15 @@ export async function addAddressAction(payload: {
 export async function deleteAddressAction(
   addressId: string,
 ): Promise<ActionResult> {
-  if (!addressId) return { ok: false, error: "Invalid address." };
+  // ── UUID format check — rejects garbage before hitting the DB ──
+  if (!isValidUUID(addressId)) return { ok: false, error: "Invalid address." };
 
   const auth = await requireUser();
   if (!auth.authorized) return { ok: false, error: "Unauthorized" };
 
   const supabase = await createClient();
 
-  // Scoped to both id AND user_id — RLS backs this up
+  // Scoped to both id AND user_id — prevents deleting another user's address
   const { error } = await supabase
     .from("addresses")
     .delete()
@@ -177,14 +193,15 @@ export async function deleteAddressAction(
 export async function setDefaultAddressAction(
   addressId: string,
 ): Promise<ActionResult> {
-  if (!addressId) return { ok: false, error: "Invalid address." };
+  // ── UUID format check ──
+  if (!isValidUUID(addressId)) return { ok: false, error: "Invalid address." };
 
   const auth = await requireUser();
   if (!auth.authorized) return { ok: false, error: "Unauthorized" };
 
   const supabase = await createClient();
 
-  // Ownership check before update
+  // Ownership check — confirm this address belongs to the current user
   const { data: existing, error: fetchError } = await supabase
     .from("addresses")
     .select("id")
@@ -194,6 +211,16 @@ export async function setDefaultAddressAction(
 
   if (fetchError || !existing)
     return { ok: false, error: "Address not found." };
+
+  // ── Reset ALL existing defaults first, then set the new one ──
+  // Prevents multiple addresses having is_default: true simultaneously
+  const { error: resetError } = await supabase
+    .from("addresses")
+    .update({ is_default: false })
+    .eq("user_id", auth.user.id);
+
+  if (resetError)
+    return { ok: false, error: "Failed to update default address." };
 
   const { error } = await supabase
     .from("addresses")

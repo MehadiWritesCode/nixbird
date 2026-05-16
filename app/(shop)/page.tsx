@@ -59,11 +59,6 @@ export default function Home() {
       <HeroSection />
 
       <div id="new-arrivals">
-        {/*
-         * ErrorBoundary  → catches loader errors and shows error UI
-         * Suspense        → shows skeleton while loader is pending
-         * Both sections fetch in parallel — neither waits for the other
-         */}
         <ErrorBoundary
           fallback={
             <ProductSectionError message="Couldn't load new arrivals. Please refresh." />

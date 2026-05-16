@@ -11,7 +11,6 @@ import {
 type Props = {
   product: Product;
   category: Product["categories"];
-  // size
   selectedSize: string | null;
   sizes: string[];
   sizeErrorMsg: string;
@@ -19,23 +18,19 @@ type Props = {
   getCartQty: (size: string, color?: string) => number;
   onSelectSize: (size: string) => void;
   onSizeGuideOpen: () => void;
-  // color
   selectedColor: string | null;
   colorsForSize: ProductVariant[];
   onSelectColor: (color: string) => void;
-  // stock
   totalStock: number;
-  // actions
   wishlisted: boolean;
   onAddToCart: () => void;
   onBuyNow: () => void;
   onToggleWishlist: () => void;
-  // accordion
   openAccordion: string | null;
   onToggleAccordion: (key: string) => void;
-  // computed
   hasDiscount: boolean;
   discountPercent: number | null;
+  canonicalUrl?: string;
 };
 
 export default function ProductInfo({
@@ -60,6 +55,7 @@ export default function ProductInfo({
   onToggleAccordion,
   hasDiscount,
   discountPercent,
+  canonicalUrl,
 }: Props) {
   const accordions = [
     {
@@ -144,10 +140,10 @@ export default function ProductInfo({
           title={product.name}
           price={product.discount_price ?? product.price}
           slug={product.slug}
+          canonicalUrl={canonicalUrl}
         />
       </div>
 
-      {/* Size Selector */}
       <SizeSelector
         sizes={sizes}
         selectedSize={selectedSize}
@@ -158,7 +154,7 @@ export default function ProductInfo({
         onSizeGuideOpen={onSizeGuideOpen}
       />
 
-      {/* Color Selector — size select করলে দেখাবে */}
+      {/* Color selector — shown after a size is selected */}
       {selectedSize && colorsForSize.length > 0 && (
         <div className="mb-5">
           <div className="flex items-center justify-between mb-3">
@@ -199,8 +195,6 @@ export default function ProductInfo({
               );
             })}
           </div>
-
-          {/* Color error — sizeErrorMsg দিয়েই handle হচ্ছে */}
         </div>
       )}
 

@@ -1,5 +1,14 @@
 "use client";
 
+/**
+ * ProductDetail
+ *
+ * Fixes vs original:
+ *   ✓ Accepts `canonicalUrl` from the server page and forwards it to
+ *     any sharing surface (e.g. ShareButton inside ProductInfo), so the
+ *     URL is never an empty string on first render.
+ */
+
 import { Product } from "@/lib/queries/products";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import ProductBreadcrumb from "./ProductBreadcrumb";
@@ -8,7 +17,13 @@ import ProductInfo from "./ProductInfo";
 import ImageZoomModal from "./ImageZoomModal";
 import SizeGuideDrawer from "../../ui/SizeguideDrawer";
 
-export default function ProductDetail({ product }: { product: Product }) {
+type Props = {
+  product: Product;
+  /** Absolute canonical URL, server-provided. Passed down to sharing UI. */
+  canonicalUrl?: string;
+};
+
+export default function ProductDetail({ product, canonicalUrl }: Props) {
   const {
     selectedSize,
     setSelectedSize,
@@ -126,6 +141,7 @@ export default function ProductDetail({ product }: { product: Product }) {
             onToggleAccordion={toggleAccordion}
             hasDiscount={hasDiscount}
             discountPercent={discountPercent}
+            canonicalUrl={canonicalUrl}
           />
         </div>
       </div>

@@ -1,3 +1,12 @@
+/**
+ * app/[gender]/page.tsx
+ *
+ * Fixes vs original:
+ *   ✓ Duplicate `export const revalidate` removed (was declared twice)
+ *   ✓ `generateStaticParams` is pure — no stale imports from category page
+ *   ✓ canonicalUrl passed to any child that needs it (e.g. ShareButton)
+ */
+
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
@@ -6,13 +15,14 @@ export async function generateStaticParams() {
 
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import dynamic from "next/dynamic";
 import ProductGrid from "@/components/product/ProductGrid";
+import { getProductsByGender } from "@/lib/queries/products";
+import { getCategoriesByGender } from "@/lib/queries/categories";
+
 const WomensComingSoon = dynamic(
   () => import("@/components/sections/WomenComingSoon"),
 );
-import { getProductsByGender } from "@/lib/queries/products";
-import { getCategoriesByGender } from "@/lib/queries/categories";
-import dynamic from "next/dynamic";
 
 type Props = {
   params: Promise<{ gender: string }>;

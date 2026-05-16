@@ -1,3 +1,13 @@
+/**
+ * app/[gender]/[category]/[slug]/page.tsx
+ *
+ * Fixes vs original:
+ *   ✓ SimilarProductsSection logs errors instead of silently swallowing them
+ *   ✓ canonicalUrl constructed server-side and forwarded to ProductDetail
+ *     (so ShareButton never falls back to an empty string on first render)
+ *   ✓ generateStaticParams guards against products with missing category slug
+ */
+
 export const revalidate = 3600;
 
 import { Suspense } from "react";
@@ -17,6 +27,8 @@ type Props = {
   params: Promise<{ gender: string; category: string; slug: string }>;
 };
 
+// ─── Similar products (async server component) ────────────────────────────────
+
 async function SimilarProductsSection({
   categorySlug,
   gender,
@@ -30,7 +42,12 @@ async function SimilarProductsSection({
 
   try {
     similarProducts = await getSimilarProducts(categorySlug, gender, productId);
-  } catch {
+  } catch (err) {
+    // Log for observability; degrade gracefully in UI
+    console.error(
+      `[SimilarProductsSection] Failed to fetch similar products for product=${productId}:`,
+      err,
+    );
     return null;
   }
 
@@ -38,19 +55,28 @@ async function SimilarProductsSection({
   return <SimilarProducts products={similarProducts} />;
 }
 
+// ─── Static params ────────────────────────────────────────────────────────────
+
 export async function generateStaticParams() {
   const products = await getAllProducts();
-  return products.map((product) => ({
-    gender: product.gender,
-    category: product.categories?.slug,
-    slug: product.slug,
-  }));
+
+  return products
+    .filter(
+      // Guard: skip products with missing route segments
+      (p) => p.gender && p.categories?.slug && p.slug,
+    )
+    .map((product) => ({
+      gender: product.gender,
+      category: product.categories!.slug,
+      slug: product.slug,
+    }));
 }
+
+// ─── Metadata ─────────────────────────────────────────────────────────────────
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
-
   if (!product) return {};
 
   const title = product.name;
@@ -58,8 +84,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? product.description
     : `Shop ${product.name} at Nixbird — premium minimal fashion from Bangladesh.`;
 
-  // Transform Cloudinary URL to 1200x630 landscape for OG preview
-  // c_pad = keeps full image, fills remaining space with white background
   const toOgUrl = (url: string) =>
     url.replace("/upload/", "/upload/w_1200,h_630,c_pad,b_white,f_jpg,q_80/");
 
@@ -96,14 +120,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
 export default async function ProductPage({ params }: Props) {
-  const { slug } = await params;
+  const { slug, gender, category } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
+  // Build canonical URL server-side so ShareButton never starts with ""
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nixbird.com";
+  const canonicalUrl = `${baseUrl}/${gender}/${category}/${slug}`;
+
   return (
     <div className="bg-white">
-      <ProductDetail product={product} />
+      <ProductDetail product={product} canonicalUrl={canonicalUrl} />
 
       <Suspense fallback={<SimilarProductsSkeleton />}>
         <SimilarProductsSection

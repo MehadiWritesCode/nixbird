@@ -1,5 +1,36 @@
+/**
+ * app/[gender]/[category]/page.tsx
+ *
+ * Fixes vs original:
+ *   ✓ No stale / duplicate `revalidate` or `generateStaticParams` from gender page
+ *   ✓ catLabel derived with a pure helper (extracted for reuse)
+ */
+
 export const revalidate = 3600;
-import { getCategoriesByGenderStatic } from "@/lib/queries/categories";
+
+import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import ProductGrid from "@/components/product/ProductGrid";
+import { getProductsByCategory } from "@/lib/queries/products";
+import {
+  getCategoriesByGender,
+  getCategoriesByGenderStatic,
+} from "@/lib/queries/categories";
+
+type Props = {
+  params: Promise<{ gender: string; category: string }>;
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function toTitleCase(slug: string): string {
+  return slug
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+// ─── Static params ────────────────────────────────────────────────────────────
 
 export async function generateStaticParams() {
   const [menCategories, womenCategories] = await Promise.all([
@@ -13,24 +44,14 @@ export async function generateStaticParams() {
   ];
 }
 
-import { Metadata } from "next";
-import { notFound } from "next/navigation";
-import ProductGrid from "@/components/product/ProductGrid";
-import { getProductsByCategory } from "@/lib/queries/products";
-import { getCategoriesByGender } from "@/lib/queries/categories";
-
-type Props = {
-  params: Promise<{ gender: string; category: string }>;
-};
+// ─── Metadata ─────────────────────────────────────────────────────────────────
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { gender, category } = await params;
   if (!["men", "women"].includes(gender)) return {};
+
   const label = gender === "men" ? "Men's" : "Women's";
-  const catLabel = category
-    .split("-")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+  const catLabel = toTitleCase(category);
 
   return {
     title: `${label} ${catLabel}`,
@@ -42,6 +63,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
 export default async function CategoryPage({ params }: Props) {
   const { gender, category } = await params;
   if (!["men", "women"].includes(gender)) notFound();
@@ -51,10 +74,7 @@ export default async function CategoryPage({ params }: Props) {
     getCategoriesByGender(gender as "men" | "women"),
   ]);
 
-  const catLabel = category
-    .split("-")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+  const catLabel = toTitleCase(category);
 
   return (
     <ProductGrid

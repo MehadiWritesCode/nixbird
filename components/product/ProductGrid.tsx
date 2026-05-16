@@ -6,6 +6,7 @@ import {
   useEffect,
   useTransition,
   useCallback,
+  useRef,
 } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import ProductCard from "./ProductCard";
@@ -36,6 +37,19 @@ type Props = {
   categorySlug?: string;
 };
 
+// Shape of the validated API response
+interface ProductsApiResponse {
+  products: Product[];
+  count: number;
+  page: number;
+  limit: number;
+}
+
+// Shape of the API error response
+interface ProductsApiError {
+  error: { message: string; code: string };
+}
+
 export default function ProductGrid({
   products: initialProducts,
   categories,
@@ -51,13 +65,23 @@ export default function ProductGrid({
   const [loadedCount, setLoadedCount] = useState(initialProducts.length);
   const [isFetchingMore, startFetch] = useTransition();
 
-  // body scroll lock
+  // Keep a ref to the latest AbortController so we can cancel in-flight requests
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Body scroll lock
   useEffect(() => {
     document.body.style.overflow = mobileFilterOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
   }, [mobileFilterOpen]);
+
+  // Cancel any in-flight fetch on unmount
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const hasActiveFilters =
     filters.categories.length > 0 ||
@@ -112,6 +136,12 @@ export default function ProductGrid({
 
   const loadMoreFromServer = useCallback(() => {
     if (isFetchingMore || !serverHasMore) return;
+
+    // Cancel any previous in-flight request before starting a new one
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     startFetch(async () => {
       const nextPage = Math.floor(loadedCount / PAGE_SIZE) + 1;
       const params = new URLSearchParams({
@@ -120,18 +150,55 @@ export default function ProductGrid({
         limit: String(PAGE_SIZE),
         ...(categorySlug ? { category: categorySlug } : {}),
       });
+
       try {
-        const res = await fetch(`/api/products?${params}`);
-        if (!res.ok) return;
-        const { products: newProducts }: { products: Product[] } =
-          await res.json();
+        const res = await fetch(`/api/products?${params}`, {
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          // Surface structured error from the API route
+          const body = (await res
+            .json()
+            .catch(() => null)) as ProductsApiError | null;
+          const code = body?.error?.code ?? "UNKNOWN";
+          const msg = body?.error?.message ?? res.statusText;
+          console.error(
+            `[ProductGrid] API error ${res.status} (${code}): ${msg}`,
+          );
+          return;
+        }
+
+        const data = (await res.json()) as ProductsApiResponse;
+
+        if (!Array.isArray(data.products)) {
+          console.error("[ProductGrid] Unexpected API response shape:", data);
+          return;
+        }
+
         setAllProducts((prev) => {
           const ids = new Set(prev.map((p) => p.id));
-          return [...prev, ...newProducts.filter((p) => !ids.has(p.id))];
+          const incoming = data.products.filter((p) => {
+            if (ids.has(p.id)) {
+              if (process.env.NODE_ENV === "development") {
+                console.warn(
+                  `[ProductGrid] Duplicate product id skipped: ${p.id}`,
+                );
+              }
+              return false;
+            }
+            return true;
+          });
+          return [...prev, ...incoming];
         });
-        setLoadedCount((prev) => prev + newProducts.length);
-      } catch {
-        /* silently fail */
+
+        setLoadedCount((prev) => prev + data.products.length);
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          // Expected — user scrolled away or component unmounted
+          return;
+        }
+        console.error("[ProductGrid] Failed to load more products:", err);
       }
     });
   }, [isFetchingMore, serverHasMore, loadedCount, gender, categorySlug]);
@@ -162,12 +229,10 @@ export default function ProductGrid({
     <div className="bg-white min-h-screen">
       {/* Header */}
       <div className="px-4 lg:px-12 xl:px-16 pt-3 pb-4 border-b border-stone-200">
-        {/* Back link — desktop only, above title */}
         <div className="hidden md:block mb-1">
           <BackLink />
         </div>
 
-        {/* Title row */}
         <div className="flex items-center justify-between">
           <h1
             className="hidden md:block text-[18px] font-light text-stone-800 tracking-wide"
@@ -180,6 +245,7 @@ export default function ProductGrid({
             {/* Mobile filter button */}
             <button
               onClick={() => setMobileOpen(true)}
+              aria-label={`Open filters${hasActiveFilters ? ` (${activeFilterCount} active)` : ""}`}
               className="lg:hidden flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-500 hover:text-stone-800 border border-stone-200 px-3 py-2 transition-colors"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -195,6 +261,7 @@ export default function ProductGrid({
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortOption)}
+              aria-label="Sort products"
               className="text-[11px] font-sans text-stone-500 border border-stone-200 px-3 py-2 outline-none cursor-pointer hover:border-stone-400 transition-colors bg-white"
             >
               {SORT_OPTIONS.map((opt) => (
@@ -253,6 +320,10 @@ export default function ProductGrid({
                 <div
                   ref={loaderRef}
                   className="col-span-full flex justify-center py-10"
+                  aria-live="polite"
+                  aria-label={
+                    isFetchingMore ? "Loading more products" : undefined
+                  }
                 >
                   {isFetchingMore && (
                     <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] uppercase text-stone-400">

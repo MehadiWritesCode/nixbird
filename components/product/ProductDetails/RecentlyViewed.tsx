@@ -2,39 +2,43 @@
 
 import { useEffect, useState } from "react";
 import { ROUTES } from "@/constants/routes";
-import { RecentProduct } from "@/hooks/useRecentlyViewed";
 import ProductScrollStrip, {
   ScrollStripItem,
 } from "@/components/ui/ProductScrollTrip";
+import { parseRecentlyViewed } from "@/lib/validator/recentlyViewedValidator";
+
+const LS_KEY = "nixbird_recently_viewed";
 
 export default function RecentlyViewed({
   currentProductId,
 }: {
   currentProductId: string;
 }) {
-  const [recent, setRecent] = useState<RecentProduct[] | null>(null);
+  const [items, setItems] = useState<ScrollStripItem[] | null>(null);
 
   useEffect(() => {
-    let products: RecentProduct[] = [];
-    try {
-      const raw = localStorage.getItem("nixbird_recently_viewed");
-      const parsed: RecentProduct[] = raw ? JSON.parse(raw) : [];
-      products = parsed.filter((p) => p.id !== currentProductId);
-    } catch {
-      products = [];
-    }
-    setRecent(products);
+    const raw = localStorage.getItem(LS_KEY);
+
+    // 2. Parse + validate in one call; result is always clean or []
+    const products = parseRecentlyViewed(raw).filter(
+      (p) => p.id !== currentProductId,
+    );
+
+    const stripItems: ScrollStripItem[] = products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      discountPrice: p.discountPrice,
+      image: p.image,
+
+      href: ROUTES.product(p.gender, p.category, p.slug),
+    }));
+
+    setItems(stripItems);
   }, [currentProductId]);
 
-  if (!recent || recent.length === 0) return null;
-
-  const items: ScrollStripItem[] = recent.map((p) => ({
-    id: p.id,
-    name: p.name,
-    price: p.price,
-    image: p.image,
-    href: ROUTES.product(p.gender, p.category, p.slug),
-  }));
+  // Show nothing until localStorage is read (avoids hydration mismatch)
+  if (!items || items.length === 0) return null;
 
   return <ProductScrollStrip title="Recently Viewed" items={items} />;
 }
