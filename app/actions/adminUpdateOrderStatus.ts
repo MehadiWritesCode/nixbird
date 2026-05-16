@@ -2,6 +2,16 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/utils/adminAuth";
+
+const VALID_STATUSES = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
 
 export type UpdateOrderStatusResult =
   | { success: true }
@@ -11,51 +21,20 @@ export async function adminUpdateOrderStatus(
   orderId: string,
   status: string,
 ): Promise<UpdateOrderStatusResult> {
-  const supabase = await createClient();
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { success: false, error: "Forbidden." };
 
-  // ── 1. Auth check ────────────────────────────────────────────────
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, error: "Unauthorized." };
-  }
-
-  // ── 2. Role check — only role=1 (admin) can update orders ────────
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile || profile.role !== 1) {
-    return { success: false, error: "Forbidden." };
-  }
-
-  // ── 3. Validate status value ─────────────────────────────────────
-  const VALID_STATUSES = [
-    "pending",
-    "confirmed",
-    "processing",
-    "shipped",
-    "delivered",
-    "cancelled",
-  ];
   if (!VALID_STATUSES.includes(status)) {
     return { success: false, error: "Invalid status." };
   }
 
-  // ── 4. Update ────────────────────────────────────────────────────
+  const supabase = await createClient();
   const { error } = await supabase
     .from("orders")
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", orderId);
 
-  if (error) {
-    return { success: false, error: "Failed to update order status." };
-  }
+  if (error) return { success: false, error: "Failed to update order status." };
 
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");

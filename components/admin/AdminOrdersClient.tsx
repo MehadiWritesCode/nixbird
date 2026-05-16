@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search, ChevronDown, Clock } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { AdminOrder } from "@/lib/queries/admin";
 import { OrderStatusUpdate } from "./OrdersStatusUpdate";
 import {
@@ -12,6 +10,7 @@ import {
   formatAddress,
   sendStatusEmail,
 } from "@/lib/utils/order";
+import { adminUpdateOrderStatus } from "@/app/actions/adminUpdateOrderStatus";
 
 type Props = {
   orders: AdminOrder[];
@@ -22,10 +21,7 @@ export default function AdminOrdersClient({ orders }: Props) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const router = useRouter();
-  const supabase = createClient();
 
-  // ── Filter ────────────────────────────────────────────────────────────────
   const filtered = orders.filter((o) => {
     const matchSearch =
       o.id.toLowerCase().includes(search.toLowerCase()) ||
@@ -35,22 +31,17 @@ export default function AdminOrdersClient({ orders }: Props) {
     return matchSearch && matchStatus;
   });
 
-  // ── Status change ─────────────────────────────────────────────────────────
-  const handleStatusChange = async (order: AdminOrder, status: string) => {
-    console.log("[handleStatusChange] called", { orderId: order.id, status });
+  const handleStatusChange = (order: AdminOrder, newStatus: string) => {
+    if (updatingId) return;
     setUpdatingId(order.id);
-    const { error } = await supabase
-      .from("orders")
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", order.id);
 
-    console.log("[handleStatusChange] supabase result", { error });
-
-    if (!error) {
-      sendStatusEmail(order, status);
-      startTransition(() => router.refresh());
-    }
-    setUpdatingId(null);
+    startTransition(async () => {
+      const result = await adminUpdateOrderStatus(order.id, newStatus);
+      if (result.success) {
+        sendStatusEmail(order, newStatus);
+      }
+      setUpdatingId(null);
+    });
   };
 
   return (
@@ -224,7 +215,6 @@ export default function AdminOrdersClient({ orders }: Props) {
               key={order.id}
               className="bg-white border border-stone-200 p-4"
             >
-              {/* Top row */}
               <div className="flex items-start justify-between gap-2 mb-3">
                 <Link
                   href={`/admin/orders/${order.id}`}
@@ -239,7 +229,6 @@ export default function AdminOrdersClient({ orders }: Props) {
                 />
               </div>
 
-              {/* Customer */}
               <div className="mb-3">
                 <p className="text-[13px] text-stone-700 font-medium">
                   {order.profiles?.full_name ?? "Guest"}
@@ -254,7 +243,6 @@ export default function AdminOrdersClient({ orders }: Props) {
                 )}
               </div>
 
-              {/* Bottom */}
               <div className="flex items-center justify-between pt-3 border-t border-stone-100">
                 <span className="text-[14px] font-medium text-stone-800">
                   ৳{order.total_price.toLocaleString()}

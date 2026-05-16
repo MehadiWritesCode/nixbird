@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Tables } from "@/types/database.types";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/utils/adminAuth";
 
 export type RecentOrder = {
   id: string;
@@ -22,7 +23,12 @@ export type DashboardStats = {
   statusCounts: { status: string; count: number }[];
 };
 
+// lib/queries/admin.ts — replace getDashboardStats with this version
+
 export async function getDashboardStats(): Promise<DashboardStats> {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return emptyStats();
+
   const supabase = await createClient();
 
   const [
@@ -73,6 +79,25 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   };
 }
 
+function emptyStats(): DashboardStats {
+  return {
+    totalProducts: 0,
+    totalOrders: 0,
+    totalUsers: 0,
+    revenue: 0,
+    recentOrders: [],
+    statusCounts: [
+      "pending",
+      "confirmed",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+    ].map((status) => ({ status, count: 0 })),
+  };
+}
+
+// Returns zeroed stats instead of leaking data to non-admins
 export type AdminProduct = Tables<"products"> & {
   categories: Pick<Tables<"categories">, "id" | "name" | "slug"> | null;
   product_variants?: {
@@ -190,18 +215,25 @@ export type AdminOrder = {
   } | null;
 };
 
+// lib/queries/admin.ts — replace getAdminOrders with this version
+
 export async function getAdminOrders(): Promise<AdminOrder[]> {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return [];
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("orders")
     .select(
       `
       id, user_id, status, total_price, notes, created_at, updated_at,
+      payment_method, bkash_trx_id,
       profiles ( full_name, phone ),
       addresses ( full_name, phone, address_line, upazila, district, division )
-    `,
+      `,
     )
     .order("created_at", { ascending: false });
+
   if (error) return [];
   return data as AdminOrder[];
 }
@@ -215,28 +247,13 @@ export async function updateOrderStatus(id: string, status: string) {
   return { error };
 }
 
-// In your admin.ts queries file — replace getOrderById with this version
 // Also add getOrderById with admin guard
 
 export async function getOrderById(id: string) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return null;
+
   const supabase = await createClient();
-
-  // ── Admin check — verify caller is role=1 ───────────────────────
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile || profile.role !== 1) return null;
-
-  // ── Fetch order ─────────────────────────────────────────────────
   const { data, error } = await supabase
     .from("orders")
     .select(
@@ -245,9 +262,7 @@ export async function getOrderById(id: string) {
       payment_method, bkash_trx_id,
       profiles ( full_name, phone ),
       addresses ( full_name, phone, address_line, upazila, district, division ),
-      order_items (
-        id, product_name, product_image, size, color, quantity, price
-      )
+      order_items ( id, product_name, product_image, size, color, quantity, price )
       `,
     )
     .eq("id", id)
@@ -256,7 +271,6 @@ export async function getOrderById(id: string) {
   if (error) return null;
   return data;
 }
-
 export type AdminCategory = {
   id: string;
   name: string;
