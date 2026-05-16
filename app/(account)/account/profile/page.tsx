@@ -14,8 +14,8 @@ export default async function ProfilePage() {
   if (!auth.authorized) redirect(auth.redirectTo);
 
   const [profile, addresses] = await Promise.all([
-    getUserProfile(auth.user.id),
-    getUserAddresses(auth.user.id),
+    getUserProfile(),
+    getUserAddresses(),
   ]);
 
   return (

@@ -13,6 +13,6 @@ export default async function OrdersPage() {
   const auth = await requireUser();
   if (!auth.authorized) redirect(auth.redirectTo);
 
-  const orders = await getUserOrders(auth.user.id);
+  const orders = await getUserOrders();
   return <OrdersClient orders={orders} userId={auth.user.id} />;
 }

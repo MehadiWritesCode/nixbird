@@ -23,6 +23,15 @@ import {
   type AddressErrors,
 } from "./types";
 
+// ─── Server actions ───────────────────────────────────────────────────────────
+import {
+  saveProfileAction,
+  uploadAvatarAction,
+  addAddressAction,
+  deleteAddressAction,
+  setDefaultAddressAction,
+} from "@/lib/actions/userProfile";
+
 type Props = {
   user: SupabaseUser;
   profile: UserProfile | null;
@@ -31,20 +40,20 @@ type Props = {
 
 export default function ProfileClient({ user, profile, addresses }: Props) {
   const router = useRouter();
+  // Only used for sign-out — no DB mutations go through the client anymore
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Profile state
+  // ─── Profile state ──────────────────────────────────────────────────────────
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
-  // Optimistic avatar URL — updates instantly after upload without a page reload
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? null);
 
-  // Address state — kept in local state to avoid router.refresh() on every mutation
+  // ─── Address state ──────────────────────────────────────────────────────────
   const [localAddresses, setLocalAddresses] =
     useState<UserAddress[]>(addresses);
   const [showAddAddress, setShowAddAddress] = useState(false);
@@ -57,7 +66,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Toast state
+  // ─── Toast state ────────────────────────────────────────────────────────────
   const [toast, setToast] = useState<{
     message: string;
     type: ToastType;
@@ -68,31 +77,23 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setTimeout(() => setToast(null), 3000);
   };
 
-  // Handlers
+  // ─── Handlers ───────────────────────────────────────────────────────────────
 
   const handleSaveProfile = async () => {
     setSaving(true);
     setSaveError(null);
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        full_name: fullName.trim(),
-        phone: phone.trim(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", user.id);
+    const result = await saveProfileAction(fullName, phone);
 
     setSaving(false);
 
-    if (error) {
-      setSaveError("Failed to save profile. Please try again.");
-      showToast("Failed to save profile. Please try again.", "error");
+    if (!result.ok) {
+      setSaveError(result.error);
+      showToast(result.error, "error");
       return;
     }
 
     setSaved(true);
-    setSaveError(null);
     showToast("Profile updated successfully");
     setTimeout(() => setSaved(false), 2500);
   };
@@ -100,6 +101,8 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Client-side pre-checks (UX only — server re-validates everything)
     if (file.size > 5 * 1024 * 1024) {
       showToast("Image must be under 5 MB.", "error");
       return;
@@ -110,36 +113,31 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     }
 
     setAvatarUploading(true);
+
     const compressed = await compressImage(file, 400, 0.85);
-    const path = `avatars/${user.id}.webp`;
 
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(path, compressed, { upsert: true, contentType: "image/webp" });
+    const formData = new FormData();
+    // Send the compressed blob as a File so the server action receives a File instance
+    formData.append(
+      "avatar",
+      new File([compressed], "avatar.webp", { type: "image/webp" }),
+    );
 
-    if (uploadError) {
-      showToast("Failed to upload image. Please try again.", "error");
-      setAvatarUploading(false);
-      return;
-    }
-
-    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({ avatar_url: data.publicUrl })
-      .eq("id", user.id);
+    const result = await uploadAvatarAction(formData);
 
     setAvatarUploading(false);
 
-    if (updateError) {
-      showToast("Failed to save avatar. Please try again.", "error");
+    if (!result.ok) {
+      showToast(result.error, "error");
       return;
     }
 
-    // Append timestamp to bust the CDN cache for the same storage path
-    setAvatarUrl(`${data.publicUrl}?t=${Date.now()}`);
+    // Bust CDN cache with timestamp
+    setAvatarUrl(`${result.data.publicUrl}?t=${Date.now()}`);
     showToast("Avatar updated");
+
+    // Reset file input so the same file can be re-selected
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const validateAddress = (): boolean => {
@@ -157,30 +155,35 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     if (!validateAddress()) return;
     setAddressLoading(true);
 
-    const { data, error } = await supabase
-      .from("addresses")
-      .insert({
-        ...addressForm,
-        full_name: addressForm.full_name.trim(),
-        phone: addressForm.phone.trim(),
-        address_line: addressForm.address_line.trim(),
-        division: locationForm.division,
-        district: locationForm.district,
-        upazila: locationForm.upazila,
-        union_name: locationForm.union_name,
-        user_id: user.id,
-      })
-      .select() // Return the newly inserted row so we can update local state
-      .single();
+    const result = await addAddressAction({
+      ...addressForm,
+      division: locationForm.division,
+      district: locationForm.district,
+      upazila: locationForm.upazila,
+      union_name: locationForm.union_name,
+    });
 
     setAddressLoading(false);
 
-    if (error) {
-      showToast("Failed to save address. Please try again.", "error");
+    if (!result.ok) {
+      showToast(result.error, "error");
       return;
     }
 
-    setLocalAddresses((prev) => [...prev, data as UserAddress]);
+    // Optimistically update local state; real data comes from server on next load
+    const newAddress: UserAddress = {
+      id: result.data.id,
+      user_id: user.id,
+      ...addressForm,
+      division: locationForm.division,
+      district: locationForm.district,
+      upazila: locationForm.upazila,
+      union_name: locationForm.union_name,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setLocalAddresses((prev) => [...prev, newAddress]);
     setShowAddAddress(false);
     setAddressForm(EMPTY_ADDRESS);
     setLocationForm(EMPTY_LOCATION);
@@ -190,33 +193,29 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
 
   const handleDeleteConfirm = async () => {
     if (!deleteTargetId) return;
-    setDeletingId(deleteTargetId);
+    const targetId = deleteTargetId;
+
+    setDeletingId(targetId);
     setDeleteTargetId(null);
 
-    const { error } = await supabase
-      .from("addresses")
-      .delete()
-      .eq("id", deleteTargetId);
+    const result = await deleteAddressAction(targetId);
 
     setDeletingId(null);
 
-    if (error) {
-      showToast("Failed to remove address. Please try again.", "error");
+    if (!result.ok) {
+      showToast(result.error, "error");
       return;
     }
 
-    setLocalAddresses((prev) => prev.filter((a) => a.id !== deleteTargetId));
+    setLocalAddresses((prev) => prev.filter((a) => a.id !== targetId));
     showToast("Address removed");
   };
 
   const handleSetDefault = async (id: string) => {
-    const { error } = await supabase
-      .from("addresses")
-      .update({ is_default: true })
-      .eq("id", id);
+    const result = await setDefaultAddressAction(id);
 
-    if (error) {
-      showToast("Failed to update default address.", "error");
+    if (!result.ok) {
+      showToast(result.error, "error");
       return;
     }
 
@@ -241,7 +240,7 @@ export default function ProfileClient({ user, profile, addresses }: Props) {
     setLocationForm(EMPTY_LOCATION);
   };
 
-  // Render
+  // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
     <div className="min-h-screen bg-stone-50">

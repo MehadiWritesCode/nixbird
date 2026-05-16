@@ -34,7 +34,7 @@ const PAYMENT_CONFIG: Record<string, { label: string; classes: string }> = {
   },
   bkash: {
     label: "bKash",
-    classes: "text-pink-600  bg-pink-50   border-pink-200",
+    classes: "text-pink-600 bg-pink-50 border-pink-200",
   },
 };
 
@@ -111,6 +111,8 @@ interface Props {
 export default function OrdersClient({ orders, userId }: Props) {
   const queryClient = useQueryClient();
 
+  // Seed the React Query cache with server-fetched data so any client-side
+  // invalidation (e.g. after cancel/return) doesn't cause a loading flash.
   React.useEffect(() => {
     queryClient.setQueryData(accountKeys.orders(userId), orders);
   }, [queryClient, userId, orders]);
@@ -241,12 +243,10 @@ export default function OrdersClient({ orders, userId }: Props) {
                         </span>
                       </div>
 
-                      {/* Payment badge — below meta row */}
                       <div className="mt-2">
                         <PaymentBadge method={order.payment_method} />
                       </div>
 
-                      {/* Notes — only if present */}
                       {order.notes && (
                         <p className="mt-2 text-[11px] text-stone-400 tracking-wide italic max-w-xs">
                           {order.notes}
