@@ -16,6 +16,13 @@ import { NotesSection } from "./NotesSection";
 import { OrderSummary } from "./OrderSummary";
 import { SuccessScreen } from "./SuccessScreen";
 
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
+const BKASH_TRX_REGEX = /^[A-Z0-9]{8,20}$/i;
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
 export type PaymentMethod = "cod" | "bkash";
 
 export type NewAddressFormState = {
@@ -37,6 +44,8 @@ const EMPTY_LOCATION: LocationState = {
   unionId: "",
   union_name: "",
 };
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export default function CheckoutPage({ addresses, userId }: Props) {
   const router = useRouter();
@@ -74,6 +83,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const total = totalPrice() + shipping;
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
+  // ── WhatsApp message generator ─────────────────────────────────────────────
   const generateWhatsAppMessage = (oId: string) => {
     const itemsText = items
       .map(
@@ -93,20 +103,46 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     return encodeURIComponent(msg);
   };
 
+  // ── Address form validation ────────────────────────────────────────────────
   const validateNewAddress = () => {
     const errs: Record<string, string> = {};
-    if (!newAddressForm.full_name.trim()) errs.full_name = "Required";
-    if (!newAddressForm.phone.trim()) errs.phone = "Required";
-    else if (!/^01[3-9]\d{8}$/.test(newAddressForm.phone.trim()))
-      errs.phone = "Enter valid BD number";
-    if (!newAddressForm.address_line.trim()) errs.address_line = "Required";
+    if (!newAddressForm.full_name.trim()) {
+      errs.full_name = "Required";
+    } else if (newAddressForm.full_name.trim().length < 2) {
+      errs.full_name = "Name too short";
+    }
+    if (!newAddressForm.phone.trim()) {
+      errs.phone = "Required";
+    } else if (!BD_PHONE_REGEX.test(newAddressForm.phone.trim())) {
+      errs.phone = "Enter a valid BD number (01XXXXXXXXX)";
+    }
+    if (!newAddressForm.address_line.trim()) {
+      errs.address_line = "Required";
+    } else if (newAddressForm.address_line.trim().length < 5) {
+      errs.address_line = "Please enter a more detailed address";
+    }
     setFormErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
+  // ── Client-side order validation ───────────────────────────────────────────
+  const validateOrder = (): string | null => {
+    if (items.length === 0) return "Your cart is empty.";
+    if (!selectedAddress) return "Please select a delivery address.";
+    if (paymentMethod === "bkash") {
+      const trx = bkashTrxId.trim();
+      if (!trx) return "Please enter your bKash Transaction ID.";
+      if (!BKASH_TRX_REGEX.test(trx))
+        return "Invalid bKash TRX ID. Must be 8–20 alphanumeric characters.";
+    }
+    return null;
+  };
+
+  // ── Save new address ───────────────────────────────────────────────────────
   const handleAddAddress = async () => {
     if (!validateNewAddress()) return;
     setAddressLoading(true);
+
     const { data } = await supabase
       .from("addresses")
       .insert({
@@ -122,6 +158,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       })
       .select()
       .single();
+
     if (data) {
       setSelectedAddress(data.id);
       setShowAddAddress(false);
@@ -135,11 +172,20 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       setFormErrors({});
       router.refresh();
     }
+
     setAddressLoading(false);
   };
 
+  // ── Place order ────────────────────────────────────────────────────────────
   const handlePlaceOrder = () => {
     if (isPending) return; // hard guard against double-submit
+
+    const validationError = validateOrder();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     setError("");
 
     startTransition(async () => {
@@ -167,22 +213,22 @@ export default function CheckoutPage({ addresses, userId }: Props) {
     });
   };
 
+  // ── WhatsApp resend (success screen only) ──────────────────────────────────
+  const handleOpenWhatsApp = () => {
+    window.open(
+      `https://wa.me/${whatsappNumber}?text=${generateWhatsAppMessage(orderId)}`,
+      "_blank",
+    );
+  };
+
+  // ── Render ─────────────────────────────────────────────────────────────────
   if (success) {
     return (
-      <SuccessScreen
-        orderId={orderId}
-        onOpenWhatsApp={() =>
-          window.open(
-            `https://wa.me/${whatsappNumber}?text=${generateWhatsAppMessage(orderId)}`,
-            "_blank",
-          )
-        }
-      />
+      <SuccessScreen orderId={orderId} onOpenWhatsApp={handleOpenWhatsApp} />
     );
   }
 
   return (
-    // Entire page fades + pointer-events disabled while order is submitting
     <div
       className={`min-h-screen bg-white transition-opacity duration-200 ${
         isPending ? "opacity-60 pointer-events-none select-none" : ""
@@ -246,6 +292,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
             error={error}
             loading={isPending}
             onPlaceOrder={handlePlaceOrder}
+            onOpenWhatsApp={handlePlaceOrder} // WhatsApp also goes through full order flow
             selectedDistrict={selectedAddressData?.district ?? ""}
           />
         </div>

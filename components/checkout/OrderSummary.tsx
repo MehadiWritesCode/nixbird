@@ -27,6 +27,9 @@ type Props = {
   error: string;
   loading: boolean;
   onPlaceOrder: () => void;
+  /** Separate handler for the WhatsApp button — goes through the same order
+   *  flow so the order is properly recorded before opening WhatsApp. */
+  onOpenWhatsApp: () => void;
   selectedDistrict: string;
 };
 
@@ -38,6 +41,7 @@ export function OrderSummary({
   error,
   loading,
   onPlaceOrder,
+  onOpenWhatsApp,
   selectedDistrict,
 }: Props) {
   const { increaseQuantity, decreaseQuantity, removeItem } = useCartStore();
@@ -82,11 +86,9 @@ export function OrderSummary({
               <div className="flex-1 min-w-0 px-4 py-3 flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    {/* Item name — highest priority */}
                     <p className="text-[12px] font-semibold text-zinc-900 tracking-wide leading-tight line-clamp-2 uppercase">
                       {item.name}
                     </p>
-                    {/* Size / Color — secondary */}
                     <div className="flex items-center gap-2 mt-1.5">
                       <span className="text-[10px] text-zinc-500 tracking-widest uppercase">
                         {item.size}
@@ -141,7 +143,6 @@ export function OrderSummary({
                     </button>
                   </div>
 
-                  {/* Item total — prominent */}
                   <span className="text-[13px] font-bold tabular-nums text-zinc-900">
                     ৳{(item.price * item.quantity).toLocaleString()}
                   </span>
@@ -204,7 +205,6 @@ export function OrderSummary({
                 }}
               />
             </div>
-            {/* Tertiary info — lighter but still readable */}
             <p className="text-[9px] tracking-widest uppercase mt-1.5 text-zinc-400 font-medium">
               ৳{(FREE_SHIPPING_THRESHOLD - totalPrice).toLocaleString()} away
               from free shipping
@@ -263,10 +263,13 @@ export function OrderSummary({
           )}
         </button>
 
-        {/* WhatsApp */}
+        {/* WhatsApp — uses its own handler, NOT onPlaceOrder directly.
+            Both buttons go through the same order flow so the order is
+            recorded in the DB before WhatsApp opens. */}
         <button
-          onClick={onPlaceOrder}
-          className="group w-full flex items-center justify-center gap-2.5 py-4 border-t border-zinc-100 hover:bg-emerald-50 transition-colors duration-200"
+          onClick={onOpenWhatsApp}
+          disabled={loading || items.length === 0}
+          className="group w-full flex items-center justify-center gap-2.5 py-4 border-t border-zinc-100 hover:bg-emerald-50 transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <svg
             viewBox="0 0 24 24"

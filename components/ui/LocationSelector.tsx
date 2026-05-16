@@ -69,11 +69,6 @@ function SearchableSelect({
     setQuery("");
   };
 
-  const handleToggle = () => {
-    if (open) handleClose();
-    else handleOpen();
-  };
-
   const handleSelect = (id: string) => {
     onChange(id);
     handleClose();
