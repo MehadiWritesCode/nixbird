@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import WishlistDrawer from "@/components/wishlist/WishlistDrawer";
 import {
   useState,
   useEffect,
@@ -22,6 +21,7 @@ import {
   IconX,
   IconMenu2,
 } from "@tabler/icons-react";
+import { toast } from "sonner";
 import { ROUTES } from "@/constants/routes";
 import { ROLES } from "@/constants/roles";
 import { useCartStore } from "@/store/cartStore";
@@ -31,6 +31,7 @@ import MegaMenu from "./MegaMenu";
 import SearchPanel from "./SearchPanel";
 import MobileSidebar from "./MobileSidebar";
 import CartDrawer from "@/components/cart/CartDrawer";
+import WishlistDrawer from "@/components/wishlist/WishlistDrawer";
 import { useHydrated } from "@/hooks/useHydrated";
 
 type NavbarProps = { menCategories: Category[] };
@@ -56,7 +57,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [wishlistDrawerOpen, setWishlistDrawerOpen] = useState(false);
-
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -69,7 +69,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const isCart = pathname === ROUTES.cart;
   const isWishlist = pathname === ROUTES.wishlist;
 
-  // Close panels on route change
   useEffect(() => {
     startTransition(() => {
       setMobileOpen(false);
@@ -78,14 +77,12 @@ export default function Navbar({ menCategories }: NavbarProps) {
     });
   }, [pathname]);
 
-  // Scroll shadow
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  // Lock body scroll when overlays are open
   useEffect(() => {
     document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
     return () => {
@@ -93,7 +90,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
     };
   }, [mobileOpen, searchOpen]);
 
-  // Reset role cache when user changes
   useEffect(() => {
     roleCache.current = null;
   }, [user?.id]);
@@ -112,6 +108,40 @@ export default function Navbar({ menCategories }: NavbarProps) {
     });
   }, []);
 
+  const handleCartClick = useCallback(() => {
+    if (!hydrated || cartCount === 0) {
+      toast("Your bag is empty", {
+        description: "Add some items to get started",
+        style: {
+          background: "#1a1a1a",
+          color: "#fff",
+          border: "none",
+          fontSize: "12px",
+          letterSpacing: "0.05em",
+        },
+      });
+      return;
+    }
+    setCartDrawerOpen(true);
+  }, [hydrated, cartCount]);
+
+  const handleWishlistClick = useCallback(() => {
+    if (!hydrated || wishlistCount === 0) {
+      toast("Your wishlist is empty", {
+        description: "Save items you love",
+        style: {
+          background: "#1a1a1a",
+          color: "#fff",
+          border: "none",
+          fontSize: "12px",
+          letterSpacing: "0.05em",
+        },
+      });
+      return;
+    }
+    setWishlistDrawerOpen(true);
+  }, [hydrated, wishlistCount]);
+
   const handleUserClick = useCallback(
     async (onBeforeNav?: () => void) => {
       onBeforeNav?.();
@@ -119,14 +149,12 @@ export default function Navbar({ menCategories }: NavbarProps) {
         router.push(ROUTES.login);
         return;
       }
-
       if (roleCache.current !== null) {
         const dest =
           roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile;
         router.push(dest);
         return;
       }
-
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const { data } = await supabase
@@ -134,7 +162,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
         .select("role")
         .eq("id", user.id)
         .single();
-
       roleCache.current = Number(data?.role ?? ROLES.USER);
       const dest =
         roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile;
@@ -145,7 +172,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
   return (
     <>
-      {/* Announcement Bar */}
       <div className="bg-[#1a1a1a] text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
         Free shipping on orders over ৳2,000 — Bangladesh wide
       </div>
@@ -158,7 +184,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
         }`}
       >
         <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
-          {/* Logo */}
           <Link
             href={ROUTES.home}
             className="shrink-0 flex items-center relative z-10"
@@ -174,7 +199,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
             />
           </Link>
 
-          {/* Desktop Nav */}
           <ul className="hidden md:flex items-center gap-8 list-none">
             <MegaMenu menCategories={menCategories} />
             {NAV_LINKS.map((link) => {
@@ -214,7 +238,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
             })}
           </ul>
 
-          {/* Action Icons */}
           <div className="flex items-center gap-1 md:gap-2 shrink-0">
             {/* Search */}
             <button
@@ -233,7 +256,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
             {/* Wishlist */}
             <button
-              onClick={() => setWishlistDrawerOpen(true)}
+              onClick={handleWishlistClick}
               className={`relative ${actionBtnClass} ${isWishlist ? "text-black" : ""}`}
               aria-label="Wishlist"
             >
@@ -249,7 +272,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
             {/* Cart */}
             <button
-              onClick={() => setCartDrawerOpen(true)}
+              onClick={handleCartClick}
               className={`relative ${actionBtnClass} ${isCart ? "text-black" : ""}`}
               aria-label="Cart"
             >
@@ -294,7 +317,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
           </div>
         </div>
 
-        {/* Search Panel */}
         {searchOpen && (
           <SearchPanel
             searchQuery={searchQuery}
@@ -304,7 +326,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
         )}
       </nav>
 
-      {/* Mobile Sidebar */}
       <MobileSidebar
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
@@ -319,6 +340,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
         open={cartDrawerOpen}
         onClose={() => setCartDrawerOpen(false)}
       />
+
       <WishlistDrawer
         open={wishlistDrawerOpen}
         onClose={() => setWishlistDrawerOpen(false)}

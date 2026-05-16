@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 import ClientOnlyWrapper from "../components/ClientOnlyWrapper";
@@ -100,6 +101,7 @@ export default function RootLayout({
         <PWARegister />
         <ClientOnlyWrapper />
         {children}
+        <Toaster position="top-center" richColors />
       </body>
     </html>
   );

@@ -20,7 +20,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   const router = useRouter();
   const drawerRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-
   const firstFocusableRef = useRef<HTMLButtonElement>(null);
   const lastFocusableRef = useRef<HTMLButtonElement>(null);
 
@@ -28,7 +27,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   const touchCurrentX = useRef<number>(0);
   const isDragging = useRef<boolean>(false);
 
-  // ── Touch handlers ──────────────────────────────────────────────────────────
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
     touchCurrentX.current = e.touches[0].clientX;
@@ -55,7 +53,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
     if (drawerRef.current) drawerRef.current.style.transition = easing;
     if (overlayRef.current)
       overlayRef.current.style.transition = `opacity ${CLOSE_ANIMATION_MS}ms ease`;
-
     if (delta > SWIPE_CLOSE_THRESHOLD) {
       onClose();
     } else {
@@ -65,7 +62,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
     }
   }, [onClose]);
 
-  // ── Reset inline styles when closed ────────────────────────────────────────
   useEffect(() => {
     if (!open) {
       const drawer = drawerRef.current;
@@ -82,7 +78,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
     }
   }, [open]);
 
-  // ── Body scroll lock ────────────────────────────────────────────────────────
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -90,11 +85,9 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
     };
   }, [open]);
 
-  // ── Keyboard: Escape + Tab focus trap ──────────────────────────────────────
   useEffect(() => {
     if (!open) return;
     firstFocusableRef.current?.focus();
-
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
@@ -117,15 +110,12 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
         }
       }
     };
-
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, onClose]);
 
-  // ── Wishlist store ──────────────────────────────────────────────────────────
   const { items, removeItem, totalItems } = useWishlistStore();
 
-  // ── Navigation ──────────────────────────────────────────────────────────────
   const navigateAfterClose = useCallback(
     (route: string) => {
       onClose();
@@ -139,10 +129,8 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
     [navigateAfterClose],
   );
 
-  // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <>
-      {/* Overlay */}
       <div
         ref={overlayRef}
         onClick={onClose}
@@ -154,7 +142,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
         }`}
       />
 
-      {/* Drawer */}
       <aside
         ref={drawerRef}
         role="dialog"
@@ -167,12 +154,10 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        {/* Swipe hint — mobile only */}
         <div className="flex justify-center pt-3 pb-1 sm:hidden shrink-0">
           <div className="w-9 h-[3px] rounded-full bg-black/10" />
         </div>
 
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-black/10 shrink-0">
           <h2
             className="text-[18px] font-normal text-black leading-none"
@@ -199,12 +184,10 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
           <EmptyState onClose={onClose} lastFocusableRef={lastFocusableRef} />
         ) : (
           <>
-            {/* Items list */}
             <div className="flex-1 overflow-y-auto overscroll-contain">
               <div className="divide-y divide-black/10">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-4 px-6 py-4 group">
-                    {/* Product image */}
                     <Link
                       href={ROUTES.product(
                         item.gender,
@@ -233,7 +216,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
                       </div>
                     </Link>
 
-                    {/* Info */}
                     <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
                       <Link
                         href={ROUTES.product(
@@ -246,11 +228,9 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
                       >
                         {item.name}
                       </Link>
-
                       <span className="text-[14px] font-semibold text-black tabular-nums">
                         ৳{item.price.toLocaleString()}
                       </span>
-
                       <Link
                         href={ROUTES.product(
                           item.gender,
@@ -265,7 +245,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
                       </Link>
                     </div>
 
-                    {/* Remove button */}
                     <button
                       onClick={() => removeItem(item.id)}
                       aria-label={`Remove ${item.name} from wishlist`}
@@ -278,8 +257,7 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="px-6 pt-4 pb-6 border-t border-black/10 shrink-0 space-y-3">
+            <div className="px-6 pt-4 pb-6 border-t border-black/10 shrink-0">
               <button
                 ref={lastFocusableRef}
                 onClick={goWishlist}
@@ -296,7 +274,6 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   );
 }
 
-// ─── Empty State ──────────────────────────────────────────────────────────────
 function EmptyState({
   onClose,
   lastFocusableRef,
@@ -309,7 +286,6 @@ function EmptyState({
       <div className="w-14 h-14 border border-black/15 flex items-center justify-center">
         <Heart size={20} strokeWidth={1} className="text-black" />
       </div>
-
       <div>
         <p
           className="text-[28px] font-normal text-black leading-tight mb-1"
@@ -319,7 +295,6 @@ function EmptyState({
         </p>
         <p className="text-[12px] text-black/60">Save items you love</p>
       </div>
-
       <button
         ref={lastFocusableRef}
         onClick={onClose}
