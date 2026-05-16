@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { getOrderById } from "@/lib/queries/admin";
-import { adminUpdateOrderStatus } from "@/app/actions/adminUpdateOrderStatus";
+import { adminUpdateOrderStatus } from "@/lib/actions/adminUpdateOrderStatus";
 
 const STATUS_OPTIONS = [
   "pending",

@@ -10,7 +10,7 @@ import {
   formatAddress,
   sendStatusEmail,
 } from "@/lib/utils/order";
-import { adminUpdateOrderStatus } from "@/app/actions/adminUpdateOrderStatus";
+import { adminUpdateOrderStatus } from "@/lib/actions/adminUpdateOrderStatus";
 
 type Props = {
   orders: AdminOrder[];

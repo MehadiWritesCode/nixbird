@@ -1,19 +1,18 @@
-import { Metadata } from 'next'
-import { createClient } from '@/lib/supabase/server'
-import ProductForm from '@/components/admin/ProductForm'
+import { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/utils/adminAuth";
+import { getAdminCategories } from "@/lib/queries/admin";
+import ProductForm from "@/components/admin/ProductForm";
 
 export const metadata: Metadata = {
-  title: 'Add Product — Admin',
+  title: "Add Product — Admin",
   robots: { index: false },
-}
+};
 
 export default async function NewProductPage() {
-  const supabase = await createClient()
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('id, name, slug, gender')
-    .eq('is_active', true)
-    .order('sort_order')
+  const auth = await requireAdmin();
+  if (!auth.authorized) redirect(auth.redirectTo);
 
-  return <ProductForm categories={categories ?? []} />
+  const categories = await getAdminCategories();
+  return <ProductForm categories={categories} />;
 }

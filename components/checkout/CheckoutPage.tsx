@@ -9,7 +9,7 @@ import { BackLink } from "@/components/ui/BackLink";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
 import { calculateShipping } from "@/constants/shipping_fee";
 
-import { placeOrder } from "@/app/actions/placeOrder";
+import { placeOrder } from "@/lib/actions/placeOrder";
 import { AddressSection } from "./AddressSection";
 import { PaymentSection } from "./PaymentSection";
 import { NotesSection } from "./NotesSection";

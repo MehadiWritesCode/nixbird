@@ -1,25 +1,14 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import AdminSidebar from '@/components/layout/AdminSidebar'
-import { ROLES } from '@/constants/roles'
+import { redirect } from "next/navigation";
+import AdminSidebar from "@/components/layout/AdminSidebar";
+import { requireAdmin } from "@/lib/utils/adminAuth";
 
 export default async function AdminLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) redirect('/login')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.role !== ROLES.ADMIN) redirect('/')
+  const auth = await requireAdmin();
+  if (!auth.authorized) redirect(auth.redirectTo);
 
   return (
     <div className="min-h-screen flex bg-stone-50">
@@ -28,5 +17,5 @@ export default async function AdminLayout({
         {children}
       </main>
     </div>
-  )
+  );
 }

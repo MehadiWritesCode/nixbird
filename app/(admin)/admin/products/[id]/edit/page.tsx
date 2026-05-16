@@ -1,20 +1,24 @@
-import { notFound } from 'next/navigation'
-import { getProductById } from '@/lib/queries/admin'
-import { getCategories } from '@/lib/queries/categories'
-import EditProductForm from './EditProductForm'
+// app/admin/products/[id]/edit/page.tsx
+import { notFound, redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/utils/adminAuth";
+import { getProductById, getAdminCategories } from "@/lib/queries/admin";
+import ProductForm from "@/components/admin/ProductForm";
 
 type Props = {
-  params: Promise<{ id: string }>
-}
+  params: Promise<{ id: string }>;
+};
 
 export default async function EditProductPage({ params }: Props) {
-  const { id } = await params
+  const auth = await requireAdmin();
+  if (!auth.authorized) redirect(auth.redirectTo);
+
+  const { id } = await params;
   const [product, categories] = await Promise.all([
     getProductById(id),
-    getCategories(),
-  ])
+    getAdminCategories(),
+  ]);
 
-  if (!product) notFound()
+  if (!product) notFound();
 
-  return <EditProductForm product={product} categories={categories} />
+  return <ProductForm product={product} categories={categories} />;
 }

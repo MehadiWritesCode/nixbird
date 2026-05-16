@@ -23,8 +23,6 @@ export type DashboardStats = {
   statusCounts: { status: string; count: number }[];
 };
 
-// lib/queries/admin.ts — replace getDashboardStats with this version
-
 export async function getDashboardStats(): Promise<DashboardStats> {
   const auth = await requireAdmin();
   if (!auth.authorized) return emptyStats();
@@ -97,7 +95,6 @@ function emptyStats(): DashboardStats {
   };
 }
 
-// Returns zeroed stats instead of leaking data to non-admins
 export type AdminProduct = Tables<"products"> & {
   categories: Pick<Tables<"categories">, "id" | "name" | "slug"> | null;
   product_variants?: {
@@ -110,6 +107,9 @@ export type AdminProduct = Tables<"products"> & {
 };
 
 export async function getAdminProducts(): Promise<AdminProduct[]> {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return [];
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
@@ -122,6 +122,9 @@ export async function getAdminProducts(): Promise<AdminProduct[]> {
 }
 
 export async function deleteProduct(id: string) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
   const supabase = await createClient();
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (!error) revalidateShop();
@@ -129,6 +132,9 @@ export async function deleteProduct(id: string) {
 }
 
 export async function toggleProductActive(id: string, is_active: boolean) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("products")
@@ -139,6 +145,13 @@ export async function toggleProductActive(id: string, is_active: boolean) {
 }
 
 export async function updateVariantStock(variantId: string, stock: number) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  if (!Number.isInteger(stock) || stock < 0) {
+    return { error: new Error("Stock must be a non-negative integer") };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("product_variants")
@@ -149,6 +162,9 @@ export async function updateVariantStock(variantId: string, stock: number) {
 }
 
 export async function deleteVariant(variantId: string) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("product_variants")
@@ -159,6 +175,9 @@ export async function deleteVariant(variantId: string) {
 }
 
 export async function getProductById(id: string): Promise<AdminProduct | null> {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return null;
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
@@ -185,6 +204,71 @@ export async function updateProduct(
     is_featured?: boolean;
   },
 ) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  if (!id) return { error: new Error("Product ID is required") };
+
+  // price validation
+  if (updates.price !== undefined) {
+    if (typeof updates.price !== "number" || updates.price <= 0) {
+      return { error: new Error("Price must be a positive number") };
+    }
+  }
+
+  // discount_price < price
+  if (updates.discount_price != null) {
+    if (
+      typeof updates.discount_price !== "number" ||
+      updates.discount_price <= 0
+    ) {
+      return { error: new Error("Discount price must be a positive number") };
+    }
+    // Need current price if not being updated simultaneously
+    const checkPrice = updates.price;
+    if (checkPrice !== undefined && updates.discount_price >= checkPrice) {
+      return {
+        error: new Error("Discount price must be less than the regular price"),
+      };
+    }
+    if (checkPrice === undefined) {
+      // Fetch current price to compare
+      const supabase = await createClient();
+      const { data: existing } = await supabase
+        .from("products")
+        .select("price")
+        .eq("id", id)
+        .single();
+      if (existing && updates.discount_price >= existing.price) {
+        return {
+          error: new Error(
+            "Discount price must be less than the regular price",
+          ),
+        };
+      }
+    }
+  }
+
+  // gender enum
+  if (
+    updates.gender !== undefined &&
+    !["men", "women"].includes(updates.gender)
+  ) {
+    return { error: new Error("Invalid gender value") };
+  }
+
+  // category_id exists check
+  if (updates.category_id !== undefined) {
+    const supabase = await createClient();
+    const { data: cat } = await supabase
+      .from("categories")
+      .select("id")
+      .eq("id", updates.category_id)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (!cat) return { error: new Error("Invalid or inactive category") };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("products")
@@ -198,7 +282,7 @@ export async function updateProduct(
 
 export type AdminOrder = {
   id: string;
-  user_id: string | null; // auth থেকে email আনতে লাগবে
+  user_id: string | null;
   status: string | null;
   total_price: number;
   notes: string | null;
@@ -214,8 +298,6 @@ export type AdminOrder = {
     division: string;
   } | null;
 };
-
-// lib/queries/admin.ts — replace getAdminOrders with this version
 
 export async function getAdminOrders(): Promise<AdminOrder[]> {
   const auth = await requireAdmin();
@@ -239,6 +321,9 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
 }
 
 export async function updateOrderStatus(id: string, status: string) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("orders")
@@ -246,8 +331,6 @@ export async function updateOrderStatus(id: string, status: string) {
     .eq("id", id);
   return { error };
 }
-
-// Also add getOrderById with admin guard
 
 export async function getOrderById(id: string) {
   const auth = await requireAdmin();
@@ -271,6 +354,9 @@ export async function getOrderById(id: string) {
   if (error) return null;
   return data;
 }
+
+// ─── AdminCategory ────────────────────────────────────────────────────────────
+
 export type AdminCategory = {
   id: string;
   name: string;
@@ -281,7 +367,14 @@ export type AdminCategory = {
   created_at: string | null;
 };
 
+function isValidSlug(slug: string): boolean {
+  return /^[a-z0-9-]+$/.test(slug);
+}
+
 export async function getAdminCategories(): Promise<AdminCategory[]> {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return [];
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
@@ -298,20 +391,65 @@ export async function createCategory(data: {
   gender: string;
   sort_order: number;
 }) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  const name = data.name.trim();
+  const slug = data.slug.trim();
+
+  if (!name || !slug) return { error: new Error("Name and slug are required") };
+  if (!isValidSlug(slug))
+    return {
+      error: new Error(
+        "Slug must be lowercase letters, numbers, and hyphens only",
+      ),
+    };
+  if (!["men", "women"].includes(data.gender))
+    return { error: new Error("Invalid gender value") };
+
   const supabase = await createClient();
-  const { error } = await supabase.from("categories").insert(data);
+  const { error } = await supabase
+    .from("categories")
+    .insert({ ...data, name, slug });
   if (!error) revalidateShop();
   return { error };
 }
 
 export async function updateCategory(id: string, data: Partial<AdminCategory>) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  if (!id) return { error: new Error("ID is required") };
+
+  const updates: Partial<AdminCategory> = {};
+  if (data.name !== undefined) {
+    const name = data.name.trim();
+    if (!name) return { error: new Error("Name cannot be empty") };
+    updates.name = name;
+  }
+  if (data.slug !== undefined) {
+    const slug = data.slug.trim();
+    if (!isValidSlug(slug)) return { error: new Error("Invalid slug format") };
+    updates.slug = slug;
+  }
+  if (data.is_active !== undefined) updates.is_active = data.is_active;
+  if (data.sort_order !== undefined) updates.sort_order = data.sort_order;
+
   const supabase = await createClient();
-  const { error } = await supabase.from("categories").update(data).eq("id", id);
+  const { error } = await supabase
+    .from("categories")
+    .update(updates)
+    .eq("id", id);
   if (!error) revalidateShop();
   return { error };
 }
 
 export async function deleteCategory(id: string) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  if (!id) return { error: new Error("ID is required") };
+
   const supabase = await createClient();
   const { error } = await supabase.from("categories").delete().eq("id", id);
   if (!error) revalidateShop();
