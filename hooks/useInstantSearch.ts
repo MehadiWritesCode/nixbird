@@ -1,30 +1,59 @@
 import { useState, useEffect, useRef, startTransition } from "react";
-import { Product } from "@/lib/queries/products";
+import type { Product } from "@/lib/queries/products";
+import {
+  MAX_QUERY_LEN,
+  MIN_QUERY_LEN,
+  DEBOUNCE_MS,
+  INSTANT_LIMIT,
+} from "@/types/searchTypes";
 
-const MAX_QUERY_LEN = 100; // mirrors SearchPanel.tsx and SearchResults.tsx
+// ─── Security fix: strong runtime type guard ──────────────────────────────────
 
-// ─── Type guard ───────────────────────────────────────────────────────────────
+function isProduct(item: unknown): item is Product {
+  if (!item || typeof item !== "object") return false;
+  const p = item as Record<string, unknown>;
+  return (
+    typeof p.id === "string" &&
+    typeof p.name === "string" &&
+    typeof p.slug === "string" &&
+    typeof p.price === "number" &&
+    (p.discount_price === null || typeof p.discount_price === "number") &&
+    (p.gender === "men" || p.gender === "women" || p.gender === "unisex")
+  );
+}
 
 function isProductArray(data: unknown): data is Product[] {
-  return Array.isArray(data);
+  return Array.isArray(data) && data.every(isProduct);
+}
+
+// ─── Security fix: clamp limit to a safe server-side max ─────────────────────
+
+const MAX_LIMIT = INSTANT_LIMIT; // 48 — mirrors server-side cap
+
+function safeLimit(n: number): number {
+  return Math.min(Math.max(1, Math.floor(n)), MAX_LIMIT);
 }
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
-export function useInstantSearch(query: string, enabled: boolean) {
+export function useInstantSearch(query: string, enabled: boolean, limit = 20) {
   const [results, setResults] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
+
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  // Clamp limit once so it's stable across renders
+  const clampedLimit = safeLimit(limit);
 
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (abortRef.current) abortRef.current.abort();
 
-    // Cap query length before any processing
+    // Security fix: trim + slice query BEFORE using it
     const safeQuery = query.trim().slice(0, MAX_QUERY_LEN);
 
-    if (!enabled || safeQuery.length < 2) {
+    if (!enabled || safeQuery.length < MIN_QUERY_LEN) {
       startTransition(() => {
         setResults([]);
         setLoading(false);
@@ -39,11 +68,11 @@ export function useInstantSearch(query: string, enabled: boolean) {
       abortRef.current = controller;
 
       try {
-        const res = await fetch(
-          `/api/products?q=${encodeURIComponent(safeQuery)}&limit=4`,
-          { signal: controller.signal },
-        );
+        const url = `/api/products?q=${encodeURIComponent(safeQuery)}&limit=${clampedLimit}`;
 
+        const res = await fetch(url, { signal: controller.signal });
+
+        // Only accept 200 — don't silently swallow 4xx/5xx bodies
         if (!res.ok) {
           startTransition(() => {
             setResults([]);
@@ -54,21 +83,38 @@ export function useInstantSearch(query: string, enabled: boolean) {
 
         const data: unknown = await res.json();
 
+        // Security fix: strong validation — reject malformed payloads entirely
+        if (!isProductArray(data)) {
+          console.warn(
+            "[useInstantSearch] Unexpected API response shape",
+            data,
+          );
+          startTransition(() => {
+            setResults([]);
+            setLoading(false);
+          });
+          return;
+        }
+
         startTransition(() => {
-          setResults(isProductArray(data) ? data.slice(0, 4) : []);
+          // Slice again client-side as a defence-in-depth measure
+          setResults(data.slice(0, clampedLimit));
           setLoading(false);
         });
-      } catch {
-        // AbortError from cleanup or network failure — safe to ignore
+      } catch (err) {
+        // Ignore intentional aborts; log everything else
+        if (err instanceof Error && err.name !== "AbortError") {
+          console.error("[useInstantSearch] Fetch error", err);
+        }
         startTransition(() => setLoading(false));
       }
-    }, 280);
+    }, DEBOUNCE_MS);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       if (abortRef.current) abortRef.current.abort();
     };
-  }, [query, enabled]);
+  }, [query, enabled, clampedLimit]);
 
   return { results, loading };
 }

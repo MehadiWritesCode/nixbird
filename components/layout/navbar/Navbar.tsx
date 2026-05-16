@@ -27,7 +27,7 @@ import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { Category } from "@/lib/queries/categories";
 import MegaMenu from "./MegaMenu";
-import SearchPanel from "./SearchPanel";
+import SearchOverlay from "@/components/search/SearchOverlay";
 import MobileSidebar from "./MobileSidebar";
 import CartDrawer from "@/components/cart/CartDrawer";
 import WishlistDrawer from "@/components/wishlist/WishlistDrawer";
@@ -54,7 +54,6 @@ const NAV_LINKS = [
 export default function Navbar({ menCategories }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [wishlistDrawerOpen, setWishlistDrawerOpen] = useState(false);
@@ -67,7 +66,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const cartCount = useCartStore((s) => s.totalItems());
   const wishlistCount = useWishlistStore((s) => s.totalItems());
   const hydrated = useHydrated();
-
   const roleCache = useRef<number | null>(null);
 
   const isCart = pathname === ROUTES.cart;
@@ -78,36 +76,35 @@ export default function Navbar({ menCategories }: NavbarProps) {
     setTimeout(() => setter(false), 2000);
   }, []);
 
+  // Close drawers on route change
   useEffect(() => {
     startTransition(() => {
       setMobileOpen(false);
       setSearchOpen(false);
-      setSearchQuery("");
     });
   }, [pathname]);
 
+  // Scroll shadow
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
+  // Mobile sidebar scroll lock only (SearchOverlay handles its own)
   useEffect(() => {
-    document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
+    document.body.style.overflow = mobileOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [mobileOpen, searchOpen]);
+  }, [mobileOpen]);
 
   useEffect(() => {
     roleCache.current = null;
   }, [user?.id]);
 
   const closeSearch = useCallback(() => {
-    startTransition(() => {
-      setSearchOpen(false);
-      setSearchQuery("");
-    });
+    startTransition(() => setSearchOpen(false));
   }, []);
 
   const openSearch = useCallback(() => {
@@ -141,9 +138,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
         return;
       }
       if (roleCache.current !== null) {
-        const dest =
-          roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile;
-        router.push(dest);
+        router.push(
+          roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile,
+        );
         return;
       }
       const { createClient } = await import("@/lib/supabase/client");
@@ -154,9 +151,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
         .eq("id", user.id)
         .single();
       roleCache.current = Number(data?.role ?? ROLES.USER);
-      const dest =
-        roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile;
-      router.push(dest);
+      router.push(
+        roleCache.current === ROLES.ADMIN ? ROUTES.dashboard : ROUTES.profile,
+      );
     },
     [user, router],
   );
@@ -205,7 +202,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
                   <Link
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400`}
+                    className="text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
                   >
                     {link.label}
                     <span
@@ -235,6 +232,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
               onClick={searchOpen ? closeSearch : openSearch}
               className={actionBtnClass}
               aria-label={searchOpen ? "Close search" : "Open search"}
+              aria-expanded={searchOpen}
             >
               {searchOpen ? (
                 <IconX size={22} stroke={1.5} />
@@ -323,15 +321,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
             </button>
           </div>
         </div>
-
-        {/* Search Panel */}
-        {searchOpen && (
-          <SearchPanel
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            onClose={closeSearch}
-          />
-        )}
       </nav>
 
       {/* Mobile Sidebar */}
@@ -345,11 +334,13 @@ export default function Navbar({ menCategories }: NavbarProps) {
         onUserClick={handleUserClick}
       />
 
+      {/* Search Overlay — outside nav to avoid z-index conflicts */}
+      <SearchOverlay open={searchOpen} onClose={closeSearch} />
+
       <CartDrawer
         open={cartDrawerOpen}
         onClose={() => setCartDrawerOpen(false)}
       />
-
       <WishlistDrawer
         open={wishlistDrawerOpen}
         onClose={() => setWishlistDrawerOpen(false)}
