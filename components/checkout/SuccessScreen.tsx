@@ -1,11 +1,10 @@
+// SuccessScreen.tsx — Purchase useEffect সরানো হয়েছে
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { CheckCircle, MessageCircle, ArrowRight } from "lucide-react";
 import { BackLink } from "@/components/ui/BackLink";
 import { ROUTES } from "@/constants/routes";
-import { useServerTrack } from "@/hooks/ss-tracking/useServerTrack";
 
 type Props = {
   orderId: string;
@@ -17,37 +16,7 @@ type Props = {
   onOpenWhatsApp: () => void;
 };
 
-export function SuccessScreen({
-  orderId,
-  orderTotal,
-  orderItems,
-  userEmail,
-  userPhone,
-  onOpenWhatsApp,
-}: Props) {
-  const { track } = useServerTrack();
-
-  useEffect(() => {
-    track("Purchase", {
-      customData: {
-        orderId,
-        value: orderTotal,
-        currency: "BDT",
-        contentIds: orderItems?.map((i) => i.productId),
-        contents: orderItems?.map((i) => ({
-          id: i.productId,
-          quantity: i.quantity,
-          itemPrice: i.price,
-        })),
-        numItems: orderItems?.length,
-      },
-      userData: {
-        email: userEmail,
-        phone: userPhone,
-      },
-    });
-  }, []);
-
+export function SuccessScreen({ orderId, onOpenWhatsApp }: Props) {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <div className="px-4 sm:px-8 pt-6">

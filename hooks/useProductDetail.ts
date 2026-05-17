@@ -6,6 +6,7 @@ import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
+import { useServerTrack } from "@/hooks/ss-tracking/useServerTrack";
 import { Product } from "@/lib/queries/products";
 
 export function useProductDetail(product: Product) {
@@ -29,6 +30,7 @@ export function useProductDetail(product: Product) {
   const { addItem, items } = useCartStore();
   const { addItem: addWishlist, removeItem, isWishlisted } = useWishlistStore();
   const { addProduct } = useRecentlyViewed(product.id);
+  const { track } = useServerTrack();
 
   const category = product.categories;
   const wishlisted = isWishlisted(product.id);
@@ -217,12 +219,49 @@ export function useProductDetail(product: Product) {
 
   const handleAddToCart = () => {
     if (!validateForCart()) return;
-    addItem(buildCartItem());
+    const item = buildCartItem();
+    addItem(item);
+
+    track("AddToCart", {
+      customData: {
+        contentIds: [product.id],
+        contentName: product.name,
+        contentType: "product",
+        value: item.price,
+        currency: "BDT",
+        contents: [
+          {
+            id: product.id,
+            quantity: 1,
+            itemPrice: item.price,
+          },
+        ],
+      },
+    });
   };
 
   const handleBuyNow = () => {
     if (!validateForCart()) return;
-    addItem(buildCartItem());
+    const item = buildCartItem();
+    addItem(item);
+
+    track("AddToCart", {
+      customData: {
+        contentIds: [product.id],
+        contentName: product.name,
+        contentType: "product",
+        value: item.price,
+        currency: "BDT",
+        contents: [
+          {
+            id: product.id,
+            quantity: 1,
+            itemPrice: item.price,
+          },
+        ],
+      },
+    });
+
     router.push(ROUTES.checkout);
   };
 

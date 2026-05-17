@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createClient } from "@supabase/supabase-js";
+import { sendCAPIEvent } from "@/lib/tracking/meta-capi";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -85,7 +86,6 @@ export async function POST(req: NextRequest) {
     };
 
     const config = statusConfig[status];
-
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nixbird.com";
 
     const html = buildEmailHtml({
@@ -99,23 +99,56 @@ export async function POST(req: NextRequest) {
       siteUrl,
     });
 
-    const { data, error } = await resend.emails.send({
-      from: "Nixbird <orders@nixbird.com>",
-      to: customerEmail,
-      subject: config.subject,
-      html,
-      headers: {
-        "List-Unsubscribe": `<mailto:support@nixbird.com?subject=unsubscribe>`,
-        "X-Entity-Ref-ID": orderId,
-      },
-    });
+    const [emailResult] = await Promise.allSettled([
+      resend.emails.send({
+        from: "Nixbird <orders@nixbird.com>",
+        to: customerEmail,
+        subject: config.subject,
+        html,
+        headers: {
+          "List-Unsubscribe": `<mailto:support@nixbird.com?subject=unsubscribe>`,
+          "X-Entity-Ref-ID": orderId,
+        },
+      }),
 
-    if (error) {
-      console.error("[Resend Error]", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      // Purchase event শুধু "confirmed" status-এ একবারই fire হবে
+      status === "confirmed"
+        ? sendCAPIEvent({
+            eventName: "Purchase",
+            eventId: orderId,
+            eventSourceUrl: `${siteUrl}/checkout`,
+            userData: {
+              email: customerEmail,
+              externalId: userId,
+            },
+            customData: {
+              orderId,
+              value: totalPrice,
+              currency: "BDT",
+              contentType: "product",
+            },
+          })
+        : Promise.resolve({ success: true }),
+    ]);
+
+    if (emailResult.status === "rejected") {
+      console.error("[Resend Error]", emailResult.reason);
+      return NextResponse.json(
+        { error: "Failed to send email" },
+        { status: 500 },
+      );
     }
 
-    return NextResponse.json({ success: true, id: data?.id });
+    const emailData = emailResult.value;
+    if (emailData.error) {
+      console.error("[Resend Error]", emailData.error);
+      return NextResponse.json(
+        { error: emailData.error.message },
+        { status: 500 },
+      );
+    }
+
+    return NextResponse.json({ success: true, id: emailData.data?.id });
   } catch (err) {
     console.error("[Email Route Error]", err);
     return NextResponse.json(
@@ -152,7 +185,6 @@ function buildEmailHtml({
     cancelled: "বাতিল",
   };
 
-  // Convert hex to rgb for rgba() usage (avoids hex opacity trick)
   const hexToRgb = (hex: string) => {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
