@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Users,
   Tag,
+  Ticket,
   LogOut,
   ExternalLink,
   Menu,
@@ -24,6 +25,7 @@ const navItems = [
   { label: "Orders", href: ROUTES.adminOrders, icon: ClipboardList },
   { label: "Categories", href: ROUTES.adminCategories, icon: Tag },
   { label: "Users", href: ROUTES.adminUsers, icon: Users },
+  { label: "Coupons", href: ROUTES.adminCoupons, icon: Ticket },
 ];
 
 function SidebarContent({
@@ -45,10 +47,10 @@ function SidebarContent({
           <Image
             src="/logo.png"
             alt="Nixbird"
-            width={120}
+            width={80}
             height={30}
             priority
-            style={{ width: "120px", height: "auto" }}
+            style={{ width: "80px", height: "auto" }}
           />
         </Link>
         <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400 mt-0.5">

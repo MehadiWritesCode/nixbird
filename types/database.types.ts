@@ -136,6 +136,120 @@ export type Database = {
         };
         Relationships: [];
       };
+      coupon_usages: {
+        Row: {
+          coupon_id: string;
+          discount_applied: number;
+          id: string;
+          order_id: string | null;
+          used_at: string | null;
+          user_id: string;
+        };
+        Insert: {
+          coupon_id: string;
+          discount_applied: number;
+          id?: string;
+          order_id?: string | null;
+          used_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          coupon_id?: string;
+          discount_applied?: number;
+          id?: string;
+          order_id?: string | null;
+          used_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coupon_usages_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: false;
+            referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupon_usages_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupon_usages_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      coupons: {
+        Row: {
+          code: string;
+          coupon_type: string;
+          created_at: string | null;
+          created_by: string | null;
+          description: string | null;
+          discount_type: string;
+          discount_value: number;
+          id: string;
+          is_active: boolean;
+          max_discount_amount: number | null;
+          max_uses_per_user: number;
+          max_uses_total: number | null;
+          min_order_amount: number;
+          updated_at: string | null;
+          valid_from: string;
+          valid_until: string | null;
+        };
+        Insert: {
+          code: string;
+          coupon_type?: string;
+          created_at?: string | null;
+          created_by?: string | null;
+          description?: string | null;
+          discount_type: string;
+          discount_value: number;
+          id?: string;
+          is_active?: boolean;
+          max_discount_amount?: number | null;
+          max_uses_per_user?: number;
+          max_uses_total?: number | null;
+          min_order_amount?: number;
+          updated_at?: string | null;
+          valid_from?: string;
+          valid_until?: string | null;
+        };
+        Update: {
+          code?: string;
+          coupon_type?: string;
+          created_at?: string | null;
+          created_by?: string | null;
+          description?: string | null;
+          discount_type?: string;
+          discount_value?: number;
+          id?: string;
+          is_active?: boolean;
+          max_discount_amount?: number | null;
+          max_uses_per_user?: number;
+          max_uses_total?: number | null;
+          min_order_amount?: number;
+          updated_at?: string | null;
+          valid_from?: string;
+          valid_until?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coupons_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       order_items: {
         Row: {
           color: string;
@@ -204,7 +318,9 @@ export type Database = {
         Row: {
           address_id: string | null;
           bkash_trx_id: string | null;
+          coupon_id: string | null;
           created_at: string | null;
+          discount_amount: number | null;
           id: string;
           notes: string | null;
           payment_method: string;
@@ -216,7 +332,9 @@ export type Database = {
         Insert: {
           address_id?: string | null;
           bkash_trx_id?: string | null;
+          coupon_id?: string | null;
           created_at?: string | null;
+          discount_amount?: number | null;
           id?: string;
           notes?: string | null;
           payment_method?: string;
@@ -228,7 +346,9 @@ export type Database = {
         Update: {
           address_id?: string | null;
           bkash_trx_id?: string | null;
+          coupon_id?: string | null;
           created_at?: string | null;
+          discount_amount?: number | null;
           id?: string;
           notes?: string | null;
           payment_method?: string;
@@ -243,6 +363,13 @@ export type Database = {
             columns: ["address_id"];
             isOneToOne: false;
             referencedRelation: "addresses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: false;
+            referencedRelation: "coupons";
             referencedColumns: ["id"];
           },
           {
@@ -355,6 +482,8 @@ export type Database = {
         Row: {
           avatar_url: string | null;
           created_at: string | null;
+          first_login_coupon_claimed: boolean | null;
+          first_login_coupon_id: string | null;
           full_name: string | null;
           id: string;
           phone: string | null;
@@ -365,6 +494,8 @@ export type Database = {
         Insert: {
           avatar_url?: string | null;
           created_at?: string | null;
+          first_login_coupon_claimed?: boolean | null;
+          first_login_coupon_id?: string | null;
           full_name?: string | null;
           id: string;
           phone?: string | null;
@@ -375,6 +506,8 @@ export type Database = {
         Update: {
           avatar_url?: string | null;
           created_at?: string | null;
+          first_login_coupon_claimed?: boolean | null;
+          first_login_coupon_id?: string | null;
           full_name?: string | null;
           id?: string;
           phone?: string | null;
@@ -382,13 +515,22 @@ export type Database = {
           tier?: string | null;
           updated_at?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "profiles_first_login_coupon_id_fkey";
+            columns: ["first_login_coupon_id"];
+            isOneToOne: false;
+            referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      claim_first_login_coupon: { Args: { p_user_id: string }; Returns: Json };
       create_order_atomic: {
         Args: {
           p_address_id: string;
@@ -404,6 +546,14 @@ export type Database = {
       deduct_stock: {
         Args: { p_quantity: number; p_variant_id: string };
         Returns: undefined;
+      };
+      validate_coupon: {
+        Args: {
+          p_coupon_code: string;
+          p_order_total: number;
+          p_user_id: string;
+        };
+        Returns: Json;
       };
     };
     Enums: {

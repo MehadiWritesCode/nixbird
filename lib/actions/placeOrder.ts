@@ -31,6 +31,8 @@ export type PlaceOrderInput = {
   bkashTrxId?: string;
   notes?: string;
   items: CartItemInput[];
+  couponId?: string; // optional — set when a coupon is applied
+  discountAmount?: number; // optional — client-side hint; server re-validates
 };
 
 export type PlaceOrderResult =
@@ -223,9 +225,45 @@ export async function placeOrder(
     0,
   );
   const shipping = calculateShipping(address.district, subtotal);
-  const totalPrice = subtotal + shipping;
 
-  // ── 9. Atomic order creation ─────────────────────────────────────────────────
+  // ── 9. Server-side coupon re-validation ──────────────────────────────────────
+  let serverDiscount = 0;
+  let validatedCouponId: string | null = null;
+
+  if (input.couponId && isValidUUID(input.couponId)) {
+    // Fetch coupon from DB to get its code for re-validation
+    const { data: couponRow } = await supabase
+      .from("coupons")
+      .select("code")
+      .eq("id", input.couponId)
+      .single();
+
+    if (couponRow?.code) {
+      // Re-run validate_coupon RPC on the server with the true subtotal
+      const { data: couponCheck } = await supabase.rpc("validate_coupon", {
+        p_coupon_code: couponRow.code,
+        p_user_id: user.id,
+        p_order_total: subtotal,
+      });
+
+      const result = couponCheck as {
+        valid: boolean;
+        discount_amount?: number;
+        coupon_id?: string;
+      } | null;
+
+      if (result?.valid && result.coupon_id === input.couponId) {
+        serverDiscount = result.discount_amount ?? 0;
+        validatedCouponId = input.couponId;
+      }
+      // If coupon fails server re-validation, we silently ignore it
+      // (order still goes through, just without discount)
+    }
+  }
+
+  const totalPrice = Math.max(0, subtotal + shipping - serverDiscount);
+
+  // ── 10. Atomic order creation ─────────────────────────────────────────────────
   const { data: orderResult, error: txError } = await supabase.rpc(
     "create_order_atomic",
     {
@@ -251,6 +289,16 @@ export async function placeOrder(
       success: false,
       error: "Failed to place order. Please try again.",
     };
+  }
+
+  // ── 11. Record coupon usage if applicable ─────────────────────────────────────
+  if (validatedCouponId && serverDiscount > 0) {
+    await supabase.from("coupon_usages").insert({
+      coupon_id: validatedCouponId,
+      user_id: user.id,
+      order_id: orderResult as string,
+      discount_applied: serverDiscount,
+    });
   }
 
   revalidatePath("/orders");

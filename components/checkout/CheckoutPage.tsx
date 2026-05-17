@@ -19,6 +19,7 @@ import { PaymentSection } from "./PaymentSection";
 import { NotesSection } from "./NotesSection";
 import { OrderSummary } from "./OrderSummary";
 import { SuccessScreen } from "./SuccessScreen";
+import CouponInput from "./CuponInput";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -33,6 +34,11 @@ export type NewAddressFormState = {
   phone: string;
   label: "home" | "office" | "other";
   address_line: string;
+};
+
+type AppliedCoupon = {
+  couponId: string;
+  discountAmount: number;
 };
 
 type Props = { addresses: UserAddress[]; userId: string };
@@ -77,12 +83,21 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   const [success, setSuccess] = useState(false);
   const [orderId, setOrderId] = useState("");
 
+  // ── Coupon state ───────────────────────────────────────────────────────────
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
+    null,
+  );
+
+  // ── Derived totals ─────────────────────────────────────────────────────────
   const selectedAddressData = addresses.find((a) => a.id === selectedAddress);
+  const subtotal = totalPrice();
   const shipping = calculateShipping(
     selectedAddressData?.district ?? "",
-    totalPrice(),
+    subtotal,
   );
-  const total = totalPrice() + shipping;
+  const discount = appliedCoupon?.discountAmount ?? 0;
+  const total = subtotal + shipping - discount;
+
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
   // ── WhatsApp message ───────────────────────────────────────────────────────
@@ -101,11 +116,12 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       paymentMethod === "bkash"
         ? `bKash TRX ID: ${bkashTrxId}`
         : "Cash on Delivery";
-    const msg = `🛍️ *New Order — Nixbird*\n\nOrder ID: #${oId.slice(0, 8).toUpperCase()}\n\n*Items:*\n${itemsText}\n\nSubtotal: ৳${totalPrice().toLocaleString()}\nShipping: ৳${shipping}\n*Total: ৳${total.toLocaleString()}*\n\n*Delivery Address:*\n${addressText}\n\n*Payment:* ${paymentText}${notes ? `\n\n*Notes:* ${notes}` : ""}`;
+    const discountText = discount > 0 ? `\nDiscount: -৳${discount}` : "";
+    const msg = `🛍️ *New Order — Nixbird*\n\nOrder ID: #${oId.slice(0, 8).toUpperCase()}\n\n*Items:*\n${itemsText}\n\nSubtotal: ৳${subtotal.toLocaleString()}${discountText}\nShipping: ৳${shipping}\n*Total: ৳${total.toLocaleString()}*\n\n*Delivery Address:*\n${addressText}\n\n*Payment:* ${paymentText}${notes ? `\n\n*Notes:* ${notes}` : ""}`;
     return encodeURIComponent(msg);
   };
 
-  // ── Address form validation — uses shared validator ────────────────────────
+  // ── Address form validation ────────────────────────────────────────────────
   const validateNewAddress = (): boolean => {
     const errors = validateAddress({
       full_name: newAddressForm.full_name,
@@ -187,6 +203,8 @@ export default function CheckoutPage({ addresses, userId }: Props) {
         bkashTrxId: bkashTrxId.trim(),
         notes: notes.trim(),
         items,
+        couponId: appliedCoupon?.couponId,
+        discountAmount: appliedCoupon?.discountAmount,
       });
 
       if (!result.success) {
@@ -279,12 +297,23 @@ export default function CheckoutPage({ addresses, userId }: Props) {
               setBkashTrxId={setBkashTrxId}
             />
             <NotesSection notes={notes} setNotes={setNotes} />
+
+            {/* ── Coupon ── */}
+            <CouponInput
+              userId={userId}
+              orderTotal={subtotal}
+              onCouponApplied={(couponId, discountAmount) =>
+                setAppliedCoupon({ couponId, discountAmount })
+              }
+              onCouponRemoved={() => setAppliedCoupon(null)}
+            />
           </div>
 
           <OrderSummary
             items={items}
-            totalPrice={totalPrice()}
+            totalPrice={subtotal}
             shipping={shipping}
+            discount={discount}
             total={total}
             error={error}
             loading={isPending}

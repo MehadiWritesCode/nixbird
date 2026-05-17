@@ -17,6 +17,7 @@ export const ROUTES = {
   adminNewProduct: "/admin/products/new",
   adminOrders: "/admin/orders",
   adminCategories: "/admin/categories",
+  adminCoupons: "/admin/cupons",
   adminUsers: "/admin/users",
   checkout: "/checkout",
 } as const;

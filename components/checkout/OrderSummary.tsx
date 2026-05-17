@@ -23,6 +23,7 @@ type Props = {
   items: CartItem[];
   totalPrice: number;
   shipping: number;
+  discount?: number;
   total: number;
   error: string;
   loading: boolean;
@@ -37,6 +38,7 @@ export function OrderSummary({
   items,
   totalPrice,
   shipping,
+  discount = 0,
   total,
   error,
   loading,
@@ -193,6 +195,23 @@ export function OrderSummary({
             </span>
           )}
         </div>
+
+        {/* Discount row — only shown when a coupon is applied */}
+        {discount > 0 && (
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] tracking-[0.1em] uppercase text-emerald-600 font-medium">
+                Discount
+              </span>
+              <span className="text-[9px] tracking-[0.08em] uppercase text-emerald-600 font-medium border border-emerald-200 bg-emerald-50 px-1.5 py-0.5">
+                Coupon
+              </span>
+            </div>
+            <span className="text-[13px] tabular-nums text-emerald-600 font-semibold">
+              −৳{discount.toLocaleString()}
+            </span>
+          </div>
+        )}
 
         {/* Free shipping progress */}
         {shipping > 0 && (
