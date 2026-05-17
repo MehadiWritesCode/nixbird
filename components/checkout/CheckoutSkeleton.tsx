@@ -1,27 +1,25 @@
-/**
- * CheckoutSkeleton
- * Pixel-matched to CheckoutPage layout.
- * — Single shimmer keyframe, no animate-pulse conflict
- * — Dark-mode safe (CSS variable colors only)
- * — Responsive sweep width via clamp
- */
-
-function Shimmer({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+function Shimmer({
+  className = "",
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
     <div
       className={`shimmer-bone ${className}`}
       style={style}
       aria-hidden="true"
     />
-  )
+  );
 }
 
 function Section({
   children,
   action = false,
 }: {
-  children: React.ReactNode
-  action?: boolean
+  children: React.ReactNode;
+  action?: boolean;
 }) {
   return (
     <div className="bg-white border border-stone-200">
@@ -37,7 +35,7 @@ function Section({
       </div>
       <div className="px-5 sm:px-6 py-4 sm:py-5">{children}</div>
     </div>
-  )
+  );
 }
 
 export function CheckoutSkeleton() {
@@ -62,9 +60,12 @@ export function CheckoutSkeleton() {
 
       `}</style>
 
-      <div className="bg-white min-h-screen" aria-busy="true" aria-label="Loading checkout">
+      <div
+        className="bg-white min-h-screen"
+        aria-busy="true"
+        aria-label="Loading checkout"
+      >
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-24">
-
           {/* ── Page Header ── mirrors: flex items-end gap-4 mb-8/10 pb-5 border-b */}
           <div className="flex items-end gap-4 mb-8 sm:mb-10 pb-5 border-b border-stone-100">
             {/* Back button — square border box, not circle */}
@@ -78,10 +79,8 @@ export function CheckoutSkeleton() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 lg:gap-10 items-start">
-
             {/* ── Left column ── */}
             <div className="flex flex-col gap-4 sm:gap-5">
-
               {/* Address section */}
               <Section action>
                 {[0, 1].map((i) => (
@@ -134,7 +133,6 @@ export function CheckoutSkeleton() {
             {/* ── Right column — Order summary ── */}
             <div className="lg:sticky lg:top-24 space-y-3">
               <div className="border border-stone-200">
-
                 {/* Summary header */}
                 <div className="px-5 sm:px-6 py-5 border-b border-stone-100">
                   {/* "Your Selection" eyebrow */}
@@ -146,9 +144,15 @@ export function CheckoutSkeleton() {
                 {/* Item rows */}
                 <div className="px-5 sm:px-6 py-4 flex flex-col divide-y divide-stone-100">
                   {[0, 1].map((i) => (
-                    <div key={i} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                    <div
+                      key={i}
+                      className="flex gap-3 py-3 first:pt-0 last:pb-0"
+                    >
                       {/* Product image — real is w-10 h-13 (portrait) */}
-                      <Shimmer className="w-10 shrink-0" style={{ height: "52px" }} />
+                      <Shimmer
+                        className="w-10 shrink-0"
+                        style={{ height: "52px" }}
+                      />
                       <div className="flex-1 flex flex-col gap-2 pt-0.5">
                         <Shimmer className="w-28 h-2.5" />
                         {/* size · qty */}
@@ -187,7 +191,7 @@ export function CheckoutSkeleton() {
 
               {/* Trust signals */}
               <div className="border border-stone-100 p-4 space-y-3">
-              {(["w-36", "w-24", "w-40"] as const).map((w, i) => (
+                {(["w-36", "w-24", "w-40"] as const).map((w, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <Shimmer className="w-3.5 h-3.5 rounded-full shrink-0" />
                     <Shimmer className={`h-2 ${w}`} />
@@ -195,10 +199,9 @@ export function CheckoutSkeleton() {
                 ))}
               </div>
             </div>
-
           </div>
         </div>
       </div>
     </>
-  )
+  );
 }

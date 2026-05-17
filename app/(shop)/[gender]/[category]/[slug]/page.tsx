@@ -1,13 +1,3 @@
-/**
- * app/[gender]/[category]/[slug]/page.tsx
- *
- * Fixes vs original:
- *   ✓ SimilarProductsSection logs errors instead of silently swallowing them
- *   ✓ canonicalUrl constructed server-side and forwarded to ProductDetail
- *     (so ShareButton never falls back to an empty string on first render)
- *   ✓ generateStaticParams guards against products with missing category slug
- */
-
 export const revalidate = 3600;
 
 import { Suspense } from "react";

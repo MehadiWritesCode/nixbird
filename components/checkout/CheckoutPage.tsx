@@ -215,7 +215,17 @@ export default function CheckoutPage({ addresses, userId }: Props) {
   // ── Render ─────────────────────────────────────────────────────────────────
   if (success) {
     return (
-      <SuccessScreen orderId={orderId} onOpenWhatsApp={handleOpenWhatsApp} />
+      <SuccessScreen
+        orderId={orderId}
+        onOpenWhatsApp={handleOpenWhatsApp}
+        orderTotal={total}
+        orderItems={items.map((i) => ({
+          productId: i.id,
+          quantity: i.quantity,
+          price: i.price,
+        }))}
+        userPhone={selectedAddressData?.phone}
+      />
     );
   }
 

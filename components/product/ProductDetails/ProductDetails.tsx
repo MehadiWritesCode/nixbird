@@ -1,16 +1,9 @@
 "use client";
 
-/**
- * ProductDetail
- *
- * Fixes vs original:
- *   ✓ Accepts `canonicalUrl` from the server page and forwards it to
- *     any sharing surface (e.g. ShareButton inside ProductInfo), so the
- *     URL is never an empty string on first render.
- */
-
+import { useEffect } from "react";
 import { Product } from "@/lib/queries/products";
 import { useProductDetail } from "@/hooks/useProductDetail";
+import { useServerTrack } from "@/hooks/ss-tracking/useServerTrack";
 import ProductBreadcrumb from "./ProductBreadcrumb";
 import ProductImageGallery from "./ProductImageGallery";
 import ProductInfo from "./ProductInfo";
@@ -19,11 +12,12 @@ import SizeGuideDrawer from "../../ui/SizeguideDrawer";
 
 type Props = {
   product: Product;
-  /** Absolute canonical URL, server-provided. Passed down to sharing UI. */
   canonicalUrl?: string;
 };
 
 export default function ProductDetail({ product, canonicalUrl }: Props) {
+  const { track } = useServerTrack();
+
   const {
     selectedSize,
     setSelectedSize,
@@ -63,6 +57,18 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
     toggleWishlist,
     toggleAccordion,
   } = useProductDetail(product);
+
+  useEffect(() => {
+    track("ViewContent", {
+      customData: {
+        contentIds: [product.id],
+        contentName: product.name,
+        contentType: "product",
+        value: product.price,
+        currency: "BDT",
+      },
+    });
+  }, [product.id]);
 
   return (
     <>

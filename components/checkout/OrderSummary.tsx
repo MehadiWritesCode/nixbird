@@ -263,9 +263,6 @@ export function OrderSummary({
           )}
         </button>
 
-        {/* WhatsApp — uses its own handler, NOT onPlaceOrder directly.
-            Both buttons go through the same order flow so the order is
-            recorded in the DB before WhatsApp opens. */}
         <button
           onClick={onOpenWhatsApp}
           disabled={loading || items.length === 0}

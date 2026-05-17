@@ -70,6 +70,42 @@ export type Database = {
           },
         ];
       };
+      capi_events: {
+        Row: {
+          created_at: string;
+          error: string | null;
+          event_id: string;
+          event_name: string;
+          event_source_url: string | null;
+          id: string;
+          raw_payload: Json | null;
+          success: boolean;
+          user_ip: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          error?: string | null;
+          event_id: string;
+          event_name: string;
+          event_source_url?: string | null;
+          id?: string;
+          raw_payload?: Json | null;
+          success?: boolean;
+          user_ip?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          error?: string | null;
+          event_id?: string;
+          event_name?: string;
+          event_source_url?: string | null;
+          id?: string;
+          raw_payload?: Json | null;
+          success?: boolean;
+          user_ip?: string | null;
+        };
+        Relationships: [];
+      };
       categories: {
         Row: {
           created_at: string | null;

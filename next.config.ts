@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   images: {
+    domains: ["www.facebook.com"],
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
