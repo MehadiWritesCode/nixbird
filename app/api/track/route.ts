@@ -25,7 +25,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // IP আর User-Agent server থেকে নেওয়া হচ্ছে
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
@@ -42,12 +41,10 @@ export async function POST(req: NextRequest) {
         clientUserAgent: userAgent,
       },
       customData,
-      // testEventCode: "TEST12345", // test করার সময় uncomment করো
     };
 
     const result = await sendCAPIEvent(payload);
 
-    // Supabase এ log রাখা হচ্ছে
     await supabase.from("capi_events").insert({
       event_name: eventName,
       event_id: eventId,

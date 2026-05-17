@@ -10,7 +10,6 @@ interface Props {
   onCouponRemoved: () => void;
 }
 
-// Shape returned by the validate_coupon Supabase RPC
 interface ValidateCouponResult {
   valid: boolean;
   error?: string;
@@ -43,7 +42,7 @@ export default function CouponInput({
 
   const handleApply = async () => {
     if (!code.trim()) {
-      setError("কুপন কোড লিখুন");
+      setError("Please enter a coupon code");
       return;
     }
     setError(null);
@@ -59,15 +58,14 @@ export default function CouponInput({
     setLoading(false);
 
     if (rpcError || !data) {
-      setError("কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      setError("Something went wrong. Please try again.");
       return;
     }
 
-    // Cast from Supabase Json type to our known RPC response shape
     const result = data as unknown as ValidateCouponResult;
 
     if (!result.valid) {
-      setError(result.error ?? "অবৈধ কুপন");
+      setError(result.error ?? "Invalid coupon");
       return;
     }
 
@@ -91,44 +89,40 @@ export default function CouponInput({
     onCouponRemoved();
   };
 
-  // ── If coupon already applied ──────────────────────────────
+  // ── Applied state ──────────────────────────────────────────
   if (applied) {
     return (
-      <div style={styles.appliedBox}>
-        <style>{couponCss}</style>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 12,
-          }}
-        >
-          <div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 4,
-              }}
-            >
-              <span style={styles.checkIcon}>✓</span>
-              <span style={styles.appliedCode}>{applied.code}</span>
-              <span style={styles.successChip}>প্রয়োগ হয়েছে</span>
+      <div className="mb-5 border border-green-200 bg-green-50 p-4 rounded-none mx-5 sm:mx-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <span className="inline-flex items-center justify-center w-5 h-5 bg-green-500 text-white text-[11px] font-bold rounded-full flex-shrink-0">
+                ✓
+              </span>
+              <span className="font-mono font-bold text-[15px] tracking-widest text-green-700 truncate">
+                {applied.code}
+              </span>
+              <span className="bg-green-100 text-green-700 text-[11px] font-semibold px-2 py-0.5 flex-shrink-0">
+                Applied
+              </span>
             </div>
             {applied.description && (
-              <p style={styles.appliedDesc}>{applied.description}</p>
+              <p className="text-xs text-green-700 mb-1">
+                {applied.description}
+              </p>
             )}
-            <p style={styles.savings}>
-              আপনি সাশ্রয় করছেন{" "}
-              <strong style={{ color: "#4ade80" }}>
+            <p className="text-sm text-green-800">
+              You save{" "}
+              <strong className="text-green-500">
                 ৳{applied.discount_amount}
               </strong>
             </p>
           </div>
-          <button style={styles.removeBtn} onClick={handleRemove}>
-            ✕ সরান
+          <button
+            onClick={handleRemove}
+            className="flex-shrink-0 border border-green-200 bg-transparent text-red-500 text-xs font-semibold px-2.5 py-1.5 hover:bg-green-100 transition-colors"
+          >
+            ✕ Remove
           </button>
         </div>
       </div>
@@ -137,16 +131,16 @@ export default function CouponInput({
 
   // ── Input state ────────────────────────────────────────────
   return (
-    <div style={styles.wrapper}>
-      <style>{couponCss}</style>
+    <div className="mb-5 px-5 sm:px-0">
+      <label className="block text-[13px] font-semibold text-neutral-500 mb-2">
+        Coupon Code
+      </label>
 
-      <label style={styles.label}>কুপন কোড</label>
-
-      <div style={styles.inputRow}>
-        <div style={styles.inputWrap}>
-          {/* Ticket icon */}
+      <div className="flex gap-2">
+        {/* Input */}
+        <div className="relative flex-1 min-w-0">
           <svg
-            style={styles.ticketIcon}
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-300 pointer-events-none"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -155,39 +149,53 @@ export default function CouponInput({
             <path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 000 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 000-4V7a2 2 0 00-2-2H5z" />
           </svg>
           <input
-            className="coupon-text-input"
-            style={styles.textInput}
-            placeholder="কুপন কোড লিখুন"
+            type="text"
+            placeholder="Enter coupon code"
             value={code}
             onChange={(e) => {
               setCode(e.target.value.toUpperCase());
               setError(null);
             }}
             onKeyDown={(e) => e.key === "Enter" && handleApply()}
+            className="w-full h-11 border border-neutral-200 bg-neutral-50 pl-9 pr-3
+              text-sm font-bold tracking-widest font-mono text-neutral-900
+              outline-none focus:border-neutral-400 focus:bg-white transition-colors"
           />
         </div>
+
+        {/* Apply button */}
         <button
-          style={{
-            ...styles.applyBtn,
-            ...(loading ? styles.applyBtnDisabled : {}),
-          }}
           onClick={handleApply}
           disabled={loading}
+          className="h-11 px-4 bg-neutral-900 text-white text-sm font-semibold
+            whitespace-nowrap hover:bg-neutral-700 disabled:opacity-50
+            disabled:cursor-not-allowed transition-colors flex-shrink-0"
         >
-          {loading ? <span style={styles.spinner}>⟳</span> : "প্রয়োগ করুন"}
+          {loading ? (
+            <svg
+              className="animate-spin w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+            </svg>
+          ) : (
+            "Apply"
+          )}
         </button>
       </div>
 
+      {/* Error */}
       {error && (
-        <div style={styles.errorBox}>
+        <div className="flex items-center gap-1.5 mt-2 px-3 py-2 bg-red-50 border border-red-100 text-red-600 text-[13px]">
           <svg
-            width="14"
-            height="14"
+            className="w-3.5 h-3.5 flex-shrink-0"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
-            style={{ flexShrink: 0 }}
           >
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="8" x2="12" y2="12" />
@@ -197,164 +205,9 @@ export default function CouponInput({
         </div>
       )}
 
-      <p style={styles.hint}>
-        প্রথমবার লগইনের কুপন পেয়ে থাকলে সেটি এখানে ব্যবহার করুন
+      <p className="mt-2 text-[11px] text-neutral-400">
+        Use your welcome coupon here if you have one
       </p>
     </div>
   );
 }
-
-// ── Styles ─────────────────────────────────────────────────
-const styles: Record<string, React.CSSProperties> = {
-  wrapper: {
-    marginBottom: 20,
-  },
-  label: {
-    display: "block",
-    fontSize: 13,
-    fontWeight: 600,
-    color: "rgba(0,0,0,0.6)",
-    marginBottom: 8,
-  },
-  inputRow: {
-    display: "flex",
-    gap: 8,
-  },
-  inputWrap: {
-    flex: 1,
-    position: "relative",
-    display: "flex",
-    alignItems: "center",
-  },
-  ticketIcon: {
-    position: "absolute",
-    left: 12,
-    width: 18,
-    height: 18,
-    color: "rgba(0,0,0,0.3)",
-    pointerEvents: "none",
-  },
-  textInput: {
-    width: "100%",
-    height: 44,
-    border: "1.5px solid #e5e7eb",
-    borderRadius: 10,
-    paddingLeft: 38,
-    paddingRight: 12,
-    fontSize: 14,
-    fontWeight: 700,
-    letterSpacing: 2,
-    fontFamily: "'Courier New', monospace",
-    outline: "none",
-    background: "#fafafa",
-    color: "#111",
-    transition: "border-color 0.2s",
-  },
-  applyBtn: {
-    height: 44,
-    padding: "0 20px",
-    background: "linear-gradient(135deg, #111827, #374151)",
-    border: "none",
-    borderRadius: 10,
-    color: "#fff",
-    fontSize: 13,
-    fontWeight: 700,
-    cursor: "pointer",
-    whiteSpace: "nowrap" as const,
-    fontFamily: "'Hind Siliguri', sans-serif",
-    transition: "opacity 0.2s",
-  },
-  applyBtnDisabled: {
-    opacity: 0.6,
-    cursor: "not-allowed",
-  },
-  spinner: {
-    display: "inline-block",
-    animation: "spin 1s linear infinite",
-    fontSize: 16,
-  },
-  errorBox: {
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 8,
-    padding: "8px 12px",
-    background: "#fef2f2",
-    border: "1px solid #fecaca",
-    borderRadius: 8,
-    fontSize: 13,
-    color: "#dc2626",
-    fontFamily: "'Hind Siliguri', sans-serif",
-  },
-  hint: {
-    marginTop: 8,
-    fontSize: 11,
-    color: "rgba(0,0,0,0.35)",
-    fontFamily: "'Hind Siliguri', sans-serif",
-  },
-  // Applied state
-  appliedBox: {
-    border: "1.5px solid #bbf7d0",
-    background: "#f0fdf4",
-    borderRadius: 12,
-    padding: "14px 16px",
-    marginBottom: 20,
-  },
-  checkIcon: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: 20,
-    height: 20,
-    background: "#22c55e",
-    borderRadius: "50%",
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: 700,
-    flexShrink: 0,
-  },
-  appliedCode: {
-    fontFamily: "'Courier New', monospace",
-    fontWeight: 700,
-    fontSize: 15,
-    letterSpacing: 2,
-    color: "#15803d",
-  },
-  successChip: {
-    background: "#dcfce7",
-    color: "#15803d",
-    fontSize: 11,
-    fontWeight: 600,
-    padding: "2px 8px",
-    borderRadius: 6,
-  },
-  appliedDesc: {
-    fontSize: 12,
-    color: "#4b7c5b",
-    margin: "0 0 4px",
-    fontFamily: "'Hind Siliguri', sans-serif",
-  },
-  savings: {
-    fontSize: 13,
-    color: "#166534",
-    margin: 0,
-    fontFamily: "'Hind Siliguri', sans-serif",
-  },
-  removeBtn: {
-    background: "transparent",
-    border: "1px solid #bbf7d0",
-    borderRadius: 8,
-    padding: "5px 10px",
-    fontSize: 12,
-    color: "#dc2626",
-    cursor: "pointer",
-    fontFamily: "'Hind Siliguri', sans-serif",
-    whiteSpace: "nowrap" as const,
-  },
-};
-
-const couponCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
-  .coupon-text-input:focus { border-color: #f5c842 !important; box-shadow: 0 0 0 3px rgba(245,200,66,0.15); }
-  @keyframes spin { to { transform: rotate(360deg); } }
-`;

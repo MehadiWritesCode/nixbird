@@ -16,12 +16,18 @@ const CookieConsent = dynamic(
   { ssr: false },
 );
 
+const WelcomeCouponProvider = dynamic(
+  () => import("@/components/providers/WelcomeCouponProvider"),
+  { ssr: false },
+);
+
 export default function ClientOnlyWrapper() {
   return (
     <>
       <Analytics />
       <CookieConsent />
       <FloatingContact />
+      <WelcomeCouponProvider />
     </>
   );
 }

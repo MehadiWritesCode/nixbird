@@ -1,362 +1,266 @@
-// components/WelcomeCouponModal.tsx
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { claimWelcomeCoupon } from "@/lib/actions/firstCoupon";
 
 interface CouponData {
+  id: string;
   code: string;
-  discount_type: "fixed" | "percent";
+  discount_type: string;
   discount_value: number;
   min_order_amount: number;
-  description: string;
   valid_until: string | null;
 }
 
 interface Props {
   coupon: CouponData;
-  onClose: () => void;
+  isLoggedIn: boolean;
+  // ✅ userId prop সরানো হয়েছে — server action নিজেই auth.uid() নেয়
+  onDismiss: () => void;
+  onBeforeLoginRedirect?: () => void;
 }
 
-export default function WelcomeCouponModal({ coupon, onClose }: Props) {
+export default function WelcomeCouponModal({
+  coupon,
+  isLoggedIn,
+  onDismiss,
+  onBeforeLoginRedirect,
+}: Props) {
   const [copied, setCopied] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [show, setShow] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
-    // Slight delay so animation triggers after mount
-    const t = setTimeout(() => setVisible(true), 50);
+    const t = setTimeout(() => setVisible(true), 80);
     return () => clearTimeout(t);
   }, []);
 
-  const handleClose = () => {
+  const handleDismiss = () => {
     setVisible(false);
-    setTimeout(onClose, 400);
+    onDismiss();
+    setTimeout(() => setShow(false), 300);
   };
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(coupon.code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    // Guest → login এ পাঠাও
+    if (!isLoggedIn) {
+      onBeforeLoginRedirect?.();
+      handleDismiss();
+      router.push("/login?redirect=/");
+      return;
+    }
+
+    // ✅ Server action call — userId client থেকে pass হচ্ছে না
+    // Server নিজেই auth.uid() দিয়ে verify করছে
+    await claimWelcomeCoupon();
+
+    // Clipboard copy
+    try {
+      await navigator.clipboard.writeText(coupon.code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      // Fallback for older browsers
+      const el = document.createElement("textarea");
+      el.value = coupon.code;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    }
   };
 
   const discountLabel =
     coupon.discount_type === "fixed"
-      ? `৳${coupon.discount_value} ছাড়`
-      : `${coupon.discount_value}% ছাড়`;
+      ? `৳${coupon.discount_value}`
+      : `${coupon.discount_value}`;
 
   const validUntilLabel = coupon.valid_until
-    ? `${new Date(coupon.valid_until).toLocaleDateString("bn-BD")} পর্যন্ত`
+    ? new Date(coupon.valid_until).toLocaleDateString("en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
     : null;
+
+  if (!show) return null;
 
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap');
-
-        .wcm-backdrop {
-          position: fixed; inset: 0; z-index: 9999;
-          background: rgba(10, 5, 20, 0.75);
-          backdrop-filter: blur(6px);
-          display: flex; align-items: center; justify-content: center;
-          padding: 16px;
-          opacity: 0; transition: opacity 0.35s ease;
+        @keyframes wcm-pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.3; }
         }
-        .wcm-backdrop.visible { opacity: 1; }
-
-        .wcm-card {
-          position: relative;
-          background: #0e0a1a;
-          border: 1px solid rgba(220,170,80,0.25);
-          border-radius: 24px;
-          width: 100%; max-width: 420px;
-          overflow: hidden;
-          transform: translateY(60px) scale(0.94);
-          transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
-          opacity: 0;
-          box-shadow: 0 0 80px rgba(220,160,40,0.15), 0 30px 60px rgba(0,0,0,0.6);
-        }
-        .wcm-backdrop.visible .wcm-card {
-          transform: translateY(0) scale(1);
-          opacity: 1;
-        }
-
-        /* Glowing top strip */
-        .wcm-glow-strip {
-          height: 3px;
-          background: linear-gradient(90deg, transparent, #d4a017, #f5c842, #d4a017, transparent);
-          animation: shimmer 2.5s ease-in-out infinite;
-        }
-        @keyframes shimmer {
-          0%, 100% { opacity: 0.6; }
-          50% { opacity: 1; }
-        }
-
-        /* Stars burst area */
-        .wcm-hero {
-          padding: 36px 32px 0;
-          text-align: center;
-          position: relative;
-        }
-        .wcm-badge {
-          display: inline-flex; align-items: center; gap: 6px;
-          background: rgba(212,160,23,0.12);
-          border: 1px solid rgba(212,160,23,0.3);
-          border-radius: 100px;
-          padding: 5px 14px;
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 12px; font-weight: 600;
-          color: #f5c842;
-          letter-spacing: 0.5px;
-          margin-bottom: 20px;
-        }
-        .wcm-amount {
-          font-family: 'Playfair Display', serif;
-          font-size: 72px;
-          font-weight: 800;
-          line-height: 1;
-          background: linear-gradient(135deg, #f5c842 0%, #d4a017 50%, #f5c842 100%);
-          -webkit-background-clip: text; background-clip: text;
-          -webkit-text-fill-color: transparent;
-          filter: drop-shadow(0 0 20px rgba(245,200,66,0.4));
-          margin-bottom: 4px;
-        }
-        .wcm-amount-label {
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 16px; color: #b08a2a; font-weight: 500;
-          margin-bottom: 8px;
-        }
-        .wcm-title {
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 22px; font-weight: 700;
-          color: #fff;
-          margin-bottom: 6px;
-          line-height: 1.3;
-        }
-        .wcm-desc {
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 13px; color: rgba(255,255,255,0.5);
-          line-height: 1.6;
-        }
-
-        /* Dashed divider (coupon tear) */
-        .wcm-divider {
-          display: flex; align-items: center;
-          gap: 0; margin: 28px 0 0;
-          position: relative;
-        }
-        .wcm-divider::before, .wcm-divider::after {
-          content: '';
-          width: 22px; height: 22px;
-          border-radius: 50%;
-          background: #09050f;
-          flex-shrink: 0;
-          border: 1px solid rgba(220,170,80,0.2);
-          position: relative; z-index: 1;
-        }
-        .wcm-dashes {
-          flex: 1;
-          border-top: 2px dashed rgba(212,160,23,0.25);
-        }
-
-        /* Code section */
-        .wcm-bottom {
-          padding: 20px 32px 28px;
-        }
-        .wcm-min-note {
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 12px; color: rgba(255,255,255,0.4);
-          text-align: center; margin-bottom: 16px;
-        }
-        .wcm-min-note span { color: #f5c842; font-weight: 600; }
-
-        .wcm-code-wrap {
-          display: flex; align-items: center; gap: 10px;
-          background: rgba(255,255,255,0.04);
-          border: 1px solid rgba(212,160,23,0.2);
-          border-radius: 12px;
-          padding: 12px 14px;
-          margin-bottom: 16px;
-        }
-        .wcm-code-label {
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 11px; color: rgba(255,255,255,0.35);
-          font-weight: 500; letter-spacing: 0.8px;
-          text-transform: uppercase;
-          white-space: nowrap;
-        }
-        .wcm-code {
-          flex: 1;
-          font-family: 'Courier New', monospace;
-          font-size: 20px; font-weight: 700;
-          color: #f5c842;
-          letter-spacing: 2px;
-          text-align: center;
-        }
-        .wcm-copy-btn {
-          background: rgba(212,160,23,0.15);
-          border: 1px solid rgba(212,160,23,0.3);
-          border-radius: 8px;
-          padding: 6px 12px;
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 12px; font-weight: 600;
-          color: #f5c842;
-          cursor: pointer;
-          transition: all 0.2s;
-          white-space: nowrap;
-        }
-        .wcm-copy-btn:hover {
-          background: rgba(212,160,23,0.3);
-        }
-        .wcm-copy-btn.copied {
-          background: rgba(50,200,100,0.15);
-          border-color: rgba(50,200,100,0.4);
-          color: #50c878;
-        }
-
-        .wcm-cta {
-          width: 100%;
-          background: linear-gradient(135deg, #d4a017, #f5c842);
-          border: none; border-radius: 12px;
-          padding: 14px;
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 16px; font-weight: 700;
-          color: #0e0a1a;
-          cursor: pointer;
-          transition: transform 0.15s, box-shadow 0.15s;
-          box-shadow: 0 4px 20px rgba(212,160,23,0.3);
-        }
-        .wcm-cta:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 28px rgba(212,160,23,0.45);
-        }
-        .wcm-cta:active { transform: translateY(0); }
-
-        .wcm-expiry {
-          text-align: center; margin-top: 12px;
-          font-family: 'Hind Siliguri', sans-serif;
-          font-size: 11px; color: rgba(255,255,255,0.25);
-        }
-
-        /* Close button */
-        .wcm-close {
-          position: absolute; top: 14px; right: 14px;
-          width: 30px; height: 30px;
-          background: rgba(255,255,255,0.06);
-          border: 1px solid rgba(255,255,255,0.1);
-          border-radius: 50%;
-          display: flex; align-items: center; justify-content: center;
-          cursor: pointer; font-size: 14px; color: rgba(255,255,255,0.4);
-          transition: all 0.2s; z-index: 10;
-        }
-        .wcm-close:hover {
-          background: rgba(255,255,255,0.12); color: #fff;
-        }
-
-        /* Floating sparkles */
-        .sparkle {
-          position: absolute; pointer-events: none;
-          animation: float-sparkle 3s ease-in-out infinite;
-        }
-        @keyframes float-sparkle {
-          0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.6; }
-          50% { transform: translateY(-12px) rotate(15deg); opacity: 1; }
+        .wcm-pulse { animation: wcm-pulse 2s ease-in-out infinite; }
+        .wcm-enter {
+          transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 280ms ease;
         }
       `}</style>
 
+      {/* Backdrop */}
       <div
-        className={`wcm-backdrop ${visible ? "visible" : ""}`}
-        onClick={(e) => e.target === e.currentTarget && handleClose()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Welcome coupon"
+        onClick={(e) => e.target === e.currentTarget && handleDismiss()}
+        className={`fixed inset-0 z-[9999] flex items-center justify-center p-4
+          bg-black/40 backdrop-blur-sm transition-opacity duration-300
+          ${visible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
       >
-        <div className="wcm-card">
-          <div className="wcm-glow-strip" />
-
-          <button className="wcm-close" onClick={handleClose}>
-            ✕
-          </button>
-
-          {/* Floating sparkles */}
-          <svg
-            className="sparkle"
-            style={{ top: 40, left: 28, animationDelay: "0s" }}
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-          >
-            <path
-              d="M8 0l1.5 5.5L15 8l-5.5 1.5L8 16l-1.5-5.5L1 8l5.5-1.5z"
-              fill="#f5c842"
-              fillOpacity="0.5"
-            />
-          </svg>
-          <svg
-            className="sparkle"
-            style={{ top: 60, right: 40, animationDelay: "1s" }}
-            width="10"
-            height="10"
-            viewBox="0 0 16 16"
-          >
-            <path
-              d="M8 0l1.5 5.5L15 8l-5.5 1.5L8 16l-1.5-5.5L1 8l5.5-1.5z"
-              fill="#f5c842"
-              fillOpacity="0.4"
-            />
-          </svg>
-          <svg
-            className="sparkle"
-            style={{ top: 120, left: 60, animationDelay: "1.5s" }}
-            width="8"
-            height="8"
-            viewBox="0 0 16 16"
-          >
-            <path
-              d="M8 0l1.5 5.5L15 8l-5.5 1.5L8 16l-1.5-5.5L1 8l5.5-1.5z"
-              fill="#d4a017"
-              fillOpacity="0.6"
-            />
-          </svg>
-
-          <div className="wcm-hero">
-            <div className="wcm-badge">🎁 স্বাগত উপহার</div>
-            <div className="wcm-amount">{coupon.discount_value}</div>
-            <div className="wcm-amount-label">টাকা ছাড়</div>
-            <div className="wcm-title">আপনার প্রথম অর্ডারে!</div>
-            <div className="wcm-desc">{coupon.description}</div>
-          </div>
-
-          <div className="wcm-divider">
-            <div className="wcm-divider-circle" />
-            <div className="wcm-dashes" />
-            <div className="wcm-divider-circle" />
-          </div>
-
-          <div className="wcm-bottom">
-            <div className="wcm-min-note">
-              সর্বনিম্ন অর্ডার মূল্য <span>৳{coupon.min_order_amount}</span> হতে
-              হবে
-            </div>
-
-            <div className="wcm-code-wrap">
-              <span className="wcm-code-label">কোড</span>
-              <span className="wcm-code">{coupon.code}</span>
-              <button
-                className={`wcm-copy-btn ${copied ? "copied" : ""}`}
-                onClick={handleCopy}
-              >
-                {copied ? "✓ কপি" : "কপি"}
-              </button>
-            </div>
-
-            <button className="wcm-cta" onClick={handleClose}>
-              কেনাকাটা শুরু করুন →
+        {/* Card */}
+        <div
+          className={`wcm-enter relative w-full max-w-[400px] bg-white border border-neutral-200
+            overflow-hidden shadow-[0_8px_40px_rgba(0,0,0,0.12)]
+            ${
+              visible
+                ? "translate-y-0 scale-100 opacity-100"
+                : "translate-y-4 scale-[0.97] opacity-0"
+            }`}
+        >
+          {/* Header */}
+          <div className="relative border-b border-neutral-200 px-7 pt-7 pb-6">
+            <button
+              onClick={handleDismiss}
+              aria-label="Close"
+              className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center
+                border border-neutral-200 bg-neutral-50 text-neutral-400 text-xs
+                hover:bg-neutral-100 hover:text-neutral-700 transition-colors"
+            >
+              ✕
             </button>
 
-            {validUntilLabel && (
-              <div className="wcm-expiry">মেয়াদ: {validUntilLabel}</div>
-            )}
+            <div
+              className="inline-flex items-center gap-1.5 border border-neutral-200
+              bg-neutral-50 px-3 py-1 mb-4 text-[10px] font-semibold
+              tracking-[0.08em] uppercase text-neutral-500"
+            >
+              <span className="wcm-pulse w-1.5 h-1.5 bg-neutral-800" />
+              Welcome Gift
+            </div>
+
+            <div className="flex items-baseline gap-0.5 mb-1">
+              <span className="text-[52px] font-extrabold leading-none tracking-[-2px] text-neutral-900">
+                {discountLabel}
+              </span>
+              <span className="text-[24px] font-bold tracking-tight pb-1.5 text-neutral-900">
+                {coupon.discount_type === "fixed" ? " OFF" : "% OFF"}
+              </span>
+            </div>
+            <p className="text-sm text-neutral-400">On your first order</p>
+          </div>
+
+          {/* Body */}
+          <div className="px-7 pt-5 pb-7 flex flex-col gap-4">
+            {/* Code row */}
+            <div>
+              <p className="text-[10px] font-semibold tracking-[0.1em] uppercase text-neutral-400 mb-2">
+                Coupon Code
+              </p>
+              <div className="flex items-center border border-dashed border-neutral-300 bg-neutral-50 pl-4 pr-3 py-3 gap-2">
+                <span className="flex-1 font-mono text-[17px] font-bold tracking-[0.12em] text-neutral-900">
+                  {coupon.code}
+                </span>
+                <button
+                  onClick={handleCopy}
+                  aria-label={isLoggedIn ? "Copy coupon code" : "Login to copy"}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold
+                    border transition-colors duration-150 shrink-0
+                    ${
+                      copied
+                        ? "bg-green-50 border-green-200 text-green-700"
+                        : "bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                    }`}
+                >
+                  {copied ? (
+                    <>✓ Copied</>
+                  ) : isLoggedIn ? (
+                    <>
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="9" y="9" width="13" height="13" rx="0" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                      Copy
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="11" width="18" height="11" rx="0" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      Login
+                    </>
+                  )}
+                </button>
+              </div>
+              {!isLoggedIn && (
+                <p className="mt-1.5 text-[11px] text-neutral-400">
+                  Login to copy and use this coupon
+                </p>
+              )}
+            </div>
+
+            <div className="h-px bg-neutral-100" />
+
+            {/* Min order */}
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] text-neutral-400">
+                Minimum order
+              </span>
+              <span className="text-sm font-bold text-neutral-900">
+                ৳{coupon.min_order_amount}
+              </span>
+            </div>
+
+            <div className="h-px bg-neutral-100" />
+
+            {/* CTA */}
+            <div>
+              <button
+                onClick={handleDismiss}
+                className="w-full flex items-center justify-center gap-2 py-3.5
+                  bg-neutral-900 text-white text-sm font-semibold tracking-wide
+                  hover:bg-neutral-700 active:scale-[0.98] transition-all duration-150"
+              >
+                Start Shopping
+                <span className="text-base">→</span>
+              </button>
+
+              {validUntilLabel && (
+                <p className="mt-2.5 text-center text-[11px] tracking-[0.06em] uppercase text-neutral-400">
+                  Valid until {validUntilLabel}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
     </>
   );
 }
-
-// eta amar theme er sathe jai na amar light theme amar ei theme er sathe milaye unnecessary text soraye bangla text soraye full sharp edge border diye dau eta show hobe ekbar only regfistered user hole cross korle ar ditiyo bar show hobe na clear data na mara porjonoto like accept cookies modal omn ebar eta updated code dau ar eta kothay use korbo layout.tsx e ?

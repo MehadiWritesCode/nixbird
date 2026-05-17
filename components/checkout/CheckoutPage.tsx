@@ -296,8 +296,6 @@ export default function CheckoutPage({ addresses, userId }: Props) {
               bkashTrxId={bkashTrxId}
               setBkashTrxId={setBkashTrxId}
             />
-            <NotesSection notes={notes} setNotes={setNotes} />
-
             {/* ── Coupon ── */}
             <CouponInput
               userId={userId}
@@ -307,6 +305,7 @@ export default function CheckoutPage({ addresses, userId }: Props) {
               }
               onCouponRemoved={() => setAppliedCoupon(null)}
             />
+            <NotesSection notes={notes} setNotes={setNotes} />
           </div>
 
           <OrderSummary
