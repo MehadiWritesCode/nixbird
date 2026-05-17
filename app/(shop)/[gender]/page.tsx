@@ -16,7 +16,7 @@ export async function generateStaticParams() {
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import dynamic from "next/dynamic";
-import ProductGrid from "@/components/product/ProductGrid";
+import ProductGrid from "@/components/product/ProductGridSections/ProductGrid";
 import { getProductsByGender } from "@/lib/queries/products";
 import { getCategoriesByGender } from "@/lib/queries/categories";
 

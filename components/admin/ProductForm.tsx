@@ -3,7 +3,7 @@
 import { Loader2, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Tables } from "@/types/database.types";
-import { useProductForm, SIZES } from "@/hooks/useProductForm";
+import { useProductForm, SIZES } from "@/hooks/admin/useProductForm";
 import ImageUpload from "./ImageUpload";
 
 type Category = Pick<Tables<"categories">, "id" | "name" | "slug" | "gender">;

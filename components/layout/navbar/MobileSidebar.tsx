@@ -35,6 +35,8 @@ export default function MobileSidebar({
   onUserClick,
 }: MobileSidebarProps) {
   const [menAccordionOpen, setMenAccordionOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
   const isHomeActive = pathname === ROUTES.home;
@@ -43,6 +45,24 @@ export default function MobileSidebar({
     setMenAccordionOpen(false);
     onClose();
   }, [onClose]);
+
+  // Mount → next tick → visible (triggers CSS transition)
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const raf = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setVisible(true));
+      });
+      return () => cancelAnimationFrame(raf);
+    } else {
+      setVisible(false);
+      const t = setTimeout(() => {
+        setMounted(false);
+        setMenAccordionOpen(false);
+      }, 400);
+      return () => clearTimeout(t);
+    }
+  }, [open]);
 
   const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
     onClose: handleClose,
@@ -86,39 +106,61 @@ export default function MobileSidebar({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open, handleClose]);
 
+  if (!mounted) return null;
+
   return (
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-black/25 transition-opacity duration-300 md:hidden ${
-          open
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-        }`}
         onClick={handleClose}
         aria-hidden="true"
+        className="fixed inset-0 z-40 md:hidden"
+        style={{
+          backgroundColor: "rgba(0,0,0,0.3)",
+          opacity: visible ? 1 : 0,
+          transition: "opacity 350ms cubic-bezier(0.4, 0, 0.2, 1)",
+        }}
       />
 
       {/* Drawer */}
       <div
         ref={drawerRef}
-        className={`fixed top-0 left-0 h-full w-[300px] bg-white z-50 flex flex-col transition-transform duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
+        className="md:hidden"
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          height: "100%",
+          width: 300,
+          backgroundColor: "#fff",
+          zIndex: 50,
+          display: "flex",
+          flexDirection: "column",
+          borderRight: "1px solid rgba(0,0,0,0.07)",
+          transform: visible ? "translateX(0)" : "translateX(-100%)",
+          transition: "transform 400ms cubic-bezier(0.4, 0, 0.2, 1)",
+          willChange: "transform",
+        }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between h-[68px] px-5 shrink-0 border-b border-stone-100">
-          <Link
-            href={ROUTES.home}
-            onClick={handleClose}
-            className="flex items-center"
-          >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            height: 68,
+            padding: "0 20px",
+            flexShrink: 0,
+            borderBottom: "1px solid rgba(0,0,0,0.07)",
+          }}
+        >
+          <Link href={ROUTES.home} onClick={handleClose}>
             <Image
               src="/logo.png"
               alt="Nixbird"
@@ -131,93 +173,178 @@ export default function MobileSidebar({
           <button
             onClick={handleClose}
             aria-label="Close menu"
-            className="p-2 text-black hover:opacity-50 transition-opacity"
+            style={{
+              width: 32,
+              height: 32,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: "#1A1A18",
+              borderRadius: 4,
+              transition: "background 150ms",
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = "rgba(0,0,0,0.05)")
+            }
+            onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
           >
-            <X className="w-[20px] h-[20px]" strokeWidth={1.5} />
+            <X size={18} strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Scrollable nav */}
-        <nav className="flex-1 overflow-y-auto overscroll-contain">
+        <nav
+          style={{
+            flex: 1,
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            scrollbarWidth: "none",
+          }}
+        >
           {/* Home */}
-          <div className="border-b border-stone-200">
+          <div style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}>
             <Link
               href={ROUTES.home}
               onClick={handleClose}
               aria-current={isHomeActive ? "page" : undefined}
-              className="flex items-center justify-between px-5 py-[18px] text-[14px] font-normal tracking-normal normal-case text-black leading-none"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "18px 20px",
+                fontSize: 14,
+                color: "#1A1A18",
+                textDecoration: "none",
+              }}
             >
               Home
             </Link>
           </div>
 
           {/* Men accordion */}
-          <div className="border-b border-stone-200">
+          <div style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}>
             <button
               onClick={() => setMenAccordionOpen((p) => !p)}
               aria-expanded={menAccordionOpen}
-              className="w-full flex items-center justify-between px-5 py-[18px] text-[14px] font-normal tracking-normal normal-case text-black leading-none"
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "18px 20px",
+                fontSize: 14,
+                color: "#1A1A18",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                textAlign: "left",
+              }}
             >
               {menAccordionOpen ? (
-                <span className="flex items-center gap-3">
-                  <ChevronLeft
-                    className="w-[18px] h-[18px] text-black flex-shrink-0"
-                    strokeWidth={1.5}
-                  />
+                <span
+                  style={{ display: "flex", alignItems: "center", gap: 10 }}
+                >
+                  <ChevronLeft size={17} strokeWidth={1.5} />
                   Men
                 </span>
               ) : (
                 <span>Men</span>
               )}
               {!menAccordionOpen && (
-                <ChevronRight
-                  className="w-[18px] h-[18px] text-black flex-shrink-0"
-                  strokeWidth={1.5}
-                />
+                <ChevronRight size={17} strokeWidth={1.5} />
               )}
             </button>
 
             <div
-              className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-out ${
-                menAccordionOpen
-                  ? "max-h-[9999px] opacity-100"
-                  : "max-h-0 opacity-0"
-              }`}
+              style={{
+                overflow: "hidden",
+                maxHeight: menAccordionOpen ? 9999 : 0,
+                opacity: menAccordionOpen ? 1 : 0,
+                transition: "max-height 300ms ease-out, opacity 250ms ease-out",
+              }}
             >
-              <div className="flex flex-col">
+              <div style={{ display: "flex", flexDirection: "column" }}>
                 <Link
                   href={ROUTES.men}
                   onClick={handleClose}
-                  className="px-5 py-[18px] text-[14px] font-normal text-black leading-none border-b border-stone-200 hover:opacity-50 transition-opacity duration-150"
+                  style={{
+                    padding: "18px 20px",
+                    fontSize: 14,
+                    color: "#1A1A18",
+                    textDecoration: "none",
+                    borderBottom: "1px solid rgba(0,0,0,0.07)",
+                    transition: "opacity 150ms",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.4")}
+                  onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
                 >
                   All Men&apos;s
                 </Link>
 
                 {menCategories.length > 0 ? (
-                  menCategories.map((cat) => {
-                    const catHref = ROUTES.category("men", cat.slug);
-                    return (
-                      <Link
-                        key={cat.id}
-                        href={catHref}
-                        onClick={handleClose}
-                        className="px-5 py-[18px] text-[14px] font-normal text-black leading-none border-b border-stone-200 last:border-none hover:opacity-50 transition-opacity duration-150"
-                      >
-                        {cat.name}
-                      </Link>
-                    );
-                  })
+                  menCategories.map((cat) => (
+                    <Link
+                      key={cat.id}
+                      href={ROUTES.category("men", cat.slug)}
+                      onClick={handleClose}
+                      style={{
+                        padding: "18px 20px",
+                        fontSize: 14,
+                        color: "#1A1A18",
+                        textDecoration: "none",
+                        borderBottom: "1px solid rgba(0,0,0,0.07)",
+                        transition: "opacity 150ms",
+                      }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.opacity = "0.4")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.opacity = "1")
+                      }
+                    >
+                      {cat.name}
+                    </Link>
+                  ))
                 ) : (
-                  <div className="px-5 py-[18px] text-[14px] text-black/30 leading-none border-b border-stone-200">
+                  <div
+                    style={{
+                      padding: "18px 20px",
+                      fontSize: 14,
+                      color: "rgba(0,0,0,0.3)",
+                      borderBottom: "1px solid rgba(0,0,0,0.07)",
+                    }}
+                  >
                     No categories yet
                   </div>
                 )}
 
-                <div className="px-5 py-4 border-b border-stone-200">
+                <div
+                  style={{
+                    padding: "14px 20px",
+                    borderBottom: "1px solid rgba(0,0,0,0.07)",
+                  }}
+                >
                   <Link
                     href={ROUTES.men}
                     onClick={handleClose}
-                    className="text-[10px] font-semibold tracking-[0.16em] uppercase text-black border-b border-black pb-[2px] hover:opacity-40 transition-opacity duration-150"
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 600,
+                      letterSpacing: "0.14em",
+                      textTransform: "uppercase",
+                      color: "#1A1A18",
+                      textDecoration: "none",
+                      borderBottom: "1px solid #1A1A18",
+                      paddingBottom: 2,
+                      transition: "opacity 150ms",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.opacity = "0.4")
+                    }
+                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
                   >
                     View all →
                   </Link>
@@ -232,26 +359,63 @@ export default function MobileSidebar({
               link.active &&
               (pathname === link.href || pathname.startsWith(link.href + "/"));
             return (
-              <div key={link.label} className="border-b border-stone-200">
+              <div
+                key={link.label}
+                style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}
+              >
                 {link.active ? (
                   <Link
                     href={link.href}
                     onClick={handleClose}
                     aria-current={isActive ? "page" : undefined}
-                    className="flex items-center justify-between px-5 py-[18px] text-[14px] font-normal tracking-normal normal-case text-black leading-none hover:opacity-50 transition-opacity duration-150"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "18px 20px",
+                      fontSize: 14,
+                      color: "#1A1A18",
+                      textDecoration: "none",
+                      transition: "opacity 150ms",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.opacity = "0.4")
+                    }
+                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
                   >
                     {link.label}
-                    <ChevronRight
-                      className="w-[18px] h-[18px] text-black flex-shrink-0"
-                      strokeWidth={1.5}
-                    />
+                    <ChevronRight size={17} strokeWidth={1.5} />
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-3 px-5 py-[18px]">
-                    <span className="text-[14px] font-normal tracking-normal normal-case leading-none text-black/25 select-none">
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: "18px 20px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 14,
+                        color: "rgba(0,0,0,0.25)",
+                        userSelect: "none",
+                      }}
+                    >
                       {link.label}
                     </span>
-                    <span className="text-[8px] font-semibold uppercase tracking-[0.1em] text-amber-700 bg-amber-50 px-1.5 py-[3px] leading-none">
+                    <span
+                      style={{
+                        fontSize: 8,
+                        fontWeight: 600,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.1em",
+                        color: "#92400E",
+                        background: "#FFFBEB",
+                        padding: "3px 6px",
+                        lineHeight: 1,
+                      }}
+                    >
                       Soon
                     </span>
                   </div>
@@ -262,30 +426,68 @@ export default function MobileSidebar({
         </nav>
 
         {/* Account — pinned bottom */}
-        <div className="shrink-0 p-5 border-t border-stone-200 bg-white">
+        <div
+          style={{
+            flexShrink: 0,
+            padding: 20,
+            borderTop: "1px solid rgba(0,0,0,0.07)",
+            background: "#fff",
+          }}
+        >
           {loading ? (
-            <div className="w-full h-[50px] bg-stone-100 animate-pulse rounded" />
-          ) : user ? (
-            <button
-              onClick={() => {
-                handleClose();
-                onUserClick();
+            <div
+              style={{
+                width: "100%",
+                height: 50,
+                background: "#F2F0EC",
+                borderRadius: 4,
               }}
-              className="w-full flex items-center justify-center gap-3 bg-black text-white py-[14px] text-[11px] tracking-[0.18em] font-semibold uppercase transition-all hover:bg-neutral-800 active:scale-[0.99]"
-            >
-              <User className="w-4 h-4" strokeWidth={1.5} />
-              My Account
-            </button>
+            />
           ) : (
             <button
               onClick={() => {
                 handleClose();
                 onUserClick();
               }}
-              className="w-full flex items-center justify-center gap-3 bg-black text-white py-[14px] text-[11px] tracking-[0.18em] font-semibold uppercase transition-all hover:bg-neutral-800 active:scale-[0.99]"
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 10,
+                background: "#1A1A18",
+                color: "#fff",
+                fontSize: 11,
+                letterSpacing: "0.16em",
+                textTransform: "uppercase",
+                fontWeight: 500,
+                padding: "14px 0",
+                border: "none",
+                cursor: "pointer",
+                transition: "background 150ms, transform 100ms",
+              }}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.background = "rgba(26,26,24,0.85)")
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = "#1A1A18")
+              }
+              onMouseDown={(e) =>
+                (e.currentTarget.style.transform = "scale(0.985)")
+              }
+              onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
             >
-              <LogIn className="w-4 h-4" strokeWidth={1.5} />
-              Sign In
+              {user ? (
+                <>
+                  <User size={15} strokeWidth={1.5} />
+                  My Account
+                </>
+              ) : (
+                <>
+                  <LogIn size={15} strokeWidth={1.5} />
+                  Sign In
+                </>
+              )}
             </button>
           )}
         </div>

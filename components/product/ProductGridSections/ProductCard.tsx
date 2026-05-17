@@ -7,7 +7,6 @@ import { ROUTES } from "@/constants/routes";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { Product } from "@/lib/queries/products";
 
-// Variant থেকে unique colors বের করা (stock > 0 যাদের)
 function getUniqueColors(product: Product): string[] {
   const variants = product.product_variants ?? [];
   const seen = new Set<string>();
@@ -21,12 +20,11 @@ function getUniqueColors(product: Product): string[] {
   return colors;
 }
 
-// CSS color value বানানো — named color বা hex দুটোই support করে
 function toSwatchColor(color: string): string {
   return color;
 }
 
-const MAX_SWATCHES = 4; // card এ সর্বোচ্চ কতটা দেখাবে
+const MAX_SWATCHES = 4;
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addItem, removeItem, isWishlisted } = useWishlistStore();
@@ -150,7 +148,7 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
         </div>
 
-        {/* Color swatches — শুধু থাকলেই দেখাবে */}
+        {/* Color swatches  */}
         {showColors.length > 0 && (
           <div className="flex items-center gap-1.5 pt-2">
             {showColors.map((color) => (

@@ -15,6 +15,7 @@ import { sortProducts } from "@/lib/search/sortProducts";
 import { SearchBar } from "./SearchBar";
 import { SortToolbar } from "./SortToolbar";
 import { ResultsBody } from "./ResultsBody";
+import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 
 import {
   MAX_QUERY_LEN,
@@ -31,10 +32,13 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const [sortKey, setSortKey] = useState<SortKey>("relevance");
   const [sortOpen, setSortOpen] = useState(false);
   const [everOpened, setEverOpened] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const mobileRef = useRef<HTMLDivElement>(null);
+  const desktopRef = useRef<HTMLDivElement>(null);
 
-  // Stable IDs for aria wiring — never change between renders
   const dialogId = useId();
   const inputId = useId();
   const statusId = useId();
@@ -53,20 +57,29 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     [instantResults, sortKey],
   );
 
-  // ── Mount tracking + focus ────────────────────────────────────────────────
+  // ── Premium mount/unmount animation ──────────────────────────────────────
   useEffect(() => {
     if (open) {
+      setMounted(true);
       startTransition(() => setEverOpened(true));
+      const raf = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setVisible(true));
+      });
       const t = setTimeout(() => inputRef.current?.focus(), 120);
-      return () => clearTimeout(t);
+      return () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(t);
+      };
     } else {
+      setVisible(false);
       const t = setTimeout(() => {
+        setMounted(false);
         startTransition(() => {
           setQuery("");
           setSortKey("relevance");
           setSortOpen(false);
         });
-      }, 320);
+      }, 400);
       return () => clearTimeout(t);
     }
   }, [open]);
@@ -89,6 +102,20 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     return () => document.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
+  // ── Swipe to close — mobile (swipe right) ────────────────────────────────
+  const mobileSwipe = useSwipeToClose({
+    onClose,
+    direction: "right",
+    drawerRef: mobileRef,
+  });
+
+  // ── Swipe to close — desktop (swipe right) ───────────────────────────────
+  const desktopSwipe = useSwipeToClose({
+    onClose,
+    direction: "right",
+    drawerRef: desktopRef,
+  });
+
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleQueryChange = useCallback((val: string) => {
     setQuery(val.slice(0, MAX_QUERY_LEN));
@@ -107,8 +134,7 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     e?.preventDefault();
   }, []);
 
-  // Don't render anything until first open (avoids layout cost at boot)
-  if (!everOpened) return null;
+  if (!everOpened || !mounted) return null;
 
   // ── Prop bundles ──────────────────────────────────────────────────────────
   const searchBarProps: SearchBarProps = {
@@ -146,68 +172,117 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
   const dialogLabel = "Search products";
 
+  const backdropStyle: React.CSSProperties = {
+    position: "fixed",
+    inset: 0,
+    zIndex: 60,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    opacity: visible ? 1 : 0,
+    transition: "opacity 350ms cubic-bezier(0.4, 0, 0.2, 1)",
+    pointerEvents: visible ? "auto" : "none",
+  };
+
+  const panelStyle = (extraClass?: string): React.CSSProperties => ({
+    transform: visible ? "translateX(0)" : "translateX(100%)",
+    transition: "transform 400ms cubic-bezier(0.4, 0, 0.2, 1)",
+    willChange: "transform",
+  });
+
   return (
     <>
-      {/* ── Backdrop ─────────────────────────────────────────────────────── */}
-      <div
-        className="fixed inset-0 z-[60] bg-black"
-        style={{
-          opacity: open ? 0.45 : 0,
-          transition: "opacity 0.3s ease",
-          pointerEvents: open ? "auto" : "none",
-        }}
-        onClick={onClose}
-        aria-hidden="true"
-      />
+      {/* Backdrop */}
+      <div style={backdropStyle} onClick={onClose} aria-hidden="true" />
 
-      {/* ══════════════════════════════════════════════════════════════════
-          MOBILE  (< md)
-          aria-hidden when closed so only one dialog is in the AT at a time
-      ══════════════════════════════════════════════════════════════════ */}
+      {/* ── Mobile (< md) ── */}
       <div
+        ref={mobileRef}
         id={`${dialogId}-mobile`}
         role="dialog"
         aria-modal="true"
         aria-label={dialogLabel}
         aria-describedby={statusId}
-        aria-hidden={!open || undefined}
-        className="md:hidden fixed top-0 right-0 bottom-0 left-0 z-[61] bg-white flex flex-col"
+        aria-hidden={!visible || undefined}
+        onTouchStart={mobileSwipe.onTouchStart}
+        onTouchMove={mobileSwipe.onTouchMove}
+        onTouchEnd={mobileSwipe.onTouchEnd}
+        className="md:hidden flex flex-col"
         style={{
-          transform: open ? "translateX(0)" : "translateX(100%)",
-          transition: "transform 0.32s cubic-bezier(0.16, 1, 0.3, 1)",
+          ...panelStyle(),
+          position: "fixed",
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          zIndex: 61,
+          backgroundColor: "#fff",
         }}
       >
         <SearchBar {...searchBarProps} />
         <SortToolbar {...sortToolbarProps} />
         <ResultsBody {...resultsBodyBase} bottomPad="pb-10" />
-        <div className="px-5 py-3 border-t border-stone-100 shrink-0">
-          <span className="text-[10px] tracking-[0.1em] uppercase text-stone-400">
+        <div
+          style={{
+            padding: "12px 20px",
+            borderTop: "1px solid rgba(0,0,0,0.07)",
+            flexShrink: 0,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 10,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "rgba(0,0,0,0.3)",
+            }}
+          >
             Nixbird
           </span>
         </div>
       </div>
 
-      {/* ══════════════════════════════════════════════════════════════════
-          DESKTOP  (≥ md)
-      ══════════════════════════════════════════════════════════════════ */}
+      {/* ── Desktop (≥ md) ── */}
       <div
+        ref={desktopRef}
         id={`${dialogId}-desktop`}
         role="dialog"
         aria-modal="true"
         aria-label={dialogLabel}
         aria-describedby={statusId}
-        aria-hidden={!open || undefined}
-        className="hidden md:flex fixed top-0 right-0 bottom-0 z-[61] bg-white flex-col w-[70%]"
+        aria-hidden={!visible || undefined}
+        onTouchStart={desktopSwipe.onTouchStart}
+        onTouchMove={desktopSwipe.onTouchMove}
+        onTouchEnd={desktopSwipe.onTouchEnd}
+        className="hidden md:flex flex-col"
         style={{
-          transform: open ? "translateX(0)" : "translateX(100%)",
-          transition: "transform 0.32s cubic-bezier(0.16, 1, 0.3, 1)",
+          ...panelStyle(),
+          position: "fixed",
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: "70%",
+          zIndex: 61,
+          backgroundColor: "#fff",
+          borderLeft: "1px solid rgba(0,0,0,0.07)",
         }}
       >
         <SearchBar {...searchBarProps} />
         <SortToolbar {...sortToolbarProps} />
         <ResultsBody {...resultsBodyBase} />
-        <div className="px-8 py-3 border-t border-stone-100 shrink-0">
-          <span className="text-[10px] tracking-[0.1em] uppercase text-black">
+        <div
+          style={{
+            padding: "12px 32px",
+            borderTop: "1px solid rgba(0,0,0,0.07)",
+            flexShrink: 0,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 10,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "#1A1A18",
+            }}
+          >
             Nixbird
           </span>
         </div>

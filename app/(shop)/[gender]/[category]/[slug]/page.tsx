@@ -10,7 +10,7 @@ import {
 } from "@/lib/queries/products";
 import ProductDetail from "@/components/product/ProductDetails/ProductDetails";
 import SimilarProducts from "@/components/product/ProductDetails/SimilarProducts";
-import SimilarProductsSkeleton from "@/components/product/ProductDetails/SimilarProductSkeleton";
+import SimilarProductsSkeleton from "@/components/ui/productDetails/SimilarProductSkeleton";
 import RecentlyViewed from "@/components/product/ProductDetails/RecentlyViewed";
 
 type Props = {

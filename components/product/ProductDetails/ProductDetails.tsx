@@ -2,12 +2,12 @@
 
 import { useEffect } from "react";
 import { Product } from "@/lib/queries/products";
-import { useProductDetail } from "@/hooks/useProductDetail";
+import { useProductDetail } from "@/hooks/product-details/useProductDetail";
 import { useServerTrack } from "@/hooks/ss-tracking/useServerTrack";
-import ProductBreadcrumb from "./ProductBreadcrumb";
+import ProductBreadcrumb from "../../ui/productDetails/ProductBreadcrumb";
 import ProductImageGallery from "./ProductImageGallery";
 import ProductInfo from "./ProductInfo";
-import ImageZoomModal from "./ImageZoomModal";
+import ImageZoomModal from "../../ui/productDetails/ImageZoomModal";
 import SizeGuideDrawer from "../../ui/SizeguideDrawer";
 
 type Props = {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
+import { useRecentlyViewed } from "@/hooks/product-details/useRecentlyViewed";
 import { useServerTrack } from "@/hooks/ss-tracking/useServerTrack";
 import { Product } from "@/lib/queries/products";
 
