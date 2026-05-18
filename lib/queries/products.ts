@@ -17,7 +17,23 @@ export type Product = Tables<"products"> & {
 
 const VARIANT_SELECT = `product_variants(id, size, color, stock, image_url)`;
 
-// Homepage — New Arrivals
+// ─── Helper ───────────────────────────────────────────────────────────────────
+
+/** Escape PostgreSQL ILIKE special characters to prevent wildcard abuse */
+function escapeLike(value: string): string {
+  return value.replace(/[%_\\]/g, "\\$&");
+}
+
+/** Clamp a number between min and max */
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+const MAX_PAGE = 1_000;
+const MAX_SIMILAR_LIMIT = 50;
+
+// ─── Homepage — New Arrivals ──────────────────────────────────────────────────
+
 export async function getNewArrivals(limit: number = 8): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -27,20 +43,22 @@ export async function getNewArrivals(limit: number = 8): Promise<Product[]> {
     )
     .eq("is_active", true)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(clamp(limit, 1, 50));
 
   if (error) return [];
   return data as Product[];
 }
 
-// /men — Gender products with pagination
+// ─── /men — Gender products with pagination ───────────────────────────────────
+
 export async function getProductsByGender(
   gender: string,
   page: number = 1,
   limit: number = 20,
 ): Promise<{ products: Product[]; count: number }> {
   const supabase = await createClient();
-  const from = (page - 1) * limit;
+  const safePage = clamp(page, 1, MAX_PAGE);
+  const from = (safePage - 1) * limit;
 
   const { data, error, count } = await supabase
     .from("products")
@@ -57,7 +75,8 @@ export async function getProductsByGender(
   return { products: data as Product[], count: count ?? 0 };
 }
 
-// /men/t-shirts — Category products with pagination
+// ─── /men/t-shirts — Category products with pagination ───────────────────────
+
 export async function getProductsByCategory(
   gender: string,
   categorySlug: string,
@@ -65,7 +84,8 @@ export async function getProductsByCategory(
   limit: number = 20,
 ): Promise<{ products: Product[]; count: number }> {
   const supabase = await createClient();
-  const from = (page - 1) * limit;
+  const safePage = clamp(page, 1, MAX_PAGE);
+  const from = (safePage - 1) * limit;
 
   const { data, error, count } = await supabase
     .from("products")
@@ -83,7 +103,8 @@ export async function getProductsByCategory(
   return { products: data as Product[], count: count ?? 0 };
 }
 
-// /men/t-shirts/[slug] — Single product (variants সহ)
+// ─── /men/t-shirts/[slug] — Single product (variants সহ) ─────────────────────
+
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -99,41 +120,55 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return data as Product;
 }
 
-// Search
+// ─── Search ───────────────────────────────────────────────────────────────────
+
 export async function searchProducts(query: string): Promise<Product[]> {
   const supabase = await createClient();
+  const trimmed = query.trim();
 
-  if (query.trim().length < 3) {
-    const { data } = await supabase
+  // Short query — use ILIKE with escaped wildcards
+  if (trimmed.length < 3) {
+    const safe = escapeLike(trimmed);
+    const { data, error } = await supabase
       .from("products")
       .select(
         `id, name, slug, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
       )
       .eq("is_active", true)
-      .ilike("name", `%${query}%`)
+      .ilike("name", `%${safe}%`)
       .order("created_at", { ascending: false })
       .limit(20);
+
+    if (error) {
+      console.error("[searchProducts] ilike error:", error.message);
+      return [];
+    }
     return (data as Product[]) ?? [];
   }
 
+  // Full-text search
   const { data, error } = await supabase
     .from("products")
     .select(
       `id, name, slug, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
     )
     .eq("is_active", true)
-    .textSearch("search_vector", query, {
+    .textSearch("search_vector", trimmed, {
       type: "websearch",
       config: "english",
     })
     .order("created_at", { ascending: false })
     .limit(20);
 
-  if (error) return [];
+  if (error) {
+    console.error("[searchProducts] textSearch error:", error.message);
+    return [];
+  }
   return (data as Product[]) ?? [];
 }
 
-// Featured Products
+// ─── Featured Products ────────────────────────────────────────────────────────
+
 export async function getFeaturedProducts(): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -150,7 +185,8 @@ export async function getFeaturedProducts(): Promise<Product[]> {
   return data as Product[];
 }
 
-// generateStaticParams
+// ─── generateStaticParams ─────────────────────────────────────────────────────
+
 type StaticProduct = {
   slug: string;
   gender: string;
@@ -168,6 +204,8 @@ export async function getAllProducts(): Promise<StaticProduct[]> {
   return data as unknown as StaticProduct[];
 }
 
+// ─── Similar Products ─────────────────────────────────────────────────────────
+
 export async function getSimilarProducts(
   categorySlug: string,
   gender: string,
@@ -175,6 +213,7 @@ export async function getSimilarProducts(
   limit: number = 12,
 ): Promise<Product[]> {
   const supabase = await createClient();
+  const safeLimit = clamp(limit, 1, MAX_SIMILAR_LIMIT);
 
   const { data, error } = await supabase
     .from("products")
@@ -186,7 +225,7 @@ export async function getSimilarProducts(
     .eq("categories.slug", categorySlug)
     .neq("id", excludeProductId)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(safeLimit);
 
   if (error) return [];
   return data as Product[];

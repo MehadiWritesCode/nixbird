@@ -1,5 +1,28 @@
 import { createClient } from "@/lib/supabase/server";
 import { ROLES } from "@/constants/roles";
+import { SupabaseClient } from "@supabase/supabase-js";
+
+// ─── Shared role checker ─────
+
+export async function checkAdminRole(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .single();
+
+  if (error) {
+    console.error("[checkAdminRole] Profile fetch failed:", error.message);
+    return false;
+  }
+
+  return profile?.role === ROLES.ADMIN;
+}
+
+// ─── Server Component / Server Action guard ───────────────────────────────────
 
 export async function requireAdmin(): Promise<
   | { authorized: true; userId: string }
@@ -19,20 +42,9 @@ export async function requireAdmin(): Promise<
 
   if (authError || !user) return { authorized: false, redirectTo: "/login" };
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
+  const isAdmin = await checkAdminRole(supabase, user.id);
 
-  if (profileError) {
-    console.error("[requireAdmin] Profile fetch failed:", profileError.message);
-    return { authorized: false, redirectTo: "/" };
-  }
-
-  if (!profile || profile.role !== ROLES.ADMIN) {
-    return { authorized: false, redirectTo: "/" };
-  }
+  if (!isAdmin) return { authorized: false, redirectTo: "/" };
 
   return { authorized: true, userId: user.id };
 }

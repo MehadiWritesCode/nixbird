@@ -38,30 +38,6 @@ const GENDER_MAP: Record<string, string> = {
   unisex: "unisex",
 };
 
-// ─── In-memory rate limiter ───────────────────────────────────────────────────
-// Keyed by IP. Max 10 requests per 60s window.
-// (For multi-instance/serverless: replace with Redis/Upstash)
-
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 10;
-
-const ipHits = new Map<string, { count: number; resetAt: number }>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = ipHits.get(ip);
-
-  if (!entry || now > entry.resetAt) {
-    ipHits.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return false;
-  }
-
-  if (entry.count >= RATE_LIMIT_MAX) return true;
-
-  entry.count++;
-  return false;
-}
-
 // ─── TSV builder ──────────────────────────────────────────────────────────────
 
 const HEADERS = [
@@ -83,7 +59,6 @@ const HEADERS = [
 ];
 
 function q(v: string | number): string {
-  // Escape double-quotes; wrap in quotes (TSV cells may still contain tabs inside quotes)
   return `"${String(v).replace(/"/g, '""')}"`;
 }
 
@@ -101,7 +76,7 @@ function buildTSV(products: ProductRow[]): string {
 
     if (p.product_variants?.length) {
       for (const v of p.product_variants) {
-        if (v.stock <= 0) continue; // skip out-of-stock variants
+        if (v.stock <= 0) continue;
 
         rows.push(
           [
@@ -151,10 +126,6 @@ function buildTSV(products: ProductRow[]): string {
   return rows.join("\n");
 }
 
-// ─── Supabase client ──────────────────────────────────────────────────────────
-// Reuses lib/supabase/server — uses ANON_KEY, so RLS is fully enforced.
-// No service role privilege escalation possible.
-
 // ─── Route handler ────────────────────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
@@ -174,28 +145,14 @@ export async function GET(req: NextRequest) {
   );
   const tokensMatch =
     secretBuffer.length === tokenBuffer.length &&
-    // timingSafeEqual throws if lengths differ — already guarded above
     timingSafeEqual(secretBuffer, tokenBuffer) &&
-    token === SECRET; // final strict equality check
+    token === SECRET;
 
   if (!tokensMatch) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
-  // 3. Rate limit by IP (brute-force / scraper protection)
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    req.headers.get("x-real-ip") ??
-    "unknown";
-
-  if (isRateLimited(ip)) {
-    return new NextResponse("Too Many Requests", {
-      status: 429,
-      headers: { "Retry-After": "60" },
-    });
-  }
-
-  // 4. Fetch products using anon client (RLS enforced, no privilege escalation)
+  // 3. Fetch products (rate limiting handled by middleware via Upstash Redis)
   try {
     const supabase = await createClient();
 
@@ -222,12 +179,10 @@ export async function GET(req: NextRequest) {
         "Content-Type": "text/tab-separated-values; charset=utf-8",
         "Cache-Control": "no-store, no-cache, must-revalidate",
         "X-Robots-Tag": "noindex",
-        // Prevent content sniffing
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (err) {
-    // Log internally but never expose details to caller
     console.error("[FB Feed] Error:", err);
     return new NextResponse("Internal Server Error", { status: 500 });
   }

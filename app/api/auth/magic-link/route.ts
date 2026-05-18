@@ -66,7 +66,11 @@ export async function POST(req: NextRequest) {
   });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    console.error("[magic-link] Supabase error:", error.message);
+    return NextResponse.json(
+      { error: "Failed to send magic link. Please try again." },
+      { status: 400 },
+    );
   }
 
   return NextResponse.json({ ok: true });

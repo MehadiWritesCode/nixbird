@@ -12,7 +12,6 @@ interface UseAuthFormProps {
 }
 
 // Prevents open redirect by ensuring callbackUrl is always same-origin.
-// Absolute URLs from other origins are rejected and fall back to the default.
 function getSafeCallbackUrl(url: string): string {
   try {
     if (url.startsWith("/") && !url.startsWith("//")) return url;

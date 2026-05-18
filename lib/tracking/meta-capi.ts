@@ -13,7 +13,8 @@ export type CAPIEventName =
   | "Purchase"
   | "Lead"
   | "CompleteRegistration"
-  | "Search";
+  | "Search"
+  | "AddToWishlist";
 
 export interface CAPIUserData {
   email?: string;

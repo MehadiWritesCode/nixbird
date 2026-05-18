@@ -2,60 +2,100 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import { ROLES } from "./constants";
 
-const ratelimit = new Ratelimit({
+import { checkAdminRole } from "@/lib/utils/adminAuth";
+
+// ─── Rate limiters ────────────────────────────────────────────────────────────
+
+/** Strict limiter — auth, uploads, invoices */
+const strictLimiter = new Ratelimit({
   redis: Redis.fromEnv(),
   limiter: Ratelimit.slidingWindow(10, "10 s"),
 });
 
-// Routes that are subject to rate limiting
-const RATE_LIMITED_PATHS = ["/api/auth", "/auth/callback", "/api/invoice"];
+/** Relaxed limiter — search/product listing (keystroke-level requests) */
+const searchLimiter = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.slidingWindow(30, "10 s"),
+});
 
-// Requires authentication — redirects to /auth if not logged in
-const PROTECTED_ROUTES = ["/account", "/shop/checkout", "/shop/wishlist"];
+// ─── Route config ─────────────────────────────────────────────────────────────
 
-// Requires admin role — redirects to home if not admin
+const STRICT_RATE_LIMITED_PATHS = [
+  "/api/auth",
+  "/auth/callback",
+  "/api/invoice",
+  "/api/newsletter",
+  "/api/upload",
+  "/api/fb-catalogue",
+];
+
+const SEARCH_RATE_LIMITED_PATHS = ["/api/products"];
+
+const PROTECTED_ROUTES = [
+  "/account",
+  "/shop/checkout",
+  "/shop/wishlist",
+  "/api/track",
+];
+
 const ADMIN_ROUTES = ["/admin"];
-
-// Redirects to /account/profile if already logged in
 const AUTH_ROUTES = ["/auth"];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function getClientIp(request: NextRequest): string {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "127.0.0.1"
+  );
+}
+
+function rateLimitResponse(limit: number, remaining: number, reset: number) {
+  return NextResponse.json(
+    { error: "Too many requests. Please try again later." },
+    {
+      status: 429,
+      headers: {
+        "X-RateLimit-Limit": String(limit),
+        "X-RateLimit-Remaining": String(remaining),
+        "X-RateLimit-Reset": String(reset),
+        "Retry-After": String(Math.ceil((reset - Date.now()) / 1000)),
+      },
+    },
+  );
+}
+
+// ─── Middleware ───────────────────────────────────────────────────────────────
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const ip = getClientIp(request);
 
-  // Apply rate limiting to sensitive paths
-  const shouldLimit = RATE_LIMITED_PATHS.some((path) =>
+  // ── Strict rate limiting ──
+  const isStrictLimited = STRICT_RATE_LIMITED_PATHS.some((path) =>
     pathname.startsWith(path),
   );
-
-  if (shouldLimit) {
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-      request.headers.get("x-real-ip") ??
-      "127.0.0.1";
-
-    const { success, limit, remaining, reset } = await ratelimit.limit(
-      `${ip}:${pathname}`,
+  if (isStrictLimited) {
+    const { success, limit, remaining, reset } = await strictLimiter.limit(
+      `strict:${ip}:${pathname}`,
     );
-
-    if (!success) {
-      return NextResponse.json(
-        { error: "Too many requests. Please try again later." },
-        {
-          status: 429,
-          headers: {
-            "X-RateLimit-Limit": String(limit),
-            "X-RateLimit-Remaining": String(remaining),
-            "X-RateLimit-Reset": String(reset),
-            "Retry-After": String(Math.ceil((reset - Date.now()) / 1000)),
-          },
-        },
-      );
-    }
+    if (!success) return rateLimitResponse(limit, remaining, reset);
   }
 
-  // Create response early so Supabase can refresh the session cookie
+  // ── Relaxed rate limiting (search / products) ──
+  const isSearchLimited = SEARCH_RATE_LIMITED_PATHS.some((path) =>
+    pathname.startsWith(path),
+  );
+  if (isSearchLimited) {
+    const { success, limit, remaining, reset } = await searchLimiter.limit(
+      `search:${ip}`,
+    );
+    if (!success) return rateLimitResponse(limit, remaining, reset);
+  }
+
+  // ── Session refresh ──
   const response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -79,43 +119,35 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Redirect authenticated users away from auth pages
+  // ── Redirect authenticated users away from auth pages ──
   const isAuthRoute = AUTH_ROUTES.some((path) => pathname.startsWith(path));
   if (isAuthRoute && user) {
     return NextResponse.redirect(new URL("/account/profile", request.url));
   }
 
-  // Redirect unauthenticated users to login with a callbackUrl
+  // ── Redirect unauthenticated users to login ──
   const isProtectedRoute = PROTECTED_ROUTES.some((path) =>
     pathname.startsWith(path),
   );
   if (isProtectedRoute && !user) {
     const loginUrl = new URL("/auth", request.url);
-    // Enforce internal path only — prevents open redirect attacks
     const safePath = pathname.startsWith("/") ? pathname : "/";
     loginUrl.searchParams.set("callbackUrl", safePath);
     return NextResponse.redirect(loginUrl);
   }
 
-  // Check authentication then admin role for admin routes
+  // ── Admin route guard — checkAdminRole() reuse ──
   const isAdminRoute = ADMIN_ROUTES.some((path) => pathname.startsWith(path));
   if (isAdminRoute) {
     if (!user) {
       const loginUrl = new URL("/auth", request.url);
-      // Enforce internal path only — prevents open redirect attacks
       const safePath = pathname.startsWith("/") ? pathname : "/";
       loginUrl.searchParams.set("callbackUrl", safePath);
       return NextResponse.redirect(loginUrl);
     }
 
-    // Fetch role from profiles table and compare against ROLES constant
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profile?.role !== ROLES.ADMIN) {
+    const isAdmin = await checkAdminRole(supabase, user.id);
+    if (!isAdmin) {
       return NextResponse.redirect(new URL("/", request.url));
     }
   }

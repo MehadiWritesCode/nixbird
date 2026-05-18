@@ -1,16 +1,10 @@
-// app/api/send-order-email/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { createClient } from "@supabase/supabase-js";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendCAPIEvent } from "@/lib/tracking/meta-capi";
+import { requireAdmin } from "@/lib/utils/adminAuth";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } },
-);
 
 const EMAIL_TRIGGER_STATUSES = new Set([
   "confirmed",
@@ -19,18 +13,42 @@ const EMAIL_TRIGGER_STATUSES = new Set([
   "cancelled",
 ]);
 
+// Escape HTML special characters to prevent XSS
+function escapeHtml(str: unknown): string {
+  if (typeof str !== "string") return "";
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#x27;");
+}
+
 export async function POST(req: NextRequest) {
+  // Admin only — prevents unauthorized email sending
+  const auth = await requireAdmin();
+  if (!auth.authorized) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   try {
     const body = await req.json();
     const { orderId, userId, customerName, totalPrice, status } = body;
 
-    if (!orderId || !userId) {
+    // Validate required fields
+    if (
+      typeof orderId !== "string" ||
+      !orderId.trim() ||
+      typeof userId !== "string" ||
+      !userId.trim()
+    ) {
       return NextResponse.json(
-        { error: "Missing orderId or userId" },
+        { error: "Missing or invalid orderId / userId" },
         { status: 400 },
       );
     }
 
+    // Skip silently for statuses that don't trigger emails
     if (!EMAIL_TRIGGER_STATUSES.has(status)) {
       return NextResponse.json({
         skipped: true,
@@ -38,11 +56,18 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Sanitize totalPrice — must be a finite non-negative number
+    const safePrice =
+      typeof totalPrice === "number" && isFinite(totalPrice) && totalPrice >= 0
+        ? totalPrice
+        : 0;
+
+    // Fetch user email via admin client
     const { data: authUser, error: authError } =
       await supabaseAdmin.auth.admin.getUserById(userId);
 
     if (authError || !authUser?.user?.email) {
-      console.error("[Auth Error]", authError);
+      console.error("[send-order-email] Auth error:", authError);
       return NextResponse.json(
         { error: "Could not fetch user email" },
         { status: 500 },
@@ -90,8 +115,8 @@ export async function POST(req: NextRequest) {
 
     const html = buildEmailHtml({
       orderId,
-      customerName,
-      totalPrice,
+      customerName: escapeHtml(customerName) || "গেস্ট",
+      totalPrice: safePrice,
       headline: config.headline,
       message: config.message,
       accentColor: config.color,
@@ -111,7 +136,7 @@ export async function POST(req: NextRequest) {
         },
       }),
 
-      // Purchase event শুধু "confirmed" status-এ একবারই fire হবে
+      // Purchase CAPI event fires only on "confirmed" — once per order
       status === "confirmed"
         ? sendCAPIEvent({
             eventName: "Purchase",
@@ -123,7 +148,7 @@ export async function POST(req: NextRequest) {
             },
             customData: {
               orderId,
-              value: totalPrice,
+              value: safePrice,
               currency: "BDT",
               contentType: "product",
             },
@@ -132,7 +157,7 @@ export async function POST(req: NextRequest) {
     ]);
 
     if (emailResult.status === "rejected") {
-      console.error("[Resend Error]", emailResult.reason);
+      console.error("[send-order-email] Resend error:", emailResult.reason);
       return NextResponse.json(
         { error: "Failed to send email" },
         { status: 500 },
@@ -141,7 +166,7 @@ export async function POST(req: NextRequest) {
 
     const emailData = emailResult.value;
     if (emailData.error) {
-      console.error("[Resend Error]", emailData.error);
+      console.error("[send-order-email] Resend error:", emailData.error);
       return NextResponse.json(
         { error: emailData.error.message },
         { status: 500 },
@@ -150,7 +175,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, id: emailData.data?.id });
   } catch (err) {
-    console.error("[Email Route Error]", err);
+    console.error("[send-order-email] Unexpected error:", err);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -237,7 +262,7 @@ function buildEmailHtml({
             <tr>
               <td style="padding:8px 0;">
                 <p style="margin:0;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#a8a29e;">গ্রাহক</p>
-                <p style="margin:4px 0 0;font-size:14px;color:#292524;">${customerName || "গেস্ট"}</p>
+                <p style="margin:4px 0 0;font-size:14px;color:#292524;">${customerName}</p>
               </td>
               <td style="padding:8px 0;" align="right">
                 <p style="margin:0;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#a8a29e;">অর্ডার নম্বর</p>
