@@ -33,6 +33,7 @@ import CartDrawer from "@/components/cart/CartDrawer";
 import WishlistDrawer from "@/components/wishlist/WishlistDrawer";
 import { useHydrated } from "@/hooks/useHydrated";
 import IconToast from "@/components/ui/reusableUI/NavbarIconToast";
+import { motion, AnimatePresence } from "framer-motion";
 
 type NavbarProps = { menCategories: Category[] };
 
@@ -50,10 +51,10 @@ const NAV_LINKS = [
   { label: "About", href: "/about", active: true },
 ];
 
-// Mobile navbar height: h-14 = 56px, md:h-16 = 64px (we use 56 for mobile)
-const ANNOUNCEMENT_HEIGHT = 36; // py-2 + text ≈ 36px
-const MOBILE_NAV_HEIGHT = 56; // h-14
-const DRAWER_TOP_OFFSET = ANNOUNCEMENT_HEIGHT + MOBILE_NAV_HEIGHT; // 92px
+// Mobile navbar height: h-14 = 56px, md:h-16 = 64px
+const ANNOUNCEMENT_HEIGHT = 36;
+const MOBILE_NAV_HEIGHT = 56;
+const DRAWER_TOP_OFFSET = ANNOUNCEMENT_HEIGHT + MOBILE_NAV_HEIGHT;
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 export default function Navbar({ menCategories }: NavbarProps) {
@@ -249,17 +250,29 @@ export default function Navbar({ menCategories }: NavbarProps) {
             {/* Action Icons */}
             <div className="flex items-center gap-1 md:gap-2 shrink-0">
               {/* Search */}
+
               <button
                 onClick={searchOpen ? closeSearch : openSearch}
                 className={actionBtnClass}
                 aria-label={searchOpen ? "Close search" : "Open search"}
                 aria-expanded={searchOpen}
               >
-                {searchOpen ? (
-                  <IconX size={22} stroke={1.5} />
-                ) : (
-                  <IconSearch size={22} stroke={1.5} />
-                )}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={searchOpen ? "close" : "search"}
+                    initial={{ opacity: 0, scale: 0.7, rotate: -15 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.7, rotate: 15 }}
+                    transition={{ duration: 0.15, ease: "easeOut" }}
+                    style={{ display: "flex" }}
+                  >
+                    {searchOpen ? (
+                      <IconX size={22} stroke={1.5} />
+                    ) : (
+                      <IconSearch size={22} stroke={1.5} />
+                    )}
+                  </motion.span>
+                </AnimatePresence>
               </button>
 
               <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />

@@ -231,7 +231,7 @@ export default function ProfileClient({
 
   // ─── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-stone-50">
+    <div className="min-h-screen bg-white">
       {toast && <Toast message={toast.message} type={toast.type} />}
       {deleteTargetId && (
         <DeleteModal
@@ -254,7 +254,7 @@ export default function ProfileClient({
           <BackLink />
           <button
             onClick={handleSignOut}
-            className="group flex items-center gap-2 text-[10px] tracking-[0.16em] uppercase text-stone-400 hover:text-stone-900 transition-colors"
+            className="group flex items-center gap-2 text-[10px] tracking-[0.16em] uppercase  bg-black px-3 py-2 text-white hover:text-red-500 active:text-red-500 transition-colors"
           >
             <LogOut
               className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
@@ -323,6 +323,12 @@ export default function ProfileClient({
         {activeTab === "orders" && (
           <OrdersClient orders={orders} userId={user.id} />
         )}
+
+        {/* {activeTab === "coupons" && (
+          <div className="-mx-6 lg:-mx-10 -mb-8 lg:-mb-12 bg-stone-950 px-6 lg:px-10 py-8 lg:py-12 mx-2">
+
+          </div>
+        )} */}
 
         {activeTab === "coupons" && <MyCouponsSection />}
       </div>

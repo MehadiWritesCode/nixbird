@@ -59,10 +59,30 @@ function ActiveChip({
   return (
     <button
       onClick={onRemove}
-      className="inline-flex items-center gap-1.5 rounded-full bg-[#F0EDE6] border border-[#E0DDD5] text-[11.5px] text-[#5C5950] font-medium px-2.5 py-1 transition-colors duration-150 hover:bg-[#E8E4DB] hover:text-[#3A3830] focus:outline-none group"
+      className="
+        inline-flex items-center gap-1.5 rounded-full
+        bg-[#F0EDE6] border border-[#E0DDD5]
+        text-[11.5px] text-[#5C5950] font-medium
+        px-2.5 py-1
+        focus:outline-none
+        group
+        select-none
+        transition-all duration-150 ease-out
+        hover:bg-[#E2DDD3] hover:border-[#CCC8BF] hover:text-[#2E2C26]
+        active:scale-[0.93] active:bg-[#D8D3C8] active:border-[#BEB9B0] active:text-[#1A1916]
+      "
+      style={{ WebkitTapHighlightColor: "transparent" }}
     >
       {label}
-      <span className="text-[#B0AC9E] group-hover:text-[#5C5950] transition-colors flex items-center">
+      <span
+        className="
+          text-[#B0AC9E]
+          group-hover:text-[#5C5950]
+          group-active:text-[#3A3830]
+          transition-colors duration-150
+          flex items-center
+        "
+      >
         <XIcon />
       </span>
     </button>
@@ -90,7 +110,16 @@ function SortDropdown({
     <div className="relative h-full flex items-center">
       <button
         onClick={() => setOpen((p) => !p)}
-        className="flex items-center gap-1.5 h-full text-[13px] text-[#3A3830] font-medium bg-transparent border-none cursor-pointer outline-none whitespace-nowrap"
+        className="
+          flex items-center gap-1.5 h-full
+          text-[13px] text-[#3A3830] font-medium
+          bg-transparent border-none cursor-pointer outline-none
+          whitespace-nowrap select-none
+          transition-all duration-150
+          hover:text-[#1A1916]
+          active:scale-[0.97] active:text-[#0D0C0A]
+        "
+        style={{ WebkitTapHighlightColor: "transparent" }}
       >
         {current?.label ?? value}
         <svg
@@ -101,7 +130,7 @@ function SortDropdown({
           aria-hidden
           style={{
             flexShrink: 0,
-            transition: "transform 0.15s",
+            transition: "transform 0.2s cubic-bezier(0.34,1.2,0.64,1)",
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
             color: "#9A9689",
           }}
@@ -119,7 +148,15 @@ function SortDropdown({
       {open && (
         <>
           <div onClick={() => setOpen(false)} className="fixed inset-0 z-40" />
-          <div className="absolute top-[calc(100%+8px)] left-0 bg-[#FAFAF8] border border-[#ECEAE4] rounded-lg z-50 shadow-[0_4px_20px_rgba(58,56,48,0.08)] min-w-[160px] p-1">
+          <div
+            className="
+              absolute top-[calc(100%+8px)] left-0
+              bg-[#FAFAF8] border border-[#ECEAE4] rounded-lg
+              z-50 shadow-[0_4px_20px_rgba(58,56,48,0.10)]
+              min-w-[160px] p-1
+              animate-in fade-in slide-in-from-top-1 duration-150
+            "
+          >
             {SORT_OPTIONS.map((o) => (
               <button
                 key={o.value}
@@ -127,12 +164,31 @@ function SortDropdown({
                   onChange(o.value as SortOption);
                   setOpen(false);
                 }}
-                className={`block w-full px-3 py-2 text-left text-[13px] rounded-md border-none cursor-pointer outline-none whitespace-nowrap transition-colors duration-100 ${
-                  o.value === value
-                    ? "text-[#3A3830] font-medium bg-[#F0EDE6]"
-                    : "text-[#9A9689] font-normal bg-transparent hover:bg-[#F5F3EF] hover:text-[#3A3830]"
-                }`}
+                className={`
+                  relative block w-full px-3 py-2 text-left text-[13px]
+                  rounded-md border-none cursor-pointer outline-none
+                  whitespace-nowrap overflow-hidden
+                  select-none
+                  transition-all duration-150
+                  ${
+                    o.value === value
+                      ? "text-[#3A3830] font-medium bg-[#F0EDE6]"
+                      : "text-[#9A9689] font-normal bg-transparent hover:bg-[#F0EDE6] hover:text-[#3A3830] active:bg-[#E8E4DB] active:text-[#1A1916] active:scale-[0.98]"
+                  }
+                `}
+                style={{ WebkitTapHighlightColor: "transparent" }}
               >
+                {/* Sliding left accent for non-active items on hover */}
+                {o.value !== value && (
+                  <span
+                    className="
+                      absolute left-0 top-1/2 -translate-y-1/2
+                      w-[2px] rounded-full bg-[#3A3830]
+                      transition-all duration-150
+                      h-0 group-hover:h-[50%]
+                    "
+                  />
+                )}
                 {o.label}
               </button>
             ))}
@@ -173,12 +229,45 @@ export default function TopProductFilter({
         {/* Right: Filter button */}
         <button
           onClick={onFilterOpen}
-          className="flex items-center gap-2 text-[13px] text-[#3A3830] font-medium bg-transparent border-none cursor-pointer select-none outline-none"
+          className="
+            group flex items-center gap-2
+            text-[13px] text-[#3A3830] font-medium
+            bg-transparent border-none cursor-pointer select-none outline-none
+            transition-all duration-150
+            hover:text-[#1A1916]
+            active:scale-[0.95] active:text-[#0D0C0A]
+          "
+          style={{ WebkitTapHighlightColor: "transparent" }}
         >
-          <SlidersIcon />
-          <span>Filter</span>
+          {/* Icon shifts down slightly on active (press feel) */}
+          <span
+            className="
+              transition-transform duration-150
+              group-active:translate-y-[1px]
+            "
+          >
+            <SlidersIcon />
+          </span>
+          <span
+            className="
+              transition-transform duration-150
+              group-active:translate-y-[1px]
+            "
+          >
+            Filter
+          </span>
           {hasActiveFilters && activeFilterCount > 0 && (
-            <span className="flex items-center justify-center w-4 h-4 rounded-full bg-[#3A3830] text-[#F7F6F3] text-[9px] font-semibold leading-none flex-shrink-0">
+            <span
+              className="
+                flex items-center justify-center
+                w-4 h-4 rounded-full
+                bg-[#3A3830] text-[#F7F6F3]
+                text-[9px] font-semibold leading-none flex-shrink-0
+                transition-transform duration-150
+                group-hover:scale-110
+                group-active:scale-95
+              "
+            >
               {activeFilterCount}
             </span>
           )}
@@ -232,11 +321,40 @@ export default function TopProductFilter({
               onRemove={() => onFilterChange({ onSale: false })}
             />
           )}
+
+          {/* Clear all */}
           <button
             onClick={onClearFilters}
-            className="flex items-center gap-1 text-[11.5px] text-[#B0AC9E] bg-transparent border-none cursor-pointer outline-none transition-colors duration-150 hover:text-[#5C5950] px-1 py-1"
+            className="
+              group flex items-center gap-1
+              text-[11.5px] text-[#B0AC9E]
+              bg-transparent border-none cursor-pointer outline-none
+              px-1 py-1 select-none
+              transition-all duration-150
+              hover:text-[#5C5950]
+              active:scale-[0.95] active:text-[#3A3830]
+            "
+            style={{ WebkitTapHighlightColor: "transparent" }}
           >
-            <XIcon /> Clear all
+            <span
+              className="
+                transition-transform duration-150
+                group-active:rotate-90
+              "
+            >
+              <XIcon />
+            </span>
+            {/* Underline animates in on hover */}
+            <span className="relative">
+              Clear all
+              <span
+                className="
+                  absolute left-0 -bottom-px h-px w-0 bg-[#5C5950]
+                  group-hover:w-full
+                  transition-all duration-200 ease-out
+                "
+              />
+            </span>
           </button>
         </div>
       )}

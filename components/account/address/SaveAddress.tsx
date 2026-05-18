@@ -43,7 +43,6 @@ export function SavedAddresses({
 }: SavedAddressesProps) {
   const formRef = useRef<HTMLDivElement>(null);
 
-  // form open হলে সেখানে scroll করো
   useEffect(() => {
     if (showAddForm && formRef.current) {
       setTimeout(() => {
@@ -95,7 +94,6 @@ export function SavedAddresses({
         </div>
       )}
 
-      {/* Address grid — form open থাকলে hide করো না, শুধু mute করো */}
       {addresses.length > 0 && (
         <div
           className={`px-6 lg:px-10 py-7 transition-opacity duration-200 ${showAddForm ? "opacity-40 pointer-events-none select-none" : ""}`}

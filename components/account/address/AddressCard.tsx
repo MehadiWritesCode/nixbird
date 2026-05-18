@@ -21,11 +21,9 @@ export function AddressCard({
   return (
     <div
       className={[
-        "relative p-5 transition-all",
-        addr.is_default ? "bg-stone-900" : "bg-stone-50 hover:bg-stone-100",
+        "relative p-5 transition-all bg-stone-900",
         isDeleting ? "opacity-40 pointer-events-none select-none" : "",
       ].join(" ")}
-      // Accessible card role
       role="region"
       aria-label={`${addr.label} address for ${addr.full_name}`}
       aria-busy={isDeleting}
@@ -42,13 +40,7 @@ export function AddressCard({
 
       {/* Label row */}
       <div className="flex items-center justify-between mb-4">
-        <span
-          className={`text-[9px] tracking-[0.14em] uppercase px-2.5 py-1 font-medium ${
-            addr.is_default
-              ? "bg-white/10 text-white/70"
-              : "bg-white text-stone-500"
-          }`}
-        >
+        <span className="text-[9px] tracking-[0.14em] uppercase px-2.5 py-1 font-medium bg-white/10 text-white/70">
           {addr.label}
         </span>
         {addr.is_default && (
@@ -60,25 +52,11 @@ export function AddressCard({
       </div>
 
       {/* Details */}
-      <p
-        className={`text-[13px] font-medium mb-0.5 ${
-          addr.is_default ? "text-white" : "text-stone-800"
-        }`}
-      >
+      <p className="text-[13px] font-medium mb-0.5 text-white">
         {addr.full_name}
       </p>
-      <p
-        className={`text-[12px] mb-3 ${
-          addr.is_default ? "text-white/50" : "text-stone-400"
-        }`}
-      >
-        {addr.phone}
-      </p>
-      <p
-        className={`text-[12px] leading-relaxed ${
-          addr.is_default ? "text-white/60" : "text-stone-400"
-        }`}
-      >
+      <p className="text-[12px] mb-3 text-white/50">{addr.phone}</p>
+      <p className="text-[12px] leading-relaxed text-white/60">
         {addr.address_line}
         {locationLine && (
           <>
@@ -89,18 +67,14 @@ export function AddressCard({
       </p>
 
       {/* Actions */}
-      <div
-        className={`flex items-center gap-3 mt-4 pt-4 border-t ${
-          addr.is_default ? "border-white/10" : "border-stone-200"
-        }`}
-      >
+      <div className="flex items-center gap-3 mt-4 pt-4 border-t border-white/10">
         {!addr.is_default && (
           <button
             type="button"
             onClick={() => onSetDefault(addr.id)}
             disabled={isDeleting}
             aria-label={`Set ${addr.label} address as default`}
-            className="text-[10px] tracking-[0.1em] uppercase text-stone-400 hover:text-stone-800 transition-colors flex items-center gap-1 disabled:opacity-50"
+            className="text-[10px] tracking-[0.1em] uppercase text-white/40 hover:text-white transition-colors flex items-center gap-1 disabled:opacity-50"
           >
             <ChevronRight className="w-3 h-3" strokeWidth={1.5} />
             Set Default
@@ -111,11 +85,7 @@ export function AddressCard({
           onClick={() => onDeleteTarget(addr.id)}
           disabled={isDeleting}
           aria-label={`Remove ${addr.label} address`}
-          className={`ml-auto flex items-center gap-1 text-[10px] tracking-[0.1em] uppercase transition-colors disabled:opacity-50 ${
-            addr.is_default
-              ? "text-white/30 hover:text-red-300"
-              : "text-stone-300 hover:text-red-400"
-          }`}
+          className="ml-auto flex items-center gap-1 text-[10px] tracking-[0.1em] uppercase transition-colors disabled:opacity-50 text-white/30 hover:text-red-300"
         >
           <Trash2 className="w-3 h-3" strokeWidth={1.5} />
           Remove

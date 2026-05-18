@@ -3,12 +3,11 @@
 import {
   useEffect,
   useRef,
-  useState,
   useCallback,
   ReactNode,
   CSSProperties,
 } from "react";
-import { flushSync } from "react-dom";
+import { AnimatePresence, motion, Variants } from "framer-motion";
 
 type DrawerSide = "left" | "right" | "top" | "bottom";
 
@@ -25,13 +24,6 @@ type DrawerTransitionProps = {
   children: (args: { handleClose: () => void }) => ReactNode;
   drawerStyle?: CSSProperties;
   onBeforeOpen?: () => void;
-};
-
-const SIDE_HIDDEN: Record<DrawerSide, string> = {
-  left: "translateX(-100%)",
-  right: "translateX(100%)",
-  top: "translateY(-100%)",
-  bottom: "translateY(100%)",
 };
 
 const SIDE_POSITION: Record<DrawerSide, CSSProperties> = {
@@ -61,6 +53,18 @@ const SIDE_POSITION: Record<DrawerSide, CSSProperties> = {
   },
 };
 
+const DRAWER_VARIANTS: Record<DrawerSide, Variants> = {
+  left: { hidden: { x: "-100%" }, visible: { x: 0 } },
+  right: { hidden: { x: "100%" }, visible: { x: 0 } },
+  top: { hidden: { y: "-100%" }, visible: { y: 0 } },
+  bottom: { hidden: { y: "100%" }, visible: { y: 0 } },
+};
+
+const BACKDROP_VARIANTS: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1 },
+};
+
 function lockScroll() {
   const y = window.scrollY;
   document.body.style.cssText += `position:fixed;top:-${y}px;width:100%`;
@@ -88,69 +92,44 @@ export default function DrawerTransition({
   drawerStyle,
   onBeforeOpen,
 }: DrawerTransitionProps) {
-  const [mounted, setMounted] = useState(false);
-
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const backdropRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const triggerRef = useRef<Element | null>(null);
   const scrollYRef = useRef(0);
 
   const handleClose = useCallback(() => onClose(), [onClose]);
 
-  const setDataState = useCallback((state: "open" | "closed") => {
-    drawerRef.current?.setAttribute("data-state", state);
-    backdropRef.current?.setAttribute("data-state", state);
-  }, []);
-
   useEffect(() => {
-    return () => {
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-      if (closeTimerRef.current != null) clearTimeout(closeTimerRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-    if (closeTimerRef.current != null) clearTimeout(closeTimerRef.current);
-
     if (open) {
       triggerRef.current = document.activeElement;
       onBeforeOpen?.();
       scrollYRef.current = lockScroll();
-
-      flushSync(() => setMounted(true));
-
-      rafRef.current = requestAnimationFrame(() => setDataState("open"));
     } else {
-      setDataState("closed");
       unlockScroll(scrollYRef.current);
-
-      closeTimerRef.current = setTimeout(() => {
-        flushSync(() => setMounted(false));
-        (triggerRef.current as HTMLElement | null)?.focus();
-      }, animationDuration);
     }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, onBeforeOpen]);
 
   useEffect(() => {
     if (!open) return;
-    const drawer = drawerRef.current;
-    if (!drawer) return;
-
-    const focusable = drawer.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         handleClose();
         return;
       }
-      if (e.key !== "Tab" || focusable.length === 0) return;
+
+      if (e.key !== "Tab") return;
+
+      const drawer = document.querySelector('[role="dialog"]');
+      if (!drawer) return;
+
+      const focusable = drawer.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
       if (e.shiftKey) {
         if (document.activeElement === first) {
           e.preventDefault();
@@ -165,64 +144,76 @@ export default function DrawerTransition({
     };
 
     document.addEventListener("keydown", onKeyDown);
-    const ft = setTimeout(() => first?.focus(), 50);
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      clearTimeout(ft);
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, handleClose]);
+
+  const handleAnimationComplete = useCallback((definition: string) => {
+    if (definition === "hidden") {
+      (triggerRef.current as HTMLElement | null)?.focus();
+    }
+  }, []);
 
   const sizeStyle: CSSProperties =
     side === "left" || side === "right"
       ? { width: typeof width === "number" ? `${width}px` : width }
       : { height: typeof height === "number" ? `${height}px` : height };
 
-  if (!mounted) return null;
+  const durationInSeconds = animationDuration / 1000;
 
   return (
-    <>
-      <div
-        ref={backdropRef}
-        onClick={handleClose}
-        aria-hidden="true"
-        data-state="closed"
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: zIndex - 1,
-          backgroundColor: backdropColor,
-          opacity: 0,
-          transition: `opacity ${animationDuration - 50}ms cubic-bezier(0.4, 0, 0.2, 1)`,
-        }}
-      />
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            key="drawer-backdrop"
+            variants={BACKDROP_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            transition={{
+              duration: durationInSeconds * 0.875,
+              ease: [0.4, 0, 0.2, 1],
+            }}
+            onClick={handleClose}
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: zIndex - 1,
+              backgroundColor: backdropColor,
+            }}
+          />
 
-      <div
-        ref={drawerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledById}
-        data-state="closed"
-        style={{
-          position: "fixed",
-          zIndex,
-          backgroundColor: "#fff",
-          display: "flex",
-          flexDirection: "column",
-          transform: SIDE_HIDDEN[side],
-          transition: `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`,
-          willChange: "transform",
-          ...SIDE_POSITION[side],
-          ...sizeStyle,
-          ...drawerStyle,
-        }}
-      >
-        <style>{`
-          [data-state="open"] { transform: translate(0,0) !important; opacity: 1 !important; }
-          [data-state="closed"] { opacity: 0; }
-        `}</style>
-        {children({ handleClose })}
-      </div>
-    </>
+          <motion.div
+            key="drawer-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={labelledById}
+            variants={DRAWER_VARIANTS[side]}
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            transition={{
+              duration: durationInSeconds,
+              ease: [0.4, 0, 0.2, 1],
+            }}
+            onAnimationComplete={handleAnimationComplete}
+            style={{
+              position: "fixed",
+              zIndex,
+              backgroundColor: "#fff",
+              display: "flex",
+              flexDirection: "column",
+              willChange: "transform",
+              ...SIDE_POSITION[side],
+              ...sizeStyle,
+              ...drawerStyle,
+            }}
+          >
+            {children({ handleClose })}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }

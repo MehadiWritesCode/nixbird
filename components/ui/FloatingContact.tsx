@@ -1,137 +1,297 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
+import {
+  motion,
+  useMotionValue,
+  animate,
+  AnimatePresence,
+} from "framer-motion";
 
 const WHATSAPP_NUMBER = "8801724953889";
 const MESSENGER_PAGE = "YOUR_PAGE";
 const EMAIL_ADDRESS = "nixbird.fashion@gmail.com";
 
-export default function FloatingContact() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+const BUTTON_SIZE = 52;
+const EDGE_MARGIN = 16;
+const DRAG_THRESHOLD = 6;
 
-  useEffect(() => {
-    function handleClick(e: MouseEvent | TouchEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("touchstart", handleClick);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("touchstart", handleClick);
-    };
-  }, []);
+type Side = "left" | "right";
 
-  return (
-    <div ref={ref} className="fixed bottom-5 right-5 z-50 w-12 h-12">
-      {/* WhatsApp — left */}
-      <FloatIcon
-        href={`https://wa.me/${WHATSAPP_NUMBER}`}
-        open={open}
-        style={{
-          transform: open ? "translate(-58px, 0px)" : "translate(0,0)",
-          opacity: open ? 1 : 0,
-        }}
-        icon={<WhatsAppIcon />}
-      />
+function getSnapX(side: Side) {
+  return side === "right"
+    ? window.innerWidth - BUTTON_SIZE - EDGE_MARGIN
+    : EDGE_MARGIN;
+}
 
-      {/* Messenger — diagonal */}
-      <FloatIcon
-        href={`https://m.me/${MESSENGER_PAGE}`}
-        open={open}
-        style={{
-          transform: open ? "translate(-41px, -41px)" : "translate(0,0)",
-          opacity: open ? 1 : 0,
-        }}
-        icon={<MessengerIcon />}
-      />
-
-      {/* Email — top */}
-      <FloatIcon
-        href={`mailto:${EMAIL_ADDRESS}`}
-        open={open}
-        style={{
-          transform: open ? "translate(0px, -58px)" : "translate(0,0)",
-          opacity: open ? 1 : 0,
-        }}
-        icon={<EmailIcon />}
-      />
-
-      {/* Main Button */}
-      <button
-        onClick={() => setOpen((p) => !p)}
-        aria-label="Contact us"
-        className="absolute bottom-0 right-0 w-12 h-12 rounded-full z-10
-          bg-white border-none
-          shadow-[0_2px_16px_rgba(0,0,0,0.14),0_1px_4px_rgba(0,0,0,0.08)]
-          flex items-center justify-center
-          hover:shadow-[0_4px_22px_rgba(0,0,0,0.18)]
-          active:scale-95 transition-all duration-150"
-      >
-        <span
-          className={`absolute transition-all duration-200 ${
-            open
-              ? "opacity-0 scale-50 rotate-90"
-              : "opacity-100 scale-100 rotate-0"
-          }`}
-        >
-          <ChatIcon />
-        </span>
-        <span
-          className={`absolute transition-all duration-200 ${
-            open
-              ? "opacity-100 scale-100 rotate-0"
-              : "opacity-0 scale-50 -rotate-90"
-          }`}
-        >
-          <CloseIcon />
-        </span>
-      </button>
-    </div>
+function getClampedY(y: number) {
+  return Math.min(
+    Math.max(y, EDGE_MARGIN),
+    window.innerHeight - BUTTON_SIZE - EDGE_MARGIN,
   );
 }
 
-function FloatIcon({
-  href,
-  open,
-  style,
-  icon,
-}: {
-  href: string;
-  open: boolean;
-  style: React.CSSProperties;
-  icon: React.ReactNode;
-}) {
+export default function FloatingContact() {
+  const [open, setOpen] = useState(false);
+  const [side, setSide] = useState<Side>("right");
+  const [mounted, setMounted] = useState(false);
+
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const isDragging = useRef(false);
+  const dragStart = useRef({ x: 0, y: 0, px: 0, py: 0 });
+  const hasMoved = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    x.set(window.innerWidth - BUTTON_SIZE - EDGE_MARGIN);
+    y.set(window.innerHeight - BUTTON_SIZE - EDGE_MARGIN * 5);
+    // Defer setMounted to next tick to avoid cascading render warning
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const snapToEdge = useCallback(
+    (currentX: number, currentY: number) => {
+      const mid = window.innerWidth / 2;
+      const newSide: Side = currentX + BUTTON_SIZE / 2 < mid ? "left" : "right";
+      const snapX = getSnapX(newSide);
+      const snapY = getClampedY(currentY);
+
+      setSide(newSide);
+
+      animate(x, snapX, { type: "spring", stiffness: 400, damping: 35 });
+      animate(y, snapY, { type: "spring", stiffness: 400, damping: 35 });
+    },
+    [x, y],
+  );
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      e.preventDefault();
+      containerRef.current?.setPointerCapture(e.pointerId);
+      isDragging.current = true;
+      hasMoved.current = false;
+      dragStart.current = {
+        x: e.clientX,
+        y: e.clientY,
+        px: x.get(),
+        py: y.get(),
+      };
+    },
+    [x, y],
+  );
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!isDragging.current) return;
+
+      const dx = e.clientX - dragStart.current.x;
+      const dy = e.clientY - dragStart.current.y;
+
+      if (!hasMoved.current) {
+        if (Math.sqrt(dx * dx + dy * dy) < DRAG_THRESHOLD) return;
+        hasMoved.current = true;
+        setOpen(false);
+      }
+
+      x.set(
+        Math.min(
+          Math.max(dragStart.current.px + dx, 0),
+          window.innerWidth - BUTTON_SIZE,
+        ),
+      );
+      y.set(
+        Math.min(
+          Math.max(dragStart.current.py + dy, 0),
+          window.innerHeight - BUTTON_SIZE,
+        ),
+      );
+    },
+    [x, y],
+  );
+
+  const onPointerUp = useCallback(() => {
+    if (!isDragging.current) return;
+    isDragging.current = false;
+
+    if (hasMoved.current) {
+      snapToEdge(x.get(), y.get());
+    } else {
+      setOpen((prev) => !prev);
+    }
+  }, [x, y, snapToEdge]);
+
+  const isRight = side === "right";
+  const isBottom = y.get() > window.innerHeight / 2;
+
+  const fanItems = [
+    {
+      href: `https://wa.me/${WHATSAPP_NUMBER}`,
+      label: "WhatsApp",
+      icon: <WhatsAppIcon />,
+      offset: { x: isRight ? -64 : 64, y: 0 },
+      delay: 0,
+    },
+    {
+      href: `https://m.me/${MESSENGER_PAGE}`,
+      label: "Messenger",
+      icon: <MessengerIcon />,
+      offset: {
+        x: isRight ? -44 : 44,
+        y: isBottom ? -44 : 44,
+      },
+      delay: 0.04,
+    },
+    {
+      href: `mailto:${EMAIL_ADDRESS}`,
+      label: "Email",
+      icon: <EmailIcon />,
+      offset: { x: 0, y: isBottom ? -64 : 64 },
+      delay: 0.08,
+    },
+  ];
+
+  if (!mounted) return null;
+
   return (
-    <Link
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="absolute bottom-0.5 right-0.5 w-11 h-11 rounded-full flex items-center justify-center
-        bg-white border border-stone-200
-        shadow-[0_3px_14px_rgba(0,0,0,0.10)]
-        hover:bg-stone-900 hover:border-stone-900
-        [&:hover_svg]:stroke-white [&:hover_path]:fill-white [&:hover_rect]:stroke-white
-        active:scale-95
-        transition-all duration-[250ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+    <motion.div
+      ref={containerRef}
       style={{
-        pointerEvents: open ? "auto" : "none",
-        ...style,
+        position: "fixed",
+        left: x,
+        top: y,
+        width: BUTTON_SIZE,
+        height: BUTTON_SIZE,
+        zIndex: 9999,
+        touchAction: "none",
+        userSelect: "none",
       }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
     >
-      {icon}
-    </Link>
+      <AnimatePresence>
+        {open &&
+          fanItems.map((item) => (
+            <motion.div
+              key={item.label}
+              initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+              animate={{
+                x: item.offset.x,
+                y: item.offset.y,
+                opacity: 1,
+                scale: 1,
+              }}
+              exit={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+              transition={{
+                type: "spring",
+                stiffness: 420,
+                damping: 28,
+                delay: item.delay,
+              }}
+              style={{
+                position: "absolute",
+                top: 4,
+                left: 4,
+                width: BUTTON_SIZE - 8,
+                height: BUTTON_SIZE - 8,
+                zIndex: 9,
+              }}
+            >
+              <Link
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={item.label}
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "50%",
+                  background: "#fff",
+                  border: "1px solid #e4e4e4",
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.10)",
+                  transition: "background 0.15s, border 0.15s, transform 0.15s",
+                  pointerEvents: "auto",
+                }}
+                onMouseEnter={(e) => {
+                  const el = e.currentTarget;
+                  el.style.background = "#111";
+                  el.style.border = "1px solid #111";
+                  el.style.transform = "scale(1.08)";
+                }}
+                onMouseLeave={(e) => {
+                  const el = e.currentTarget;
+                  el.style.background = "#fff";
+                  el.style.border = "1px solid #e4e4e4";
+                  el.style.transform = "scale(1)";
+                }}
+              >
+                {item.icon}
+              </Link>
+            </motion.div>
+          ))}
+      </AnimatePresence>
+
+      <motion.button
+        aria-label={open ? "Close contact menu" : "Open contact menu"}
+        whileTap={{ scale: 0.92 }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: BUTTON_SIZE,
+          height: BUTTON_SIZE,
+          borderRadius: "50%",
+          border: "none",
+          background: "#fff",
+          boxShadow: "0 2px 20px rgba(0,0,0,0.13), 0 1px 4px rgba(0,0,0,0.07)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "grab",
+          outline: "none",
+          zIndex: 10,
+        }}
+      >
+        <motion.span
+          animate={{
+            opacity: open ? 0 : 1,
+            rotate: open ? 90 : 0,
+            scale: open ? 0.5 : 1,
+          }}
+          transition={{ duration: 0.18 }}
+          style={{ position: "absolute", display: "flex" }}
+        >
+          <ChatIcon />
+        </motion.span>
+        <motion.span
+          animate={{
+            opacity: open ? 1 : 0,
+            rotate: open ? 0 : -90,
+            scale: open ? 1 : 0.5,
+          }}
+          transition={{ duration: 0.18 }}
+          style={{ position: "absolute", display: "flex" }}
+        >
+          <CloseIcon />
+        </motion.span>
+      </motion.button>
+    </motion.div>
   );
 }
 
 function ChatIcon() {
   return (
     <svg
-      width="20"
-      height="20"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
       stroke="#111"
