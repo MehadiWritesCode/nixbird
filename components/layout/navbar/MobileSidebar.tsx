@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, ChevronLeft, LogIn, User } from "lucide-react";
 import { useState, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { ROUTES } from "@/constants/routes";
 import { Category } from "@/lib/queries/categories";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
@@ -56,13 +57,13 @@ export default function MobileSidebar({
       onBeforeOpen={handleBeforeOpen}
       drawerStyle={{
         fontFamily: "inherit",
-        top: topOffset, // ← starts below navbar
+        top: topOffset,
         height: `calc(100% - ${topOffset}px)`,
       }}
     >
       {({ handleClose }) => (
         <SwipeWrapper onClose={handleClose}>
-          {/* Scrollable nav — no header, no close button */}
+          {/* Scrollable nav */}
           <nav
             style={{
               flex: 1,
@@ -125,40 +126,23 @@ export default function MobileSidebar({
                 )}
               </button>
 
-              <div
-                style={{
-                  overflow: "hidden",
-                  maxHeight: menAccordionOpen ? 9999 : 0,
-                  opacity: menAccordionOpen ? 1 : 0,
-                  transition:
-                    "max-height 300ms ease-out, opacity 250ms ease-out",
-                }}
-              >
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  <Link
-                    href={ROUTES.men}
-                    onClick={handleClose}
-                    style={{
-                      padding: "18px 20px",
-                      fontSize: 14,
-                      color: "#1A1A18",
-                      textDecoration: "none",
-                      borderBottom: "1px solid rgba(0,0,0,0.07)",
-                      transition: "opacity 150ms",
+              {/* ✅ Framer Motion accordion — no jump */}
+              <AnimatePresence initial={false}>
+                {menAccordionOpen && (
+                  <motion.div
+                    key="men-accordion"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{
+                      height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
+                      opacity: { duration: 0.2, ease: "easeOut" },
                     }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.opacity = "0.4")
-                    }
-                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                    style={{ overflow: "hidden" }}
                   >
-                    All Men&apos;s
-                  </Link>
-
-                  {menCategories.length > 0 ? (
-                    menCategories.map((cat) => (
+                    <div style={{ display: "flex", flexDirection: "column" }}>
                       <Link
-                        key={cat.id}
-                        href={ROUTES.category("men", cat.slug)}
+                        href={ROUTES.men}
                         onClick={handleClose}
                         style={{
                           padding: "18px 20px",
@@ -175,54 +159,80 @@ export default function MobileSidebar({
                           (e.currentTarget.style.opacity = "1")
                         }
                       >
-                        {cat.name}
+                        All Men&apos;s
                       </Link>
-                    ))
-                  ) : (
-                    <div
-                      style={{
-                        padding: "18px 20px",
-                        fontSize: 14,
-                        color: "rgba(0,0,0,0.3)",
-                        borderBottom: "1px solid rgba(0,0,0,0.07)",
-                      }}
-                    >
-                      No categories yet
-                    </div>
-                  )}
 
-                  <div
-                    style={{
-                      padding: "14px 20px",
-                      borderBottom: "1px solid rgba(0,0,0,0.07)",
-                    }}
-                  >
-                    <Link
-                      href={ROUTES.men}
-                      onClick={handleClose}
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 600,
-                        letterSpacing: "0.14em",
-                        textTransform: "uppercase",
-                        color: "#1A1A18",
-                        textDecoration: "none",
-                        borderBottom: "1px solid #1A1A18",
-                        paddingBottom: 2,
-                        transition: "opacity 150ms",
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.opacity = "0.4")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.opacity = "1")
-                      }
-                    >
-                      View all →
-                    </Link>
-                  </div>
-                </div>
-              </div>
+                      {menCategories.length > 0 ? (
+                        menCategories.map((cat) => (
+                          <Link
+                            key={cat.id}
+                            href={ROUTES.category("men", cat.slug)}
+                            onClick={handleClose}
+                            style={{
+                              padding: "18px 20px",
+                              fontSize: 14,
+                              color: "#1A1A18",
+                              textDecoration: "none",
+                              borderBottom: "1px solid rgba(0,0,0,0.07)",
+                              transition: "opacity 150ms",
+                            }}
+                            onMouseEnter={(e) =>
+                              (e.currentTarget.style.opacity = "0.4")
+                            }
+                            onMouseLeave={(e) =>
+                              (e.currentTarget.style.opacity = "1")
+                            }
+                          >
+                            {cat.name}
+                          </Link>
+                        ))
+                      ) : (
+                        <div
+                          style={{
+                            padding: "18px 20px",
+                            fontSize: 14,
+                            color: "rgba(0,0,0,0.3)",
+                            borderBottom: "1px solid rgba(0,0,0,0.07)",
+                          }}
+                        >
+                          No categories yet
+                        </div>
+                      )}
+
+                      <div
+                        style={{
+                          padding: "14px 20px",
+                          borderBottom: "1px solid rgba(0,0,0,0.07)",
+                        }}
+                      >
+                        <Link
+                          href={ROUTES.men}
+                          onClick={handleClose}
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 600,
+                            letterSpacing: "0.14em",
+                            textTransform: "uppercase",
+                            color: "#1A1A18",
+                            textDecoration: "none",
+                            borderBottom: "1px solid #1A1A18",
+                            paddingBottom: 2,
+                            transition: "opacity 150ms",
+                          }}
+                          onMouseEnter={(e) =>
+                            (e.currentTarget.style.opacity = "0.4")
+                          }
+                          onMouseLeave={(e) =>
+                            (e.currentTarget.style.opacity = "1")
+                          }
+                        >
+                          View all →
+                        </Link>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Other nav links */}

@@ -9,6 +9,7 @@ import {
   useMemo,
   useId,
 } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { useInstantSearch } from "@/hooks/useInstantSearch";
 import { sortProducts } from "@/lib/search/sortProducts";
@@ -31,9 +32,6 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("relevance");
   const [sortOpen, setSortOpen] = useState(false);
-  const [everOpened, setEverOpened] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
@@ -57,23 +55,13 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     [instantResults, sortKey],
   );
 
-  // ── Mount/unmount animation ───────────────────────────────────────────────
+  // ── Focus input when opened ───────────────────────────────────────────────
   useEffect(() => {
     if (open) {
-      setMounted(true);
-      startTransition(() => setEverOpened(true));
-      // setTimeout guarantees browser has painted the hidden state
-      // before triggering the transition — double rAF is not reliable
-      const t = setTimeout(() => setVisible(true), 10);
       const ft = setTimeout(() => inputRef.current?.focus(), 120);
-      return () => {
-        clearTimeout(t);
-        clearTimeout(ft);
-      };
+      return () => clearTimeout(ft);
     } else {
-      setVisible(false);
       const t = setTimeout(() => {
-        setMounted(false);
         startTransition(() => {
           setQuery("");
           setSortKey("relevance");
@@ -133,7 +121,23 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     e?.preventDefault();
   }, []);
 
-  if (!everOpened || !mounted) return null;
+  // ── Shared animation variants ─────────────────────────────────────────────
+  const panelVariants = {
+    hidden: { x: "100%" },
+    visible: { x: 0 },
+    exit: { x: "100%" },
+  };
+
+  const backdropVariants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1 },
+    exit: { opacity: 0 },
+  };
+
+  const transition = {
+    duration: 0.4,
+    ease: [0.4, 0, 0.2, 1] as const,
+  };
 
   // ── Prop bundles ──────────────────────────────────────────────────────────
   const searchBarProps: SearchBarProps = {
@@ -171,121 +175,132 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
   const dialogLabel = "Search products";
 
-  const backdropStyle: React.CSSProperties = {
-    position: "fixed",
-    inset: 0,
-    zIndex: 60,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    opacity: visible ? 1 : 0,
-    transition: "opacity 350ms cubic-bezier(0.4, 0, 0.2, 1)",
-    pointerEvents: visible ? "auto" : "none",
-  };
-
-  const panelStyle: React.CSSProperties = {
-    transform: visible ? "translateX(0)" : "translateX(100%)",
-    transition: "transform 400ms cubic-bezier(0.4, 0, 0.2, 1)",
-    willChange: "transform",
-  };
-
   return (
-    <>
-      {/* Backdrop */}
-      <div style={backdropStyle} onClick={onClose} aria-hidden="true" />
-
-      {/* ── Mobile (< md) ── */}
-      <div
-        ref={mobileRef}
-        id={`${dialogId}-mobile`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={dialogLabel}
-        aria-describedby={statusId}
-        aria-hidden={!visible || undefined}
-        onTouchStart={mobileSwipe.onTouchStart}
-        onTouchMove={mobileSwipe.onTouchMove}
-        onTouchEnd={mobileSwipe.onTouchEnd}
-        className="md:hidden flex flex-col"
-        style={{
-          ...panelStyle,
-          position: "fixed",
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-          zIndex: 61,
-          backgroundColor: "#fff",
-        }}
-      >
-        <SearchBar {...searchBarProps} />
-        <SortToolbar {...sortToolbarProps} />
-        <ResultsBody {...resultsBodyBase} bottomPad="pb-10" />
-        <div
-          style={{
-            padding: "12px 20px",
-            borderTop: "1px solid rgba(0,0,0,0.07)",
-            flexShrink: 0,
-          }}
-        >
-          <span
+    <AnimatePresence>
+      {open && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            key="backdrop"
+            variants={backdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={transition}
             style={{
-              fontSize: 10,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "rgba(0,0,0,0.3)",
+              position: "fixed",
+              inset: 0,
+              zIndex: 60,
+              backgroundColor: "rgba(0,0,0,0.4)",
+            }}
+            onClick={onClose}
+            aria-hidden="true"
+          />
+
+          {/* ── Mobile (< md) ── */}
+          <motion.div
+            key="mobile-panel"
+            ref={mobileRef}
+            id={`${dialogId}-mobile`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={dialogLabel}
+            aria-describedby={statusId}
+            variants={panelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={transition}
+            onTouchStart={mobileSwipe.onTouchStart}
+            onTouchMove={mobileSwipe.onTouchMove}
+            onTouchEnd={mobileSwipe.onTouchEnd}
+            className="md:hidden flex flex-col"
+            style={{
+              position: "fixed",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              zIndex: 61,
+              backgroundColor: "#fff",
             }}
           >
-            Nixbird
-          </span>
-        </div>
-      </div>
+            <SearchBar {...searchBarProps} />
+            <SortToolbar {...sortToolbarProps} />
+            <ResultsBody {...resultsBodyBase} bottomPad="pb-10" />
+            <div
+              style={{
+                padding: "12px 20px",
+                borderTop: "1px solid rgba(0,0,0,0.07)",
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 10,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: "rgba(0,0,0,0.3)",
+                }}
+              >
+                Nixbird
+              </span>
+            </div>
+          </motion.div>
 
-      {/* ── Desktop (≥ md) ── */}
-      <div
-        ref={desktopRef}
-        id={`${dialogId}-desktop`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={dialogLabel}
-        aria-describedby={statusId}
-        aria-hidden={!visible || undefined}
-        onTouchStart={desktopSwipe.onTouchStart}
-        onTouchMove={desktopSwipe.onTouchMove}
-        onTouchEnd={desktopSwipe.onTouchEnd}
-        className="hidden md:flex flex-col"
-        style={{
-          ...panelStyle,
-          position: "fixed",
-          top: 0,
-          right: 0,
-          bottom: 0,
-          width: "70%",
-          zIndex: 61,
-          backgroundColor: "#fff",
-          borderLeft: "1px solid rgba(0,0,0,0.07)",
-        }}
-      >
-        <SearchBar {...searchBarProps} />
-        <SortToolbar {...sortToolbarProps} />
-        <ResultsBody {...resultsBodyBase} />
-        <div
-          style={{
-            padding: "12px 32px",
-            borderTop: "1px solid rgba(0,0,0,0.07)",
-            flexShrink: 0,
-          }}
-        >
-          <span
+          {/* ── Desktop (≥ md) ── */}
+          <motion.div
+            key="desktop-panel"
+            ref={desktopRef}
+            id={`${dialogId}-desktop`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={dialogLabel}
+            aria-describedby={statusId}
+            variants={panelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={transition}
+            onTouchStart={desktopSwipe.onTouchStart}
+            onTouchMove={desktopSwipe.onTouchMove}
+            onTouchEnd={desktopSwipe.onTouchEnd}
+            className="hidden md:flex flex-col"
             style={{
-              fontSize: 10,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "#1A1A18",
+              position: "fixed",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: "70%",
+              zIndex: 61,
+              backgroundColor: "#fff",
+              borderLeft: "1px solid rgba(0,0,0,0.07)",
             }}
           >
-            Nixbird
-          </span>
-        </div>
-      </div>
-    </>
+            <SearchBar {...searchBarProps} />
+            <SortToolbar {...sortToolbarProps} />
+            <ResultsBody {...resultsBodyBase} />
+            <div
+              style={{
+                padding: "12px 32px",
+                borderTop: "1px solid rgba(0,0,0,0.07)",
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 10,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: "#1A1A18",
+                }}
+              >
+                Nixbird
+              </span>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }

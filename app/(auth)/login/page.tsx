@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 export default function AuthPage() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-stone-50 px-4 py-12 overflow-auto">
+    <main className="min-h-screen flex flex-col items-center justify-center bg-white px-4 py-12 overflow-auto">
       <div className="fixed top-6 left-6 text-[11px] tracking-[0.14em] uppercase text-stone-500 hover:text-stone-900 active:text-stone-900 transition-colors duration-200 group z-10">
         <BackLink />
       </div>
 
-      <div className="w-full max-w-sm relative">
+      <div className="w-full max-w-sm relative ">
         <AuthForm />
       </div>
     </main>
