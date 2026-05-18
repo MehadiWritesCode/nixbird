@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import AdminUsersClient from "@/components/admin/AdminUsersClient";
-import { requireAdmin } from "@/lib/utils/adminAuth";
+import AdminUsersClient from "@/components/admin/adminClients/AdminUsersClient";
+import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 import { getAdminUsers } from "@/lib/queries/admin";
 
 export { type AdminUser } from "@/lib/queries/admin";

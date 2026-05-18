@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/utils/userAuth";
+import { requireUser } from "@/lib/utils/auth-validation/userAuth";
 import { getUserProfile, getUserAddresses } from "@/lib/queries/account";
-import ProfileClient from "@/components/account/ProfileClient";
+import ProfileClient from "@/components/account/userProfile/ProfileClient";
 
 export const metadata: Metadata = {
   title: "My Profile",

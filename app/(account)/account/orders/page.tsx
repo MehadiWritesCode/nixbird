@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 import { getUserOrders } from "@/lib/queries/account";
-import OrdersClient from "@/components/account/OrdersClient";
+import OrdersClient from "@/components/account/userOrders/OrdersClient";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/utils/userAuth";
+import { requireUser } from "@/lib/utils/auth-validation/userAuth";
 
 export const metadata: Metadata = {
   title: "My Orders",

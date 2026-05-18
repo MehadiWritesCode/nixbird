@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { renderToBuffer, DocumentProps } from "@react-pdf/renderer";
 import React from "react";
-import InvoicePDF from "@/components/account/InvoicePDF";
+import InvoicePDF from "@/components/account/userOrders/InvoicePDF";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID_RE =

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
-import { checkAdminRole } from "@/lib/utils/adminAuth";
+import { checkAdminRole } from "@/lib/utils/auth-validation/adminAuth";
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────
 
@@ -28,16 +28,12 @@ const STRICT_RATE_LIMITED_PATHS = [
   "/api/newsletter",
   "/api/upload",
   "/api/fb-catalogue",
+  "/api/send-order-email",
 ];
 
 const SEARCH_RATE_LIMITED_PATHS = ["/api/products"];
 
-const PROTECTED_ROUTES = [
-  "/account",
-  "/shop/checkout",
-  "/shop/wishlist",
-  "/api/track",
-];
+const PROTECTED_ROUTES = ["/account", "/checkout", "/api/track"];
 
 const ADMIN_ROUTES = ["/admin"];
 const AUTH_ROUTES = ["/auth"];

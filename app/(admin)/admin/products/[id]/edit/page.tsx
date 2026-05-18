@@ -1,8 +1,8 @@
 // app/admin/products/[id]/edit/page.tsx
 import { notFound, redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/utils/adminAuth";
+import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 import { getProductById, getAdminCategories } from "@/lib/queries/admin";
-import ProductForm from "@/components/admin/ProductForm";
+import ProductForm from "@/components/admin/adminProductForrm/ProductForm";
 
 type Props = {
   params: Promise<{ id: string }>;

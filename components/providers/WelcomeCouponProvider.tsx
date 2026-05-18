@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getWelcomeCouponState } from "@/lib/actions/firstCoupon";
+import { getWelcomeCouponState } from "@/lib/actions/userActions/firstCoupon";
 import WelcomeCouponModal from "../sections/WelcomeCuponModal";
 
 interface CouponData {

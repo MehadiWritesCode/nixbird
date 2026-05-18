@@ -1,9 +1,9 @@
 // app/admin/orders/page.tsx
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/utils/adminAuth";
+import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 import { getAdminOrders } from "@/lib/queries/admin";
-import AdminOrdersClient from "@/components/admin/AdminOrdersClient";
+import AdminOrdersClient from "@/components/admin/adminClients/AdminOrdersClient";
 
 export const metadata: Metadata = {
   title: "Orders — Admin",

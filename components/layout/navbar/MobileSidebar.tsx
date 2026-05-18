@@ -7,7 +7,7 @@ import { useState, useCallback, useRef } from "react";
 import { ROUTES } from "@/constants/routes";
 import { Category } from "@/lib/queries/categories";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
-import DrawerTransition from "@/components/ui/DrawerTransition";
+import DrawerTransition from "@/components/ui/reusableUI/DrawerTransition";
 
 type NavLink = {
   label: string;

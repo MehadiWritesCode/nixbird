@@ -1,5 +1,5 @@
 import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
-import { TurnstileStatus } from "./useTurnstile";
+import { TurnstileStatus } from "./authHooks/useTurnstile";
 
 interface AuthFormSentProps {
   email: string;

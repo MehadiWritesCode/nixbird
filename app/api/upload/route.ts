@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/utils/adminAuth";
+import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 
 cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,

@@ -12,7 +12,7 @@ import {
 import { Category } from "@/lib/queries/categories";
 import { ROUTES } from "@/constants/routes";
 import { SIZES } from "@/constants/sizes";
-import ImageUpload from "@/components/admin/ImageUpload";
+import ImageUpload from "@/components/admin/adminProductForrm/ImageUpload";
 
 type Variant = {
   id: string;

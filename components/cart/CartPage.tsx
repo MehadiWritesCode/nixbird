@@ -15,7 +15,7 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
-import { BackLink } from "@/components/ui/BackLink";
+import { BackLink } from "@/components/ui/reusableUI/BackLink";
 import { safeColor } from "@/lib/validator/store.schema";
 
 export default function CartPage() {

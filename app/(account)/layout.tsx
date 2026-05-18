@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { QueryProvider } from "@/components/providers/QueryProvider";
-import { requireUser } from "@/lib/utils/userAuth";
+import { requireUser } from "@/lib/utils/auth-validation/userAuth";
 
 export default async function AccountLayout({
   children,

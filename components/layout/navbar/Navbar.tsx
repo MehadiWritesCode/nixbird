@@ -10,7 +10,7 @@ import {
   useRef,
 } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/components/auth/authHooks/useAuth";
 import {
   IconShoppingCart,
   IconShoppingCartFilled,
@@ -32,7 +32,7 @@ import MobileSidebar from "./MobileSidebar";
 import CartDrawer from "@/components/cart/CartDrawer";
 import WishlistDrawer from "@/components/wishlist/WishlistDrawer";
 import { useHydrated } from "@/hooks/useHydrated";
-import IconToast from "@/components/ui/NavbarIconToast";
+import IconToast from "@/components/ui/reusableUI/NavbarIconToast";
 
 type NavbarProps = { menCategories: Category[] };
 

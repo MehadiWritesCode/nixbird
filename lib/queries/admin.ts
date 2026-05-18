@@ -2,7 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Tables } from "@/types/database.types";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/utils/adminAuth";
+import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type RecentOrder = {

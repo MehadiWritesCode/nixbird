@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/utils/adminAuth";
+import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 import { getAdminCategories } from "@/lib/queries/admin";
-import ProductForm from "@/components/admin/ProductForm";
+import ProductForm from "@/components/admin/adminProductForrm/ProductForm";
 
 export const metadata: Metadata = {
   title: "Add Product — Admin",

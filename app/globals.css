@@ -67,3 +67,35 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+@keyframes nb-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+    filter: blur(2px);
+  }
+  60% {
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes nb-sink {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@utility animate-nb-rise {
+  animation: nb-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@utility animate-nb-sink {
+  animation: nb-sink 0.36s ease forwards;
+}
