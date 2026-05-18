@@ -1,61 +1,82 @@
 import { Camera, Loader2, Shield } from "lucide-react";
-import Link from "next/link";
-import { ROUTES } from "@/constants/routes";
-import { UserProfile, UserAddress } from "@/lib/queries/account";
+import { UserProfile, UserAddress, UserOrder } from "@/lib/queries/account";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import Image from "next/image";
+
+export type Tab = "profile" | "orders" | "coupons";
 
 interface ProfileHeroProps {
   user: SupabaseUser;
   profile: UserProfile | null;
-  avatarUrl: string | null; // Passed from ProfileClient for optimistic updates
+  avatarUrl: string | null;
   addresses: UserAddress[];
+  orders: UserOrder[];
   avatarUploading: boolean;
+  activeTab: Tab;
+  onTabChange: (tab: Tab) => void;
   onAvatarClick: () => void;
+  onAddressClick: () => void;
 }
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: "profile", label: "Profile" },
+  { key: "orders", label: "Orders" },
+  { key: "coupons", label: "Coupons" },
+];
 
 export function ProfileHero({
   user,
   profile,
   avatarUrl,
   addresses,
+  orders,
   avatarUploading,
+  activeTab,
+  onTabChange,
   onAvatarClick,
+  onAddressClick,
 }: ProfileHeroProps) {
+  const memberSince = user.created_at
+    ? new Date(user.created_at).toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+      })
+    : null;
+
   return (
     <div className="bg-white">
-      <div className="max-w-5xl mx-auto px-6 lg:px-10 pt-8 lg:pt-12 pb-0">
-        <div className="flex items-center gap-5 sm:gap-7 pb-8">
+      <div className="max-w-5xl mx-auto px-6 lg:px-10">
+        {/* ── Hero ── */}
+        <div className="pt-10 lg:pt-16 pb-10 lg:pb-14 flex flex-col sm:flex-row sm:items-end gap-8 sm:gap-12">
           {/* Avatar */}
-          <div className="relative shrink-0">
-            <div className="relative w-[64px] h-[64px] lg:w-[76px] lg:h-[76px] bg-stone-100 overflow-hidden flex items-center justify-center">
+          <div className="relative self-start shrink-0">
+            <div className="relative w-20 h-20 lg:w-24 lg:h-24 bg-stone-100 overflow-hidden">
               {avatarUrl ? (
                 <Image
                   src={avatarUrl}
                   alt="Profile photo"
                   fill
                   className="object-cover"
-                  sizes="76px"
+                  sizes="96px"
                 />
               ) : (
                 <svg
                   viewBox="0 0 64 64"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
-                  className="w-full h-full p-3"
-                  aria-label="Default profile"
+                  className="w-full h-full p-4"
                 >
                   <circle
                     cx="32"
                     cy="22"
                     r="10"
-                    stroke="#a8a29e"
-                    strokeWidth="2.5"
+                    stroke="#d6d3d1"
+                    strokeWidth="2"
                   />
                   <path
-                    d="M10 56 C10 38 54 38 54 56"
-                    stroke="#a8a29e"
-                    strokeWidth="2.5"
+                    d="M10 58 C10 40 54 40 54 58"
+                    stroke="#d6d3d1"
+                    strokeWidth="2"
                     strokeLinecap="round"
                   />
                 </svg>
@@ -64,72 +85,96 @@ export function ProfileHero({
             <button
               onClick={onAvatarClick}
               disabled={avatarUploading}
-              aria-label="Upload profile photo"
-              className="absolute -bottom-1.5 -right-1.5 w-6 h-6 bg-stone-900 flex items-center justify-center hover:bg-black transition-colors disabled:opacity-50"
+              aria-label="Change photo"
+              className="absolute -bottom-2 -right-2 w-7 h-7 bg-stone-900 hover:bg-black flex items-center justify-center transition-colors disabled:opacity-40"
             >
               {avatarUploading ? (
                 <Loader2
-                  className="w-2.5 h-2.5 text-white animate-spin"
+                  className="w-3 h-3 text-white animate-spin"
                   strokeWidth={1.5}
                 />
               ) : (
-                <Camera className="w-2.5 h-2.5 text-white" strokeWidth={1.5} />
+                <Camera className="w-3 h-3 text-white" strokeWidth={1.5} />
               )}
             </button>
           </div>
 
-          {/* Name & email */}
+          {/* Identity */}
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1.5">
-              Profile
-            </p>
+            {memberSince && (
+              <p className="text-[10px] tracking-[0.22em] uppercase text-stone-400 mb-3">
+                Member since {memberSince}
+              </p>
+            )}
             <h1
-              className="text-[28px] lg:text-[36px] font-light text-stone-900 tracking-wide leading-none"
+              className="text-[32px] sm:text-[40px] lg:text-[52px] font-light text-stone-900 leading-none tracking-wide mb-3 truncate"
               style={{ fontFamily: "var(--font-cormorant)" }}
             >
               {profile?.full_name || "Welcome"}
             </h1>
-            <div className="flex items-center gap-1.5 mt-1.5">
+            <div className="flex items-center gap-2">
               <Shield
                 className="w-3 h-3 text-emerald-500 shrink-0"
                 strokeWidth={1.5}
               />
-              <p className="text-[11px] text-stone-400 tracking-wide truncate">
+              <span className="text-[12px] text-stone-400 tracking-wide truncate">
                 {user.email}
-              </p>
+              </span>
             </div>
           </div>
 
-          {/* Address count — desktop only */}
-          <div className="hidden lg:flex items-baseline gap-6 pb-1">
-            <div>
+          {/* Stats — only shown when data is ready */}
+          <div className="flex sm:flex-col gap-6 sm:gap-4 sm:items-end shrink-0">
+            <button
+              onClick={onAddressClick}
+              className="group text-left sm:text-right"
+            >
               <p
-                className="text-[28px] font-light text-stone-900 leading-none"
+                className="text-[28px] lg:text-[34px] font-light text-stone-900 leading-none group-hover:text-stone-600 transition-colors"
                 style={{ fontFamily: "var(--font-cormorant)" }}
               >
                 {addresses.length}
               </p>
-              <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400 mt-1">
+              <p className="text-[10px] tracking-[0.1em] uppercase text-black mt-1">
                 Addresses
               </p>
-            </div>
+            </button>
+
+            <button
+              onClick={() => onTabChange("orders")}
+              className="group text-left sm:text-right"
+            >
+              <p
+                className="text-[28px] lg:text-[34px] font-light text-stone-900 leading-none group-hover:text-stone-600 transition-colors"
+                style={{ fontFamily: "var(--font-cormorant)" }}
+              >
+                {orders.length}
+              </p>
+              <p className="text-[10px] tracking-[0.1em] uppercase text-black mt-1">
+                Orders
+              </p>
+            </button>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-0">
-          <Link
-            href={ROUTES.profile}
-            className="mr-8 pb-4 text-[10px] tracking-[0.14em] uppercase text-stone-900 border-b-2 border-stone-900 font-semibold"
-          >
-            Profile
-          </Link>
-          <Link
-            href={ROUTES.orders}
-            className="mr-8 pb-4 text-[10px] tracking-[0.14em] uppercase text-stone-400 hover:text-stone-600 border-b-2 border-transparent transition-colors"
-          >
-            Orders
-          </Link>
+        {/* ── Tab bar ── */}
+        <div className="flex border-t border-stone-100">
+          {TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => onTabChange(key)}
+              className={`relative mr-10 py-4 text-[10px] tracking-[0.18em] uppercase transition-colors duration-200 ${
+                activeTab === key
+                  ? "text-stone-900 font-semibold"
+                  : "text-stone-400 hover:text-stone-600"
+              }`}
+            >
+              {label}
+              {activeTab === key && (
+                <span className="absolute bottom-0 left-0 right-0 h-px bg-stone-900" />
+              )}
+            </button>
+          ))}
         </div>
       </div>
     </div>

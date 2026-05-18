@@ -8,6 +8,7 @@ import {
   ReactNode,
   CSSProperties,
 } from "react";
+import { flushSync } from "react-dom";
 
 type DrawerSide = "left" | "right" | "top" | "bottom";
 
@@ -15,14 +16,14 @@ type DrawerTransitionProps = {
   open: boolean;
   onClose: () => void;
   side?: DrawerSide;
-  width?: number | string; // used for left/right drawers
-  height?: number | string; // used for top/bottom drawers
+  width?: number | string;
+  height?: number | string;
   zIndex?: number;
   backdropColor?: string;
-  animationDuration?: number; // ms
+  animationDuration?: number;
+  labelledById?: string;
   children: (args: { handleClose: () => void }) => ReactNode;
   drawerStyle?: CSSProperties;
-  /** Called after mount, before visible — use to reset internal state */
   onBeforeOpen?: () => void;
 };
 
@@ -32,8 +33,6 @@ const SIDE_HIDDEN: Record<DrawerSide, string> = {
   top: "translateY(-100%)",
   bottom: "translateY(100%)",
 };
-
-const SIDE_VISIBLE = "translate(0, 0)";
 
 const SIDE_POSITION: Record<DrawerSide, CSSProperties> = {
   left: {
@@ -62,6 +61,19 @@ const SIDE_POSITION: Record<DrawerSide, CSSProperties> = {
   },
 };
 
+function lockScroll() {
+  const y = window.scrollY;
+  document.body.style.cssText += `position:fixed;top:-${y}px;width:100%`;
+  return y;
+}
+
+function unlockScroll(y: number) {
+  document.body.style.position = "";
+  document.body.style.top = "";
+  document.body.style.width = "";
+  window.scrollTo(0, y);
+}
+
 export default function DrawerTransition({
   open,
   onClose,
@@ -71,32 +83,57 @@ export default function DrawerTransition({
   zIndex = 50,
   backdropColor = "rgba(0,0,0,0.3)",
   animationDuration = 400,
+  labelledById,
   children,
   drawerStyle,
   onBeforeOpen,
 }: DrawerTransitionProps) {
   const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const drawerRef = useRef<HTMLDivElement>(null);
 
-  const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggerRef = useRef<Element | null>(null);
+  const scrollYRef = useRef(0);
+
+  const handleClose = useCallback(() => onClose(), [onClose]);
+
+  const setDataState = useCallback((state: "open" | "closed") => {
+    drawerRef.current?.setAttribute("data-state", state);
+    backdropRef.current?.setAttribute("data-state", state);
+  }, []);
 
   useEffect(() => {
-    if (open) {
-      setMounted(true);
-      onBeforeOpen?.();
-      const t = setTimeout(() => setVisible(true), 10);
-      return () => clearTimeout(t);
-    } else {
-      setVisible(false);
-      const t = setTimeout(() => setMounted(false), animationDuration);
-      return () => clearTimeout(t);
-    }
-  }, [open, animationDuration, onBeforeOpen]);
+    return () => {
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+      if (closeTimerRef.current != null) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
-  // Focus trap + Escape key
+  useEffect(() => {
+    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    if (closeTimerRef.current != null) clearTimeout(closeTimerRef.current);
+
+    if (open) {
+      triggerRef.current = document.activeElement;
+      onBeforeOpen?.();
+      scrollYRef.current = lockScroll();
+
+      flushSync(() => setMounted(true));
+
+      rafRef.current = requestAnimationFrame(() => setDataState("open"));
+    } else {
+      setDataState("closed");
+      unlockScroll(scrollYRef.current);
+
+      closeTimerRef.current = setTimeout(() => {
+        flushSync(() => setMounted(false));
+        (triggerRef.current as HTMLElement | null)?.focus();
+      }, animationDuration);
+    }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!open) return;
     const drawer = drawerRef.current;
@@ -108,7 +145,7 @@ export default function DrawerTransition({
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
 
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         handleClose();
         return;
@@ -127,50 +164,52 @@ export default function DrawerTransition({
       }
     };
 
-    document.addEventListener("keydown", handleKeyDown);
-    // slight delay so focus doesn't fire before transition
+    document.addEventListener("keydown", onKeyDown);
     const ft = setTimeout(() => first?.focus(), 50);
+
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", onKeyDown);
       clearTimeout(ft);
     };
   }, [open, handleClose]);
 
-  if (!mounted) return null;
-
   const sizeStyle: CSSProperties =
     side === "left" || side === "right"
-      ? { width: typeof width === "number" ? width : width }
-      : { height: typeof height === "number" ? height : height };
+      ? { width: typeof width === "number" ? `${width}px` : width }
+      : { height: typeof height === "number" ? `${height}px` : height };
+
+  if (!mounted) return null;
 
   return (
     <>
-      {/* Backdrop */}
       <div
+        ref={backdropRef}
         onClick={handleClose}
         aria-hidden="true"
+        data-state="closed"
         style={{
           position: "fixed",
           inset: 0,
           zIndex: zIndex - 1,
           backgroundColor: backdropColor,
-          opacity: visible ? 1 : 0,
+          opacity: 0,
           transition: `opacity ${animationDuration - 50}ms cubic-bezier(0.4, 0, 0.2, 1)`,
         }}
       />
 
-      {/* Drawer */}
       <div
         ref={drawerRef}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={labelledById}
+        data-state="closed"
         style={{
           position: "fixed",
           zIndex,
           backgroundColor: "#fff",
           display: "flex",
           flexDirection: "column",
-          transform: visible ? SIDE_VISIBLE : SIDE_HIDDEN[side],
+          transform: SIDE_HIDDEN[side],
           transition: `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`,
           willChange: "transform",
           ...SIDE_POSITION[side],
@@ -178,6 +217,10 @@ export default function DrawerTransition({
           ...drawerStyle,
         }}
       >
+        <style>{`
+          [data-state="open"] { transform: translate(0,0) !important; opacity: 1 !important; }
+          [data-state="closed"] { opacity: 0; }
+        `}</style>
         {children({ handleClose })}
       </div>
     </>
