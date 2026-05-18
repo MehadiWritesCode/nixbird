@@ -63,6 +63,23 @@ export default function ProductGrid({
   const [loadedCount, setLoadedCount] = useState(initialProducts.length);
   const [isFetchingMore, startFetch] = useTransition();
 
+  // ── Navbar offset for drawer positioning ──
+  const [navbarOffset, setNavbarOffset] = useState(92); // fallback: 36 + 56
+
+  useEffect(() => {
+    const measure = () => {
+      const navbar = document.querySelector(
+        "nav[aria-label='Main navigation']",
+      ) as HTMLElement | null;
+      if (navbar) {
+        setNavbarOffset(navbar.getBoundingClientRect().bottom);
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   const abortRef = useRef<AbortController | null>(null);
 
   // Cleanup in-flight requests on unmount
@@ -263,7 +280,7 @@ export default function ProductGrid({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-1.5 gap-y-[6px]">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-1.5 gap-y-[6px] p-1.5">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -310,6 +327,7 @@ export default function ProductGrid({
         hasActiveFilters={hasActiveFilters}
         updateFilter={updateFilter}
         clearFilters={clearFilters}
+        topOffset={navbarOffset}
       />
     </div>
   );

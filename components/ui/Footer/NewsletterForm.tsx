@@ -3,36 +3,43 @@
 import { useState } from "react";
 
 export default function NewsletterForm() {
-  const [showMsg, setShowMsg] = useState(false);
-
-  function handleSubmit() {
-    setShowMsg(true);
-    setTimeout(() => setShowMsg(false), 3000);
-  }
+  const [shown, setShown] = useState(false);
 
   return (
-    <div>
+    <div role="form" aria-label="Newsletter subscription" className="w-full">
       <div className="flex">
+        <label htmlFor="newsletter-email" className="sr-only">
+          Email address
+        </label>
         <input
+          id="newsletter-email"
           type="email"
           placeholder="Your email address"
-          className="flex-1 bg-white/[0.06] border border-white/10 border-r-0 text-white text-[12px] px-3 py-2.5 outline-none placeholder:text-white/25 tracking-wide"
+          autoComplete="email"
+          className="flex-1 bg-white/[0.06] border border-white/10 border-r-0
+                     text-white text-[12px] px-3 py-2.5 outline-none
+                     placeholder:text-white/25 tracking-wide
+                     focus:border-white/30 transition-colors duration-150"
         />
         <button
-          onClick={handleSubmit}
-          className="bg-white text-black text-[11px] tracking-[0.1em] uppercase px-4 py-2.5 hover:bg-stone-100 active:opacity-50 transition-colors duration-200 whitespace-nowrap"
+          onClick={() => setShown(true)}
+          className="bg-white text-black text-[11px] tracking-[0.1em] uppercase
+                     px-4 py-2.5 hover:bg-stone-100 active:opacity-50
+                     transition-colors duration-200 whitespace-nowrap
+                     focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"
         >
           Subscribe
         </button>
       </div>
 
-      <p
-        className={`text-[11px] text-white/40 tracking-wide mt-2 transition-opacity duration-300 ${
-          showMsg ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
-      >
-        Coming soon — we&apos;ll notify you when it&apos;s ready.
-      </p>
+      {shown && (
+        <p
+          className="text-[11px] text-white/35 tracking-wide mt-2"
+          role="status"
+        >
+          Coming soon — we&apos;ll notify you when it&apos;s ready.
+        </p>
+      )}
     </div>
   );
 }

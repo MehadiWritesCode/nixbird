@@ -119,7 +119,7 @@ function SortDropdown({
       {open && (
         <>
           <div onClick={() => setOpen(false)} className="fixed inset-0 z-40" />
-          <div className="absolute top-[calc(100%+8px)] right-0 bg-[#FAFAF8] border border-[#ECEAE4] rounded-lg z-50 shadow-[0_4px_20px_rgba(58,56,48,0.08)] min-w-[160px] p-1">
+          <div className="absolute top-[calc(100%+8px)] left-0 bg-[#FAFAF8] border border-[#ECEAE4] rounded-lg z-50 shadow-[0_4px_20px_rgba(58,56,48,0.08)] min-w-[160px] p-1">
             {SORT_OPTIONS.map((o) => (
               <button
                 key={o.value}
@@ -161,8 +161,16 @@ export default function TopProductFilter({
   return (
     <div className="sticky top-0 z-30 bg-white">
       {/* ── Bar ── */}
-      <div className="flex items-center justify-between h-12 px-4 ">
-        {/* Left: Filter button */}
+      <div className="flex items-center justify-between h-12 px-4">
+        {/* Left: count + sort */}
+        <div className="flex items-center gap-4">
+          <span className="text-[13px] text-[#9A9689] font-normal select-none whitespace-nowrap tabular-nums font-mono">
+            {shownCount.toLocaleString()} items
+          </span>
+          <SortDropdown value={sort} onChange={onSortChange} />
+        </div>
+
+        {/* Right: Filter button */}
         <button
           onClick={onFilterOpen}
           className="flex items-center gap-2 text-[13px] text-[#3A3830] font-medium bg-transparent border-none cursor-pointer select-none outline-none"
@@ -175,14 +183,6 @@ export default function TopProductFilter({
             </span>
           )}
         </button>
-
-        {/* Right: count + sort */}
-        <div className="flex items-center gap-4">
-          <span className="text-[13px] text-[#9A9689] font-normal select-none whitespace-nowrap tabular-nums font-mono">
-            {shownCount.toLocaleString()} items
-          </span>
-          <SortDropdown value={sort} onChange={onSortChange} />
-        </div>
       </div>
 
       {/* ── Active chips row ── */}

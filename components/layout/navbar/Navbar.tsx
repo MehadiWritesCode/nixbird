@@ -50,6 +50,11 @@ const NAV_LINKS = [
   { label: "About", href: "/about", active: true },
 ];
 
+// Mobile navbar height: h-14 = 56px, md:h-16 = 64px (we use 56 for mobile)
+const ANNOUNCEMENT_HEIGHT = 36; // py-2 + text ≈ 36px
+const MOBILE_NAV_HEIGHT = 56; // h-14
+const DRAWER_TOP_OFFSET = ANNOUNCEMENT_HEIGHT + MOBILE_NAV_HEIGHT; // 92px
+
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 export default function Navbar({ menCategories }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -68,6 +73,23 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const hydrated = useHydrated();
   const roleCache = useRef<number | null>(null);
 
+  // Measure actual offset so it works even if announcement bar height changes
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [drawerTopOffset, setDrawerTopOffset] = useState(DRAWER_TOP_OFFSET);
+
+  useEffect(() => {
+    const measure = () => {
+      if (wrapperRef.current) {
+        const rect = wrapperRef.current.getBoundingClientRect();
+        // bottom of the entire navbar wrapper relative to viewport top = offset
+        setDrawerTopOffset(rect.bottom);
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   const isCart = pathname === ROUTES.cart;
   const isWishlist = pathname === ROUTES.wishlist;
 
@@ -76,7 +98,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
     setTimeout(() => setter(false), 2000);
   }, []);
 
-  // Close drawers on route change
   useEffect(() => {
     startTransition(() => {
       setMobileOpen(false);
@@ -84,14 +105,12 @@ export default function Navbar({ menCategories }: NavbarProps) {
     });
   }, [pathname]);
 
-  // Scroll shadow
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  // Mobile sidebar scroll lock only (SearchOverlay handles its own)
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
     return () => {
@@ -160,170 +179,173 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
   return (
     <>
-      {/* Announcement Bar */}
-      <div className="bg-[#1a1a1a] text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
-        Free shipping on orders over ৳2,000 — Bangladesh wide
+      {/* Wrapper measured to get actual bottom offset for drawer */}
+      <div ref={wrapperRef}>
+        {/* Announcement Bar */}
+        <div className="bg-[#1a1a1a] text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
+          Free shipping on orders over ৳2,000 — Bangladesh wide
+        </div>
+
+        <nav
+          role="navigation"
+          aria-label="Main navigation"
+          className={`sticky top-0 z-50 bg-white transition-shadow duration-300 border-b border-stone-200 ${
+            scrolled ? "shadow-sm" : ""
+          }`}
+        >
+          <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
+            {/* Logo */}
+            <Link
+              href={ROUTES.home}
+              className="shrink-0 flex items-center relative z-10"
+              aria-label="Nixbird home"
+            >
+              <Image
+                src="/logo.png"
+                alt="Nixbird"
+                width={50}
+                height={30}
+                priority
+                style={{ width: "50px", height: "auto" }}
+              />
+            </Link>
+
+            {/* Desktop Nav */}
+            <ul className="hidden md:flex items-center gap-8 list-none">
+              <MegaMenu menCategories={menCategories} />
+              {NAV_LINKS.map((link) => {
+                const isActive =
+                  link.active &&
+                  (pathname === link.href ||
+                    pathname.startsWith(link.href + "/"));
+                return link.active ? (
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
+                      aria-current={isActive ? "page" : undefined}
+                      className="text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
+                    >
+                      {link.label}
+                      <span
+                        className={`absolute -bottom-0.5 left-0 h-px bg-black transition-all duration-300 ${
+                          isActive ? "w-full" : "w-0 group-hover:w-full"
+                        }`}
+                      />
+                    </Link>
+                  </li>
+                ) : (
+                  <li key={link.label} className="flex items-center gap-1.5">
+                    <span className="text-[14px] font-normal tracking-normal normal-case text-stone-300 cursor-default select-none">
+                      {link.label}
+                    </span>
+                    <span className="text-[8px] tracking-[0.08em] font-medium uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
+                      Soon
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Action Icons */}
+            <div className="flex items-center gap-1 md:gap-2 shrink-0">
+              {/* Search */}
+              <button
+                onClick={searchOpen ? closeSearch : openSearch}
+                className={actionBtnClass}
+                aria-label={searchOpen ? "Close search" : "Open search"}
+                aria-expanded={searchOpen}
+              >
+                {searchOpen ? (
+                  <IconX size={22} stroke={1.5} />
+                ) : (
+                  <IconSearch size={22} stroke={1.5} />
+                )}
+              </button>
+
+              <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
+
+              {/* Wishlist */}
+              <div className="relative">
+                <button
+                  onClick={handleWishlistClick}
+                  className={`relative ${actionBtnClass} ${isWishlist ? "text-black" : ""}`}
+                  aria-label="Wishlist"
+                >
+                  {isWishlist ? (
+                    <IconHeartFilled size={22} />
+                  ) : (
+                    <IconHeart size={22} stroke={1.5} />
+                  )}
+                  {hydrated && wishlistCount > 0 && (
+                    <span className={badgeClass}>
+                      {formatCount(wishlistCount)}
+                    </span>
+                  )}
+                </button>
+                <IconToast
+                  show={wishlistToast}
+                  message="Wishlist is empty"
+                  description="Save items you love"
+                />
+              </div>
+
+              {/* Cart */}
+              <div className="relative">
+                <button
+                  onClick={handleCartClick}
+                  className={`relative ${actionBtnClass} ${isCart ? "text-black" : ""}`}
+                  aria-label="Cart"
+                >
+                  {isCart ? (
+                    <IconShoppingCartFilled size={22} />
+                  ) : (
+                    <IconShoppingCart size={22} stroke={1.4} />
+                  )}
+                  {hydrated && cartCount > 0 && (
+                    <span className={badgeClass}>{formatCount(cartCount)}</span>
+                  )}
+                </button>
+                <IconToast
+                  show={cartToast}
+                  message="Bag is empty"
+                  description="Add something you love"
+                />
+              </div>
+
+              {/* User — Desktop */}
+              {loading ? (
+                <div className="hidden md:block p-1.5">
+                  <IconUser size={22} stroke={1.5} className="text-stone-300" />
+                </div>
+              ) : (
+                <button
+                  onClick={() => handleUserClick()}
+                  className={`hidden md:block ${actionBtnClass}`}
+                  aria-label="My account"
+                >
+                  <IconUser size={22} stroke={1.5} />
+                </button>
+              )}
+
+              {/* Hamburger — Mobile */}
+              <button
+                onClick={() => setMobileOpen((p) => !p)}
+                className="md:hidden p-1.5 text-black hover:text-stone-400 transition-colors"
+                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileOpen}
+              >
+                {mobileOpen ? (
+                  <IconX size={22} stroke={1.5} />
+                ) : (
+                  <IconMenu2 size={22} stroke={1.5} />
+                )}
+              </button>
+            </div>
+          </div>
+        </nav>
       </div>
 
-      <nav
-        role="navigation"
-        aria-label="Main navigation"
-        className={`sticky top-0 z-50 bg-white transition-shadow duration-300 border-b border-stone-200 ${
-          scrolled ? "shadow-sm" : ""
-        }`}
-      >
-        <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
-          {/* Logo */}
-          <Link
-            href={ROUTES.home}
-            className="shrink-0 flex items-center relative z-10"
-            aria-label="Nixbird home"
-          >
-            <Image
-              src="/logo.png"
-              alt="Nixbird"
-              width={50}
-              height={30}
-              priority
-              style={{ width: "50px", height: "auto" }}
-            />
-          </Link>
-
-          {/* Desktop Nav */}
-          <ul className="hidden md:flex items-center gap-8 list-none">
-            <MegaMenu menCategories={menCategories} />
-            {NAV_LINKS.map((link) => {
-              const isActive =
-                link.active &&
-                (pathname === link.href ||
-                  pathname.startsWith(link.href + "/"));
-              return link.active ? (
-                <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    aria-current={isActive ? "page" : undefined}
-                    className="text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
-                  >
-                    {link.label}
-                    <span
-                      className={`absolute -bottom-0.5 left-0 h-px bg-black transition-all duration-300 ${
-                        isActive ? "w-full" : "w-0 group-hover:w-full"
-                      }`}
-                    />
-                  </Link>
-                </li>
-              ) : (
-                <li key={link.label} className="flex items-center gap-1.5">
-                  <span className="text-[14px] font-normal tracking-normal normal-case text-stone-300 cursor-default select-none">
-                    {link.label}
-                  </span>
-                  <span className="text-[8px] tracking-[0.08em] font-medium uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
-                    Soon
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Action Icons */}
-          <div className="flex items-center gap-1 md:gap-2 shrink-0">
-            {/* Search */}
-            <button
-              onClick={searchOpen ? closeSearch : openSearch}
-              className={actionBtnClass}
-              aria-label={searchOpen ? "Close search" : "Open search"}
-              aria-expanded={searchOpen}
-            >
-              {searchOpen ? (
-                <IconX size={22} stroke={1.5} />
-              ) : (
-                <IconSearch size={22} stroke={1.5} />
-              )}
-            </button>
-
-            <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
-
-            {/* Wishlist */}
-            <div className="relative">
-              <button
-                onClick={handleWishlistClick}
-                className={`relative ${actionBtnClass} ${isWishlist ? "text-black" : ""}`}
-                aria-label="Wishlist"
-              >
-                {isWishlist ? (
-                  <IconHeartFilled size={22} />
-                ) : (
-                  <IconHeart size={22} stroke={1.5} />
-                )}
-                {hydrated && wishlistCount > 0 && (
-                  <span className={badgeClass}>
-                    {formatCount(wishlistCount)}
-                  </span>
-                )}
-              </button>
-              <IconToast
-                show={wishlistToast}
-                message="Wishlist is empty"
-                description="Save items you love"
-              />
-            </div>
-
-            {/* Cart */}
-            <div className="relative">
-              <button
-                onClick={handleCartClick}
-                className={`relative ${actionBtnClass} ${isCart ? "text-black" : ""}`}
-                aria-label="Cart"
-              >
-                {isCart ? (
-                  <IconShoppingCartFilled size={22} />
-                ) : (
-                  <IconShoppingCart size={22} stroke={1.4} />
-                )}
-                {hydrated && cartCount > 0 && (
-                  <span className={badgeClass}>{formatCount(cartCount)}</span>
-                )}
-              </button>
-              <IconToast
-                show={cartToast}
-                message="Bag is empty"
-                description="Add something you love"
-              />
-            </div>
-
-            {/* User — Desktop */}
-            {loading ? (
-              <div className="hidden md:block p-1.5">
-                <IconUser size={22} stroke={1.5} className="text-stone-300" />
-              </div>
-            ) : (
-              <button
-                onClick={() => handleUserClick()}
-                className={`hidden md:block ${actionBtnClass}`}
-                aria-label="My account"
-              >
-                <IconUser size={22} stroke={1.5} />
-              </button>
-            )}
-
-            {/* Hamburger — Mobile */}
-            <button
-              onClick={() => setMobileOpen((p) => !p)}
-              className="md:hidden p-1.5 text-black hover:text-stone-400 transition-colors"
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              aria-expanded={mobileOpen}
-            >
-              {mobileOpen ? (
-                <IconX size={22} stroke={1.5} />
-              ) : (
-                <IconMenu2 size={22} stroke={1.5} />
-              )}
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Mobile Sidebar */}
+      {/* Mobile Sidebar — starts below navbar, no own close button */}
       <MobileSidebar
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
@@ -332,9 +354,10 @@ export default function Navbar({ menCategories }: NavbarProps) {
         user={user}
         loading={loading}
         onUserClick={handleUserClick}
+        topOffset={drawerTopOffset}
       />
 
-      {/* Search Overlay — outside nav to avoid z-index conflicts */}
+      {/* Search Overlay */}
       <SearchOverlay open={searchOpen} onClose={closeSearch} />
 
       <CartDrawer

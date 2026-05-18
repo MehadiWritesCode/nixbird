@@ -4,7 +4,7 @@ import { ROUTES } from "@/constants/routes";
 import { Product } from "@/lib/queries/products";
 import ProductScrollStrip, {
   ScrollStripItem,
-} from "@/components/ui/ProductScrollTrip";
+} from "@/components/ui/HomePage/ProductScrollTrip";
 
 export default function SimilarProducts({ products }: { products: Product[] }) {
   if (!Array.isArray(products) || products.length === 0) return null;

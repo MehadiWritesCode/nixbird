@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ROUTES } from "@/constants/routes";
 import ProductScrollStrip, {
   ScrollStripItem,
-} from "@/components/ui/ProductScrollTrip";
+} from "@/components/ui/HomePage/ProductScrollTrip";
 import { parseRecentlyViewed } from "@/lib/validator/recentlyViewedValidator";
 
 const LS_KEY = "nixbird_recently_viewed";

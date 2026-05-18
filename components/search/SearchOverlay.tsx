@@ -57,18 +57,18 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     [instantResults, sortKey],
   );
 
-  // ── Premium mount/unmount animation ──────────────────────────────────────
+  // ── Mount/unmount animation ───────────────────────────────────────────────
   useEffect(() => {
     if (open) {
       setMounted(true);
       startTransition(() => setEverOpened(true));
-      const raf = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setVisible(true));
-      });
-      const t = setTimeout(() => inputRef.current?.focus(), 120);
+      // setTimeout guarantees browser has painted the hidden state
+      // before triggering the transition — double rAF is not reliable
+      const t = setTimeout(() => setVisible(true), 10);
+      const ft = setTimeout(() => inputRef.current?.focus(), 120);
       return () => {
-        cancelAnimationFrame(raf);
         clearTimeout(t);
+        clearTimeout(ft);
       };
     } else {
       setVisible(false);
@@ -102,14 +102,13 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     return () => document.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
-  // ── Swipe to close — mobile (swipe right) ────────────────────────────────
+  // ── Swipe to close ────────────────────────────────────────────────────────
   const mobileSwipe = useSwipeToClose({
     onClose,
     direction: "right",
     drawerRef: mobileRef,
   });
 
-  // ── Swipe to close — desktop (swipe right) ───────────────────────────────
   const desktopSwipe = useSwipeToClose({
     onClose,
     direction: "right",
@@ -182,11 +181,11 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     pointerEvents: visible ? "auto" : "none",
   };
 
-  const panelStyle = (extraClass?: string): React.CSSProperties => ({
+  const panelStyle: React.CSSProperties = {
     transform: visible ? "translateX(0)" : "translateX(100%)",
     transition: "transform 400ms cubic-bezier(0.4, 0, 0.2, 1)",
     willChange: "transform",
-  });
+  };
 
   return (
     <>
@@ -207,7 +206,7 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         onTouchEnd={mobileSwipe.onTouchEnd}
         className="md:hidden flex flex-col"
         style={{
-          ...panelStyle(),
+          ...panelStyle,
           position: "fixed",
           top: 0,
           right: 0,
@@ -254,7 +253,7 @@ export default function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         onTouchEnd={desktopSwipe.onTouchEnd}
         className="hidden md:flex flex-col"
         style={{
-          ...panelStyle(),
+          ...panelStyle,
           position: "fixed",
           top: 0,
           right: 0,

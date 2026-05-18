@@ -7,10 +7,10 @@ import BrandStory from "@/components/sections/BrandStory";
 import TrustBar from "@/components/sections/TrustBar";
 import NewArrivals from "@/components/sections/NewArrivals";
 import FeaturedProducts from "@/components/sections/FeaturedProducts";
-import ProductSectionSkeleton from "@/components/ui/LandingPage/ProductSectionSkeleton";
-import ProductSectionError from "@/components/ui/LandingPage/ProductSectionError";
-import ProductSectionEmpty from "@/components/ui/LandingPage/ProductSectionEmpty";
-import ErrorBoundary from "@/components/ui/LandingPage/ErrorBoundary";
+import ProductSectionSkeleton from "@/components/ui/HomePage/ProductSectionSkeleton";
+import ProductSectionError from "@/components/ui/HomePage/ProductSectionError";
+import ProductSectionEmpty from "@/components/ui/HomePage/ProductSectionEmpty";
+import ErrorBoundary from "@/components/ui/HomePage/ErrorBoundary";
 
 // ── Timeout helper ─────────────────────────────────────────────────────────────
 // Prevents infinite skeleton if DB or network is slow

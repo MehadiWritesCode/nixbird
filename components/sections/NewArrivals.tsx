@@ -1,6 +1,6 @@
 import { ROUTES } from "@/constants/routes";
 import { Product } from "@/types/product";
-import HomeProductSection from "../ui/HomeProductSection";
+import HomeProductSection from "../ui/HomePage/HomeProductSection";
 
 type Props = {
   products: Product[];
