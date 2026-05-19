@@ -11,13 +11,13 @@ export type VariantInput = {
   image_url: string | null;
 };
 
+// gender is NOT in ProductPayload — it lives on the category, not the product
 export type ProductPayload = {
   name: string;
   slug: string;
   description: string | null;
   price: number;
   discount_price: number | null;
-  gender: string;
   category_id: string;
   is_active: boolean;
   is_featured: boolean;
@@ -25,7 +25,6 @@ export type ProductPayload = {
 };
 
 const SLUG_REGEX = /^[a-z0-9-]+$/;
-const VALID_GENDERS = ["men", "women"] as const;
 
 function validatePayload(
   payload: ProductPayload,
@@ -50,9 +49,6 @@ function validatePayload(
 
   if (!payload.category_id) return "Category is required";
 
-  if (!VALID_GENDERS.includes(payload.gender as (typeof VALID_GENDERS)[number]))
-    return "Invalid gender value";
-
   if (!payload.images || payload.images.length === 0)
     return "At least one image is required";
 
@@ -70,9 +66,9 @@ function validatePayload(
 
 function revalidateShop() {
   revalidatePath("/");
-  revalidatePath("/[gender]", "page");
-  revalidatePath("/[gender]/[category]", "page");
-  revalidatePath("/[gender]/[category]/[slug]", "page");
+  revalidatePath("/[department]/[gender]", "page");
+  revalidatePath("/[department]/[gender]/[category]", "page");
+  revalidatePath("/[department]/[gender]/[category]/[slug]", "page");
   revalidatePath("/admin/products");
 }
 
@@ -124,6 +120,7 @@ export async function createProduct(
     );
 
   if (variantError) {
+    // Rollback product if variants fail
     await supabase.from("products").delete().eq("id", product.id);
     return { error: variantError.message };
   }

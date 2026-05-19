@@ -1,10 +1,14 @@
 export const ROUTES = {
   home: "/",
-  men: "/men",
-  women: "/women",
-  category: (gender: string, category: string) => `/${gender}/${category}`,
-  product: (gender: string, category: string, slug: string) =>
-    `/${gender}/${category}/${slug}`,
+  // Static gender shortcuts removed — URLs now require department
+  category: (department: string, gender: string, category: string) =>
+    `/${department}/${gender}/${category}`,
+  product: (
+    department: string,
+    gender: string,
+    category: string,
+    slug: string,
+  ) => `/${department}/${gender}/${category}/${slug}`,
   cart: "/cart",
   login: "/login",
   signup: "/signup",

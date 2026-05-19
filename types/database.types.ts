@@ -109,7 +109,8 @@ export type Database = {
       categories: {
         Row: {
           created_at: string | null;
-          gender: string;
+          department_id: string | null;
+          gender: string | null;
           id: string;
           is_active: boolean | null;
           name: string;
@@ -118,7 +119,8 @@ export type Database = {
         };
         Insert: {
           created_at?: string | null;
-          gender: string;
+          department_id?: string | null;
+          gender?: string | null;
           id?: string;
           is_active?: boolean | null;
           name: string;
@@ -127,14 +129,23 @@ export type Database = {
         };
         Update: {
           created_at?: string | null;
-          gender?: string;
+          department_id?: string | null;
+          gender?: string | null;
           id?: string;
           is_active?: boolean | null;
           name?: string;
           slug?: string;
           sort_order?: number | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "categories_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       coupon_usages: {
         Row: {
@@ -249,6 +260,33 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      departments: {
+        Row: {
+          created_at: string | null;
+          id: string;
+          is_active: boolean | null;
+          name: string;
+          slug: string;
+          sort_order: number | null;
+        };
+        Insert: {
+          created_at?: string | null;
+          id?: string;
+          is_active?: boolean | null;
+          name: string;
+          slug: string;
+          sort_order?: number | null;
+        };
+        Update: {
+          created_at?: string | null;
+          id?: string;
+          is_active?: boolean | null;
+          name?: string;
+          slug?: string;
+          sort_order?: number | null;
+        };
+        Relationships: [];
       };
       order_items: {
         Row: {
@@ -425,7 +463,6 @@ export type Database = {
           created_at: string | null;
           description: string | null;
           discount_price: number | null;
-          gender: string;
           id: string;
           images: string[] | null;
           is_active: boolean | null;
@@ -441,7 +478,6 @@ export type Database = {
           created_at?: string | null;
           description?: string | null;
           discount_price?: number | null;
-          gender: string;
           id?: string;
           images?: string[] | null;
           is_active?: boolean | null;
@@ -457,7 +493,6 @@ export type Database = {
           created_at?: string | null;
           description?: string | null;
           discount_price?: number | null;
-          gender?: string;
           id?: string;
           images?: string[] | null;
           is_active?: boolean | null;
@@ -530,7 +565,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      claim_first_login_coupon: { Args: { p_user_id: string }; Returns: Json };
+      claim_first_login_coupon: { Args: never; Returns: Json };
       create_order_atomic: {
         Args: {
           p_address_id: string;

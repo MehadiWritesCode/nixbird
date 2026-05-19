@@ -1,7 +1,11 @@
 // app/admin/products/[id]/edit/page.tsx
 import { notFound, redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
-import { getProductById, getAdminCategories } from "@/lib/queries/admin";
+import {
+  getProductById,
+  getAdminCategories,
+  getAdminDepartments,
+} from "@/lib/queries/admin";
 import ProductForm from "@/components/admin/adminProductForrm/ProductForm";
 
 type Props = {
@@ -13,12 +17,19 @@ export default async function EditProductPage({ params }: Props) {
   if (!auth.authorized) redirect(auth.redirectTo);
 
   const { id } = await params;
-  const [product, categories] = await Promise.all([
+  const [product, categories, departments] = await Promise.all([
     getProductById(id),
     getAdminCategories(),
+    getAdminDepartments(),
   ]);
 
   if (!product) notFound();
 
-  return <ProductForm product={product} categories={categories} />;
+  return (
+    <ProductForm
+      product={product}
+      categories={categories}
+      departments={departments}
+    />
+  );
 }

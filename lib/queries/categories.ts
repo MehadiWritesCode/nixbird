@@ -3,17 +3,37 @@ import { createClient } from "@/lib/supabase/server";
 import { Tables } from "@/types/database.types";
 import { createStaticClient } from "@/lib/supabase/static";
 
-export type Category = Pick<
-  Tables<"categories">,
-  "id" | "name" | "slug" | "gender"
->;
+export type Gender = "men" | "women";
 
-export const getCategoriesByGender = cache(
-  async (gender: "men" | "women"): Promise<Category[]> => {
+export type Department = Tables<"departments">;
+
+export type Category = Tables<"categories"> & {
+  departments: Pick<Tables<"departments">, "name" | "slug"> | null;
+};
+
+// ─── Departments ──────────────────────────────────────────────────────────────
+
+export const getDepartments = cache(async (): Promise<Department[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("departments")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) return [];
+  return data as Department[];
+});
+
+// ─── Categories ───────────────────────────────────────────────────────────────
+
+export const getCategoriesByDepartmentAndGender = cache(
+  async (departmentSlug: string, gender: Gender): Promise<Category[]> => {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("categories")
-      .select("id, name, slug, gender")
+      .select("*, departments!inner(name, slug)")
+      .eq("departments.slug", departmentSlug)
       .eq("gender", gender)
       .eq("is_active", true)
       .order("sort_order", { ascending: true });
@@ -27,7 +47,7 @@ export const getCategories = cache(async (): Promise<Category[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
-    .select("id, name, slug, gender")
+    .select("*, departments(name, slug)")
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
 
@@ -35,15 +55,20 @@ export const getCategories = cache(async (): Promise<Category[]> => {
   return data as Category[];
 });
 
-// Static client — build time only, cache() not needed
-export async function getCategoriesByGenderStatic(gender: "men" | "women") {
+// ─── Static — build time only ─────────────────────────────────────────────────
+
+export async function getCategoriesStatic(
+  departmentSlug: string,
+  gender: Gender,
+) {
   const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("categories")
-    .select("slug, gender")
+    .select("slug, gender, departments!inner(slug)")
+    .eq("departments.slug", departmentSlug)
     .eq("gender", gender)
     .eq("is_active", true);
 
   if (error) return [];
-  return data as unknown as { slug: string; gender: string }[];
+  return data as { slug: string; gender: string }[];
 }

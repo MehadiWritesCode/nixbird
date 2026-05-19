@@ -30,6 +30,7 @@ export type ProductFormData = {
   price: string;
   discount_price: string;
   gender: "men" | "women";
+  department_id: string;
   category_id: string;
   is_active: boolean;
   is_featured: boolean;
@@ -50,7 +51,8 @@ export function useProductForm(product?: Product) {
     description: product?.description ?? "",
     price: product?.price?.toString() ?? "",
     discount_price: product?.discount_price?.toString() ?? "",
-    gender: (product?.gender as "men" | "women") ?? "men",
+    gender: "men",
+    department_id: "",
     category_id: product?.category_id ?? "",
     is_active: product?.is_active ?? true,
     is_featured: product?.is_featured ?? false,
@@ -64,25 +66,44 @@ export function useProductForm(product?: Product) {
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
-  // ── Fetch variants for edit mode ──
+  // ── Edit mode: resolve gender + department_id from category ──
+  useEffect(() => {
+    if (!isEdit || !product?.category_id) return;
+
+    supabase
+      .from("categories")
+      .select("gender, department_id")
+      .eq("id", product.category_id)
+      .single()
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        setForm((prev) => ({
+          ...prev,
+          gender: (data.gender as "men" | "women") ?? "men",
+          department_id: data.department_id ?? "",
+        }));
+      });
+  }, [isEdit, product?.category_id]);
+
+  // ── Edit mode: fetch variants ──
   useEffect(() => {
     if (!isEdit || !product?.id) return;
+
     supabase
       .from("product_variants")
       .select("size, color, stock, image_url")
       .eq("product_id", product.id)
       .then(({ data, error }) => {
-        if (!error && data) {
-          setForm((prev) => ({
-            ...prev,
-            variants: data.map((v) => ({
-              size: v.size,
-              color: v.color,
-              stock: v.stock,
-              image_url: v.image_url ?? "",
-            })),
-          }));
-        }
+        if (error || !data) return;
+        setForm((prev) => ({
+          ...prev,
+          variants: data.map((v) => ({
+            size: v.size,
+            color: v.color,
+            stock: v.stock,
+            image_url: v.image_url ?? "",
+          })),
+        }));
       });
   }, [isEdit, product?.id]);
 
@@ -190,13 +211,13 @@ export function useProductForm(product?: Product) {
       return;
     }
 
+    // department_id is UI-only — not sent to DB (category already implies it)
     const payload: ProductPayload = {
       name: form.name.trim(),
       slug: form.slug.trim(),
       description: form.description.trim() || null,
       price: Number(form.price),
       discount_price: form.discount_price ? Number(form.discount_price) : null,
-      gender: form.gender,
       category_id: form.category_id,
       is_active: form.is_active,
       is_featured: form.is_featured,

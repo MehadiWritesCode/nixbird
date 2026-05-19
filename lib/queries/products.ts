@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createStaticClient } from "../supabase/static";
 import { Tables } from "@/types/database.types";
+import { Gender } from "./categories";
 
 export type ProductVariant = {
   id: string;
@@ -11,20 +12,23 @@ export type ProductVariant = {
 };
 
 export type Product = Tables<"products"> & {
-  categories: Pick<Tables<"categories">, "name" | "slug"> | null;
+  categories:
+    | (Pick<Tables<"categories">, "name" | "slug" | "gender"> & {
+        departments: Pick<Tables<"departments">, "slug"> | null;
+      })
+    | null;
   product_variants?: ProductVariant[];
 };
 
+// Select strings — keep in sync with Product type above
+const CATEGORY_SELECT = `categories(name, slug, gender, departments(slug))`;
+const CATEGORY_INNER_SELECT = `categories!inner(name, slug, gender, departments!inner(slug))`;
 const VARIANT_SELECT = `product_variants(id, size, color, stock, image_url)`;
 
-// ─── Helper ───────────────────────────────────────────────────────────────────
-
-/** Escape PostgreSQL ILIKE special characters to prevent wildcard abuse */
 function escapeLike(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");
 }
 
-/** Clamp a number between min and max */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -32,29 +36,30 @@ function clamp(value: number, min: number, max: number): number {
 const MAX_PAGE = 1_000;
 const MAX_SIMILAR_LIMIT = 50;
 
-// ─── Homepage — New Arrivals ──────────────────────────────────────────────────
+// ─── New Arrivals ─────────────────────────────────────────────────────────────
 
-export async function getNewArrivals(limit: number = 8): Promise<Product[]> {
+export async function getNewArrivals(limit = 8): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
     .select(
-      `id, name, slug, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
+      `id, name, slug, price, discount_price, images, ${CATEGORY_SELECT}, ${VARIANT_SELECT}`,
     )
     .eq("is_active", true)
     .order("created_at", { ascending: false })
     .limit(clamp(limit, 1, 50));
 
   if (error) return [];
-  return data as Product[];
+  return data as unknown as Product[];
 }
 
-// ─── /men — Gender products with pagination ───────────────────────────────────
+// ─── /clothing/men ────────────────────────────────────────────────────────────
 
-export async function getProductsByGender(
-  gender: string,
-  page: number = 1,
-  limit: number = 20,
+export async function getProductsByDepartmentAndGender(
+  departmentSlug: string,
+  gender: Gender,
+  page = 1,
+  limit = 20,
 ): Promise<{ products: Product[]; count: number }> {
   const supabase = await createClient();
   const safePage = clamp(page, 1, MAX_PAGE);
@@ -63,25 +68,27 @@ export async function getProductsByGender(
   const { data, error, count } = await supabase
     .from("products")
     .select(
-      `id, name, slug, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
+      `id, name, slug, price, discount_price, images, ${CATEGORY_INNER_SELECT}, ${VARIANT_SELECT}`,
       { count: "exact" },
     )
-    .eq("gender", gender)
+    .eq("categories.gender", gender)
+    .eq("categories.departments.slug", departmentSlug)
     .eq("is_active", true)
     .order("created_at", { ascending: false })
     .range(from, from + limit - 1);
 
   if (error) return { products: [], count: 0 };
-  return { products: data as Product[], count: count ?? 0 };
+  return { products: data as unknown as Product[], count: count ?? 0 };
 }
 
-// ─── /men/t-shirts — Category products with pagination ───────────────────────
+// ─── /clothing/men/t-shirt ────────────────────────────────────────────────────
 
 export async function getProductsByCategory(
-  gender: string,
+  departmentSlug: string,
+  gender: Gender,
   categorySlug: string,
-  page: number = 1,
-  limit: number = 20,
+  page = 1,
+  limit = 20,
 ): Promise<{ products: Product[]; count: number }> {
   const supabase = await createClient();
   const safePage = clamp(page, 1, MAX_PAGE);
@@ -90,34 +97,35 @@ export async function getProductsByCategory(
   const { data, error, count } = await supabase
     .from("products")
     .select(
-      `id, name, slug, price, discount_price, images, gender, categories!inner(name, slug), ${VARIANT_SELECT}`,
+      `id, name, slug, price, discount_price, images, ${CATEGORY_INNER_SELECT}, ${VARIANT_SELECT}`,
       { count: "exact" },
     )
-    .eq("gender", gender)
-    .eq("is_active", true)
     .eq("categories.slug", categorySlug)
+    .eq("categories.gender", gender)
+    .eq("categories.departments.slug", departmentSlug)
+    .eq("is_active", true)
     .order("created_at", { ascending: false })
     .range(from, from + limit - 1);
 
   if (error) return { products: [], count: 0 };
-  return { products: data as Product[], count: count ?? 0 };
+  return { products: data as unknown as Product[], count: count ?? 0 };
 }
 
-// ─── /men/t-shirts/[slug] — Single product (variants সহ) ─────────────────────
+// ─── Single product ───────────────────────────────────────────────────────────
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
     .select(
-      `id, name, slug, description, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
+      `id, name, slug, description, price, discount_price, images, ${CATEGORY_SELECT}, ${VARIANT_SELECT}`,
     )
     .eq("slug", slug)
     .eq("is_active", true)
     .single();
 
   if (error) return null;
-  return data as Product;
+  return data as unknown as Product;
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
@@ -126,13 +134,12 @@ export async function searchProducts(query: string): Promise<Product[]> {
   const supabase = await createClient();
   const trimmed = query.trim();
 
-  // Short query — use ILIKE with escaped wildcards
   if (trimmed.length < 3) {
     const safe = escapeLike(trimmed);
     const { data, error } = await supabase
       .from("products")
       .select(
-        `id, name, slug, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
+        `id, name, slug, price, discount_price, images, ${CATEGORY_SELECT}, ${VARIANT_SELECT}`,
       )
       .eq("is_active", true)
       .ilike("name", `%${safe}%`)
@@ -143,14 +150,13 @@ export async function searchProducts(query: string): Promise<Product[]> {
       console.error("[searchProducts] ilike error:", error.message);
       return [];
     }
-    return (data as Product[]) ?? [];
+    return (data as unknown as Product[]) ?? [];
   }
 
-  // Full-text search
   const { data, error } = await supabase
     .from("products")
     .select(
-      `id, name, slug, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
+      `id, name, slug, price, discount_price, images, ${CATEGORY_SELECT}, ${VARIANT_SELECT}`,
     )
     .eq("is_active", true)
     .textSearch("search_vector", trimmed, {
@@ -164,17 +170,17 @@ export async function searchProducts(query: string): Promise<Product[]> {
     console.error("[searchProducts] textSearch error:", error.message);
     return [];
   }
-  return (data as Product[]) ?? [];
+  return (data as unknown as Product[]) ?? [];
 }
 
-// ─── Featured Products ────────────────────────────────────────────────────────
+// ─── Featured ─────────────────────────────────────────────────────────────────
 
 export async function getFeaturedProducts(): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
     .select(
-      `id, name, slug, price, discount_price, images, gender, categories(name, slug), ${VARIANT_SELECT}`,
+      `id, name, slug, price, discount_price, images, ${CATEGORY_SELECT}, ${VARIANT_SELECT}`,
     )
     .eq("is_active", true)
     .eq("is_featured", true)
@@ -182,35 +188,38 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     .limit(8);
 
   if (error) return [];
-  return data as Product[];
+  return data as unknown as Product[];
 }
 
-// ─── generateStaticParams ─────────────────────────────────────────────────────
+// ─── Static params ────────────────────────────────────────────────────────────
 
 type StaticProduct = {
   slug: string;
-  gender: string;
-  categories: { name: string; slug: string } | null;
+  categories: {
+    slug: string;
+    gender: string;
+    departments: { slug: string } | null;
+  } | null;
 };
 
 export async function getAllProducts(): Promise<StaticProduct[]> {
   const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("products")
-    .select(`slug, gender, categories(name, slug)`)
+    .select(`slug, categories(slug, gender, departments(slug))`)
     .eq("is_active", true);
 
   if (error) return [];
   return data as unknown as StaticProduct[];
 }
 
-// ─── Similar Products ─────────────────────────────────────────────────────────
+// ─── Similar products ─────────────────────────────────────────────────────────
 
 export async function getSimilarProducts(
   categorySlug: string,
-  gender: string,
+  gender: Gender,
   excludeProductId: string,
-  limit: number = 12,
+  limit = 12,
 ): Promise<Product[]> {
   const supabase = await createClient();
   const safeLimit = clamp(limit, 1, MAX_SIMILAR_LIMIT);
@@ -218,15 +227,15 @@ export async function getSimilarProducts(
   const { data, error } = await supabase
     .from("products")
     .select(
-      `id, name, slug, price, discount_price, images, gender, categories!inner(name, slug), ${VARIANT_SELECT}`,
+      `id, name, slug, price, discount_price, images, categories!inner(name, slug, gender, departments(slug)), ${VARIANT_SELECT}`,
     )
-    .eq("gender", gender)
-    .eq("is_active", true)
     .eq("categories.slug", categorySlug)
+    .filter("categories.gender", "eq", gender)
+    .eq("is_active", true)
     .neq("id", excludeProductId)
     .order("created_at", { ascending: false })
     .limit(safeLimit);
 
   if (error) return [];
-  return data as Product[];
+  return data as unknown as Product[];
 }

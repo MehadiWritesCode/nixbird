@@ -4,7 +4,11 @@ import { Loader2 } from "lucide-react";
 import type { Tables } from "@/types/database.types";
 import type { ProductFormData } from "@/hooks/admin/useProductForm";
 
-type Category = Pick<Tables<"categories">, "id" | "name" | "slug" | "gender">;
+type Category = Pick<
+  Tables<"categories">,
+  "id" | "name" | "slug" | "gender" | "department_id"
+>;
+type Department = Pick<Tables<"departments">, "id" | "name" | "slug">;
 
 interface SidebarProps {
   form: Pick<
@@ -12,6 +16,7 @@ interface SidebarProps {
     | "price"
     | "discount_price"
     | "gender"
+    | "department_id"
     | "category_id"
     | "is_active"
     | "is_featured"
@@ -20,6 +25,7 @@ interface SidebarProps {
     key: K,
     value: ProductFormData[K],
   ) => void;
+  departments: Department[];
   filteredCategories: Category[];
   loading: boolean;
   uploadingIndex: number | null;
@@ -37,6 +43,7 @@ const TOGGLES = [
 export default function ProductFormSidebar({
   form,
   setField,
+  departments,
   filteredCategories,
   loading,
   uploadingIndex,
@@ -95,12 +102,14 @@ export default function ProductFormSidebar({
       <div className="bg-white border border-stone-200 p-6">
         <h2 className={sectionTitle}>Organization</h2>
         <div className="flex flex-col gap-4">
+          {/* Gender */}
           <div>
             <label className={labelCls}>Gender *</label>
             <select
               value={form.gender}
               onChange={(e) => {
                 setField("gender", e.target.value as "men" | "women");
+                // Reset category when gender changes — old category may not match
                 setField("category_id", "");
               }}
               className={inputCls}
@@ -109,21 +118,55 @@ export default function ProductFormSidebar({
               <option value="women">Women</option>
             </select>
           </div>
+
+          {/* Department */}
+          <div>
+            <label className={labelCls}>Department *</label>
+            <select
+              value={form.department_id}
+              onChange={(e) => {
+                setField("department_id", e.target.value);
+                // Reset category when department changes
+                setField("category_id", "");
+              }}
+              required
+              className={inputCls}
+            >
+              <option value="">Select department</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Category — only shown after department is selected */}
           <div>
             <label className={labelCls}>Category *</label>
             <select
               value={form.category_id}
               onChange={(e) => setField("category_id", e.target.value)}
               required
-              className={inputCls}
+              disabled={!form.department_id}
+              className={`${inputCls} disabled:opacity-40 disabled:cursor-not-allowed`}
             >
-              <option value="">Select category</option>
+              <option value="">
+                {form.department_id
+                  ? "Select category"
+                  : "Select department first"}
+              </option>
               {filteredCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
                 </option>
               ))}
             </select>
+            {form.department_id && filteredCategories.length === 0 && (
+              <p className="text-[11px] text-amber-500 mt-1">
+                No active categories for this department & gender.
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -142,10 +185,14 @@ export default function ProductFormSidebar({
               </div>
               <div
                 onClick={() => setField(key, !form[key])}
-                className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${form[key] ? "bg-stone-800" : "bg-stone-200"}`}
+                className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${
+                  form[key] ? "bg-stone-800" : "bg-stone-200"
+                }`}
               >
                 <div
-                  className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${form[key] ? "translate-x-5" : "translate-x-0.5"}`}
+                  className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                    form[key] ? "translate-x-5" : "translate-x-0.5"
+                  }`}
                 />
               </div>
             </div>

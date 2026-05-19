@@ -32,6 +32,7 @@ type Props = {
   title: string;
   totalCount: number;
   gender: string;
+  department: string;
   categorySlug?: string;
 };
 
@@ -54,6 +55,7 @@ export default function ProductGrid({
   totalCount,
   title,
   gender,
+  department,
   categorySlug,
 }: Props) {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -64,7 +66,7 @@ export default function ProductGrid({
   const [isFetchingMore, startFetch] = useTransition();
 
   // ── Navbar offset for drawer positioning ──
-  const [navbarOffset, setNavbarOffset] = useState(92); // fallback: 36 + 56
+  const [navbarOffset, setNavbarOffset] = useState(92);
 
   useEffect(() => {
     const measure = () => {
@@ -82,7 +84,6 @@ export default function ProductGrid({
 
   const abortRef = useRef<AbortController | null>(null);
 
-  // Cleanup in-flight requests on unmount
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
@@ -157,6 +158,7 @@ export default function ProductGrid({
     startFetch(async () => {
       const nextPage = Math.floor(loadedCount / PAGE_SIZE) + 1;
       const params = new URLSearchParams({
+        department,
         gender,
         page: String(nextPage),
         limit: String(PAGE_SIZE),
@@ -206,7 +208,14 @@ export default function ProductGrid({
         console.error("[ProductGrid] Failed to load more products:", err);
       }
     });
-  }, [isFetchingMore, serverHasMore, loadedCount, gender, categorySlug]);
+  }, [
+    isFetchingMore,
+    serverHasMore,
+    loadedCount,
+    department,
+    gender,
+    categorySlug,
+  ]);
 
   const { ref: loaderRef, isIntersecting } = useIntersection({
     threshold: 0.1,
@@ -239,9 +248,20 @@ export default function ProductGrid({
           Home
         </Link>
         <span className="text-[13px] text-gray-600">/</span>
-        <span className="text-[13px] tracking-wide text-gray-500 font-semibold">
-          {title}
-        </span>
+        <Link
+          href={`/${department}/${gender}`}
+          className="text-[13px] tracking-wide text-gray-500 hover:text-black transition-colors duration-150"
+        >
+          {gender.charAt(0).toUpperCase() + gender.slice(1)}
+        </Link>
+        {categorySlug && (
+          <>
+            <span className="text-[13px] text-gray-600">/</span>
+            <span className="text-[13px] tracking-wide text-gray-500 font-semibold">
+              {title}
+            </span>
+          </>
+        )}
       </nav>
 
       {/* ── Top filter bar (sticky) ── */}

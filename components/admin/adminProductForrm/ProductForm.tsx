@@ -8,15 +8,27 @@ import ImageUpload from "./ImageUpload";
 import SizeStock from "./SizeStock";
 import ProductFormSidebar from "./ProductFormSidebar";
 
-type Category = Pick<Tables<"categories">, "id" | "name" | "slug" | "gender">;
+type Category = Pick<
+  Tables<"categories">,
+  "id" | "name" | "slug" | "gender" | "department_id"
+>;
+type Department = Pick<Tables<"departments">, "id" | "name" | "slug">;
 type Product = Tables<"products">;
 
-type Props = { categories: Category[]; product?: Product };
+type Props = {
+  categories: Category[];
+  departments: Department[];
+  product?: Product;
+};
 
 const inputCls =
   "w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white tracking-wide";
 
-export default function ProductForm({ categories, product }: Props) {
+export default function ProductForm({
+  categories,
+  departments,
+  product,
+}: Props) {
   const router = useRouter();
   const {
     form,
@@ -37,7 +49,12 @@ export default function ProductForm({ categories, product }: Props) {
     handleVariantImageUpload,
   } = useProductForm(product);
 
-  const filteredCategories = categories.filter((c) => c.gender === form.gender);
+  // Filter categories by both department and gender
+  const filteredCategories = categories.filter(
+    (c) =>
+      c.gender === form.gender &&
+      (form.department_id ? c.department_id === form.department_id : true),
+  );
 
   return (
     <div className="p-6 lg:p-8 bg-stone-50 min-h-screen">
@@ -184,6 +201,7 @@ export default function ProductForm({ categories, product }: Props) {
           <ProductFormSidebar
             form={form}
             setField={setField}
+            departments={departments}
             filteredCategories={filteredCategories}
             loading={loading}
             uploadingIndex={uploadingIndex}

@@ -5,14 +5,24 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
+// ─── Gender ───────────────────────────────────────────────────────────────────
+
+export const GENDERS = ["men", "women"] as const;
+export type Gender = (typeof GENDERS)[number];
+
+export const GENDER_LABELS: Record<Gender, string> = {
+  men: "Men's",
+  women: "Women's",
+};
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+
 export type RecentOrder = {
   id: string;
   status: string | null;
   total_price: number;
   created_at: string | null;
-  profiles: {
-    full_name: string | null;
-  } | null;
+  profiles: { full_name: string | null } | null;
 };
 
 export type DashboardStats = {
@@ -22,6 +32,13 @@ export type DashboardStats = {
   revenue: number;
   recentOrders: RecentOrder[];
   statusCounts: { status: string; count: number }[];
+};
+
+type CategoryUpdate = {
+  name?: string;
+  slug?: string;
+  is_active?: boolean | null;
+  sort_order?: number | null;
 };
 
 export async function getDashboardStats(): Promise<DashboardStats> {
@@ -96,6 +113,8 @@ function emptyStats(): DashboardStats {
   };
 }
 
+// ─── AdminProduct ─────────────────────────────────────────────────────────────
+
 export type AdminProduct = Tables<"products"> & {
   categories: Pick<Tables<"categories">, "id" | "name" | "slug"> | null;
   product_variants?: {
@@ -149,9 +168,8 @@ export async function updateVariantStock(variantId: string, stock: number) {
   const auth = await requireAdmin();
   if (!auth.authorized) return { error: new Error("Unauthorized") };
 
-  if (!Number.isInteger(stock) || stock < 0) {
+  if (!Number.isInteger(stock) || stock < 0)
     return { error: new Error("Stock must be a non-negative integer") };
-  }
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -199,7 +217,6 @@ export async function updateProduct(
     price?: number;
     discount_price?: number | null;
     category_id?: string;
-    gender?: string;
     images?: string[];
     is_active?: boolean;
     is_featured?: boolean;
@@ -210,55 +227,40 @@ export async function updateProduct(
 
   if (!id) return { error: new Error("Product ID is required") };
 
-  // price validation
   if (updates.price !== undefined) {
-    if (typeof updates.price !== "number" || updates.price <= 0) {
+    if (typeof updates.price !== "number" || updates.price <= 0)
       return { error: new Error("Price must be a positive number") };
-    }
   }
 
-  // discount_price < price
   if (updates.discount_price != null) {
     if (
       typeof updates.discount_price !== "number" ||
       updates.discount_price <= 0
-    ) {
+    )
       return { error: new Error("Discount price must be a positive number") };
-    }
-    // Need current price if not being updated simultaneously
+
     const checkPrice = updates.price;
-    if (checkPrice !== undefined && updates.discount_price >= checkPrice) {
+    if (checkPrice !== undefined && updates.discount_price >= checkPrice)
       return {
         error: new Error("Discount price must be less than the regular price"),
       };
-    }
+
     if (checkPrice === undefined) {
-      // Fetch current price to compare
       const supabase = await createClient();
       const { data: existing } = await supabase
         .from("products")
         .select("price")
         .eq("id", id)
         .single();
-      if (existing && updates.discount_price >= existing.price) {
+      if (existing && updates.discount_price >= existing.price)
         return {
           error: new Error(
             "Discount price must be less than the regular price",
           ),
         };
-      }
     }
   }
 
-  // gender enum
-  if (
-    updates.gender !== undefined &&
-    !["men", "women"].includes(updates.gender)
-  ) {
-    return { error: new Error("Invalid gender value") };
-  }
-
-  // category_id exists check
   if (updates.category_id !== undefined) {
     const supabase = await createClient();
     const { data: cat } = await supabase
@@ -313,7 +315,7 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
       payment_method, bkash_trx_id,
       profiles ( full_name, phone ),
       addresses ( full_name, phone, address_line, upazila, district, division )
-      `,
+    `,
     )
     .order("created_at", { ascending: false });
 
@@ -347,7 +349,7 @@ export async function getOrderById(id: string) {
       profiles ( full_name, phone ),
       addresses ( full_name, phone, address_line, upazila, district, division ),
       order_items ( id, product_name, product_image, size, color, quantity, price )
-      `,
+    `,
     )
     .eq("id", id)
     .single();
@@ -356,40 +358,33 @@ export async function getOrderById(id: string) {
   return data;
 }
 
-// ─── AdminCategory ────────────────────────────────────────────────────────────
+// ─── AdminDepartment ──────────────────────────────────────────────────────────
 
-export type AdminCategory = {
+export type AdminDepartment = {
   id: string;
   name: string;
   slug: string;
-  gender: string;
-  is_active: boolean | null;
   sort_order: number | null;
+  is_active: boolean | null;
   created_at: string | null;
 };
 
-function isValidSlug(slug: string): boolean {
-  return /^[a-z0-9-]+$/.test(slug);
-}
-
-export async function getAdminCategories(): Promise<AdminCategory[]> {
+export async function getAdminDepartments(): Promise<AdminDepartment[]> {
   const auth = await requireAdmin();
   if (!auth.authorized) return [];
 
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("categories")
+    .from("departments")
     .select("*")
-    .order("gender")
     .order("sort_order");
   if (error) return [];
-  return data as AdminCategory[];
+  return data as AdminDepartment[];
 }
 
-export async function createCategory(data: {
+export async function createDepartment(data: {
   name: string;
   slug: string;
-  gender: string;
   sort_order: number;
 }) {
   const auth = await requireAdmin();
@@ -405,7 +400,115 @@ export async function createCategory(data: {
         "Slug must be lowercase letters, numbers, and hyphens only",
       ),
     };
-  if (!["men", "women"].includes(data.gender))
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("departments")
+    .insert({ ...data, name, slug });
+  if (!error) revalidateShop();
+  return { error };
+}
+
+export async function updateDepartment(
+  id: string,
+  data: Partial<AdminDepartment>,
+) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  if (!id) return { error: new Error("ID is required") };
+
+  const updates: Partial<AdminDepartment> = {};
+  if (data.name !== undefined) {
+    const name = data.name.trim();
+    if (!name) return { error: new Error("Name cannot be empty") };
+    updates.name = name;
+  }
+  if (data.slug !== undefined) {
+    const slug = data.slug.trim();
+    if (!isValidSlug(slug)) return { error: new Error("Invalid slug format") };
+    updates.slug = slug;
+  }
+  if (data.is_active !== undefined) updates.is_active = data.is_active;
+  if (data.sort_order !== undefined) updates.sort_order = data.sort_order;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("departments")
+    .update(updates)
+    .eq("id", id);
+  if (!error) revalidateShop();
+  return { error };
+}
+
+export async function deleteDepartment(id: string) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  if (!id) return { error: new Error("ID is required") };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("departments").delete().eq("id", id);
+  if (!error) revalidateShop();
+  return { error };
+}
+
+// ─── AdminCategory ────────────────────────────────────────────────────────────
+
+export type AdminCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  department_id: string | null;
+  gender: string | null;
+  is_active: boolean | null;
+  sort_order: number | null;
+  created_at: string | null;
+  departments?: { id: string; name: string; slug: string } | null;
+};
+
+function isValidSlug(slug: string): boolean {
+  return /^[a-z0-9-]+$/.test(slug);
+}
+
+export async function getAdminCategories(): Promise<AdminCategory[]> {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return [];
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*, departments(id, name, slug)")
+    .order("department_id")
+    .order("gender")
+    .order("sort_order");
+  if (error) return [];
+  return data as AdminCategory[];
+}
+
+export async function createCategory(data: {
+  name: string;
+  slug: string;
+  department_id: string;
+  gender: Gender;
+  sort_order: number;
+}) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return { error: new Error("Unauthorized") };
+
+  const name = data.name.trim();
+  const slug = data.slug.trim();
+
+  if (!name || !slug) return { error: new Error("Name and slug are required") };
+  if (!isValidSlug(slug))
+    return {
+      error: new Error(
+        "Slug must be lowercase letters, numbers, and hyphens only",
+      ),
+    };
+  if (!data.department_id)
+    return { error: new Error("Department is required") };
+  if (!GENDERS.includes(data.gender))
     return { error: new Error("Invalid gender value") };
 
   const supabase = await createClient();
@@ -422,7 +525,7 @@ export async function updateCategory(id: string, data: Partial<AdminCategory>) {
 
   if (!id) return { error: new Error("ID is required") };
 
-  const updates: Partial<AdminCategory> = {};
+  const updates: CategoryUpdate = {};
   if (data.name !== undefined) {
     const name = data.name.trim();
     if (!name) return { error: new Error("Name cannot be empty") };
@@ -457,8 +560,7 @@ export async function deleteCategory(id: string) {
   return { error };
 }
 
-// ─── AdminUser ───────────────────────────────────────────
-// file এর যেকোনো জায়গায় যোগ করুন
+// ─── AdminUser ────────────────────────────────────────────────────────────────
 
 export type AdminUser = {
   id: string;
@@ -515,15 +617,14 @@ export async function getAdminUsers(): Promise<AdminUser[]> {
     throw new Error("Failed to load users");
   }
 
-  return profilesResult.data.map((p) => ({
-    ...p,
-    email: emailMap[p.id],
-  }));
+  return profilesResult.data.map((p) => ({ ...p, email: emailMap[p.id] }));
 }
+
+// ─── Revalidate ───────────────────────────────────────────────────────────────
 
 function revalidateShop() {
   revalidatePath("/");
-  revalidatePath("/[gender]", "page");
-  revalidatePath("/[gender]/[category]", "page");
-  revalidatePath("/[gender]/[category]/[slug]", "page");
+  revalidatePath("/[department]/[gender]", "page");
+  revalidatePath("/[department]/[gender]/[category]", "page");
+  revalidatePath("/[department]/[gender]/[category]/[slug]", "page");
 }

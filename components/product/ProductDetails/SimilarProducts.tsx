@@ -16,9 +16,13 @@ export default function SimilarProducts({ products }: { products: Product[] }) {
       name: p.name,
       price: p.price,
       discountPrice: p.discount_price ?? null,
-
       image: p.images?.[0] ?? "",
-      href: ROUTES.product(p.gender ?? "", p.categories?.slug ?? "", p.slug),
+      href: ROUTES.product(
+        p.categories?.departments?.slug ?? "",
+        p.categories?.gender ?? "",
+        p.categories?.slug ?? "",
+        p.slug,
+      ),
     }));
 
   if (items.length === 0) return null;
