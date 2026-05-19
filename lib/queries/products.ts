@@ -195,6 +195,8 @@ export async function getFeaturedProducts(): Promise<Product[]> {
 
 type StaticProduct = {
   slug: string;
+  updated_at: string;
+  created_at: string;
   categories: {
     slug: string;
     gender: string;
@@ -206,7 +208,9 @@ export async function getAllProducts(): Promise<StaticProduct[]> {
   const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("products")
-    .select(`slug, categories(slug, gender, departments(slug))`)
+    .select(
+      `slug, updated_at, created_at, categories(slug, gender, departments(slug))`,
+    )
     .eq("is_active", true);
 
   if (error) return [];

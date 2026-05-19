@@ -39,8 +39,9 @@ export default function NotFound() {
           Back to Home
         </Link>
 
+        {/* ✅ ROUTES.men সরানো হয়েছে — ROUTES.home দিয়ে replace */}
         <Link
-          href={ROUTES.men}
+          href={ROUTES.home}
           className="mt-4 text-[11px] tracking-[0.14em] uppercase text-black/40 hover:text-black transition-colors duration-200 group relative"
         >
           <span className="relative">

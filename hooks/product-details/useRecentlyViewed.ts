@@ -6,6 +6,7 @@ export type RecentProduct = {
   price: number;
   image: string;
   slug: string;
+  department: string;
   gender: string;
   category: string;
 };

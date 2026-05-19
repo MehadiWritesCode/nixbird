@@ -20,20 +20,36 @@ export const FOOTER_SECTIONS: Record<SectionKey, Section> = {
   shop: {
     label: "Shop",
     links: [
-      { label: "Men's Collection", href: ROUTES.men, active: true },
+      {
+        label: "Men's Collection",
+        href: ROUTES.department("clothing", "men"),
+        active: true,
+      },
       {
         label: "T-Shirts",
-        href: ROUTES.category("men", "t-shirt"),
+        href: ROUTES.category("clothing", "men", "t-shirt"),
         active: true,
       },
-      { label: "Shirts", href: ROUTES.category("men", "shirt"), active: true },
+      {
+        label: "Shirts",
+        href: ROUTES.category("clothing", "men", "shirt"),
+        active: true,
+      },
       {
         label: "Jerseys",
-        href: ROUTES.category("men", "jersey"),
+        href: ROUTES.category("clothing", "men", "jersey"),
         active: true,
       },
-      { label: "Women's", href: ROUTES.women, active: false },
-      { label: "New Arrivals", href: ROUTES.men, active: true },
+      {
+        label: "Women's",
+        href: ROUTES.department("clothing", "women"),
+        active: false,
+      },
+      {
+        label: "New Arrivals",
+        href: ROUTES.department("clothing", "men"),
+        active: true,
+      },
     ],
   },
   help: {

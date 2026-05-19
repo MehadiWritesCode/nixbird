@@ -74,74 +74,71 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
               {/* ── Items list ── */}
               <div className="flex-1 overflow-y-auto overscroll-contain">
                 <div className="divide-y divide-black/10">
-                  {items.map((item) => (
-                    <div key={item.id} className="flex gap-4 px-6 py-4 group">
-                      <Link
-                        href={ROUTES.product(
-                          item.gender,
-                          item.category,
-                          item.slug,
-                        )}
-                        onClick={handleClose}
-                        className="shrink-0"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                      >
-                        <div className="relative w-[72px] h-[90px] bg-black/5 overflow-hidden">
-                          {item.image ? (
-                            <Image
-                              src={item.image}
-                              alt=""
-                              fill
-                              className="object-cover group-hover:scale-[1.04] transition-transform duration-500"
-                              sizes="72px"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[9px] uppercase text-black/40">
-                              No image
-                            </div>
-                          )}
+                  {items.map((item) => {
+                    const productHref = ROUTES.product(
+                      item.department,
+                      item.gender,
+                      item.category,
+                      item.slug,
+                    );
+
+                    return (
+                      <div key={item.id} className="flex gap-4 px-6 py-4 group">
+                        <Link
+                          href={productHref}
+                          onClick={handleClose}
+                          className="shrink-0"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                        >
+                          <div className="relative w-[72px] h-[90px] bg-black/5 overflow-hidden">
+                            {item.image ? (
+                              <Image
+                                src={item.image}
+                                alt=""
+                                fill
+                                className="object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                                sizes="72px"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-[9px] uppercase text-black/40">
+                                No image
+                              </div>
+                            )}
+                          </div>
+                        </Link>
+
+                        <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
+                          <Link
+                            href={productHref}
+                            onClick={handleClose}
+                            className="text-[13px] text-black hover:opacity-50 transition-opacity leading-snug line-clamp-2 font-medium"
+                          >
+                            {item.name}
+                          </Link>
+                          <span className="text-[14px] font-semibold text-black tabular-nums">
+                            ৳{item.price.toLocaleString()}
+                          </span>
+                          <Link
+                            href={productHref}
+                            onClick={handleClose}
+                            className="inline-flex items-center gap-1 mt-1 text-[10px] tracking-[0.15em] uppercase font-semibold text-black border-b border-black pb-[1px] hover:opacity-40 transition-opacity duration-150 w-fit"
+                          >
+                            View Product
+                            <ArrowRight size={9} strokeWidth={2} />
+                          </Link>
                         </div>
-                      </Link>
 
-                      <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
-                        <Link
-                          href={ROUTES.product(
-                            item.gender,
-                            item.category,
-                            item.slug,
-                          )}
-                          onClick={handleClose}
-                          className="text-[13px] text-black hover:opacity-50 transition-opacity leading-snug line-clamp-2 font-medium"
+                        <button
+                          onClick={() => removeItem(item.id)}
+                          aria-label={`Remove ${item.name} from wishlist`}
+                          className="w-8 h-8 flex items-center justify-center text-black hover:bg-black/5 transition-all shrink-0 mt-0.5 rounded-sm"
                         >
-                          {item.name}
-                        </Link>
-                        <span className="text-[14px] font-semibold text-black tabular-nums">
-                          ৳{item.price.toLocaleString()}
-                        </span>
-                        <Link
-                          href={ROUTES.product(
-                            item.gender,
-                            item.category,
-                            item.slug,
-                          )}
-                          onClick={handleClose}
-                          className="inline-flex items-center gap-1 mt-1 text-[10px] tracking-[0.15em] uppercase font-semibold text-black border-b border-black pb-[1px] hover:opacity-40 transition-opacity duration-150 w-fit"
-                        >
-                          View Product
-                          <ArrowRight size={9} strokeWidth={2} />
-                        </Link>
+                          <X size={16} strokeWidth={2} />
+                        </button>
                       </div>
-
-                      <button
-                        onClick={() => removeItem(item.id)}
-                        aria-label={`Remove ${item.name} from wishlist`}
-                        className="w-8 h-8 flex items-center justify-center text-black hover:bg-black/5 transition-all shrink-0 mt-0.5 rounded-sm"
-                      >
-                        <X size={16} strokeWidth={2} />
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

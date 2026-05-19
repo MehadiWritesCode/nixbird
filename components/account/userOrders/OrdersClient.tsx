@@ -123,7 +123,7 @@ export default function OrdersClient({ orders, userId }: Props) {
           </p>
         </div>
         <Link
-          href={ROUTES.men}
+          href={ROUTES.home}
           className="flex items-center gap-2.5 px-8 py-3.5 bg-stone-900 hover:bg-stone-800 text-white text-[10px] tracking-[0.2em] uppercase transition-colors mt-2"
         >
           Shop Now <ArrowRight className="w-3 h-3" strokeWidth={1.5} />

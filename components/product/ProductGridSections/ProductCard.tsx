@@ -32,8 +32,12 @@ export default function ProductCard({ product }: { product: Product }) {
   const category = product.categories;
   const wishlisted = isWishlisted(product.id);
 
+  const departmentSlug = category?.departments?.slug ?? "clothing";
+  const gender = category?.gender ?? "";
+
   const href = ROUTES.product(
-    product.gender,
+    departmentSlug,
+    gender,
     category?.slug ?? "uncategorized",
     product.slug,
   );
@@ -57,7 +61,8 @@ export default function ProductCard({ product }: { product: Product }) {
         name: product.name,
         price: product.price,
         image: product.images?.[0] ?? "",
-        gender: product.gender,
+        department: departmentSlug,
+        gender,
         category: category?.slug ?? "",
         slug: product.slug,
       });
@@ -148,7 +153,7 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
         </div>
 
-        {/* Color swatches  */}
+        {/* Color swatches */}
         {showColors.length > 0 && (
           <div className="flex items-center gap-1.5 pt-2">
             {showColors.map((color) => (

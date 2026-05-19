@@ -11,7 +11,7 @@ export default function NewArrivals({ products }: Props) {
     <HomeProductSection
       eyebrow="Just dropped"
       title="New Arrivals"
-      viewAllHref={ROUTES.men}
+      viewAllHref={ROUTES.department("clothing", "men")}
       products={products}
     />
   );

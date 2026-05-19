@@ -26,20 +26,35 @@ export function ActionButtons({
   handlers: ProductHandlers;
 }) {
   const { handleToggleActive, handleDelete, togglingId, deletingId } = handlers;
+
+  const departmentSlug = product.categories?.departments?.slug;
+  const gender = product.categories?.gender;
+  const categorySlug = product.categories?.slug;
+
+  const productHref =
+    departmentSlug && gender && categorySlug
+      ? ROUTES.product(departmentSlug, gender, categorySlug, product.slug)
+      : null;
+
   return (
     <div className="flex items-center gap-1">
-      <Link
-        href={ROUTES.product(
-          product.gender,
-          product.categories?.slug ?? "uncategorized",
-          product.slug,
-        )}
-        target="_blank"
-        className="w-8 h-8 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-sm transition-colors"
-        title="View"
-      >
-        <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-      </Link>
+      {productHref ? (
+        <Link
+          href={productHref}
+          target="_blank"
+          className="w-8 h-8 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-sm transition-colors"
+          title="View"
+        >
+          <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+        </Link>
+      ) : (
+        <span
+          className="w-8 h-8 flex items-center justify-center text-stone-200 cursor-not-allowed"
+          title="Category not fully configured"
+        >
+          <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+        </span>
+      )}
       <button
         onClick={() =>
           handleToggleActive(product.id, product.is_active ?? true)

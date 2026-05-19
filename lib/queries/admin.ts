@@ -4,17 +4,7 @@ import { Tables } from "@/types/database.types";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-
-// ─── Gender ───────────────────────────────────────────────────────────────────
-
-export const GENDERS = ["men", "women"] as const;
-export type Gender = (typeof GENDERS)[number];
-
-export const GENDER_LABELS: Record<Gender, string> = {
-  men: "Men's",
-  women: "Women's",
-};
-
+import { GENDERS, GENDER_LABELS, type Gender } from "@/constants/genders";
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 export type RecentOrder = {
@@ -116,7 +106,11 @@ function emptyStats(): DashboardStats {
 // ─── AdminProduct ─────────────────────────────────────────────────────────────
 
 export type AdminProduct = Tables<"products"> & {
-  categories: Pick<Tables<"categories">, "id" | "name" | "slug"> | null;
+  categories:
+    | (Pick<Tables<"categories">, "id" | "name" | "slug" | "gender"> & {
+        departments: Pick<Tables<"departments">, "slug"> | null;
+      })
+    | null;
   product_variants?: {
     id: string;
     size: string;
@@ -134,7 +128,7 @@ export async function getAdminProducts(): Promise<AdminProduct[]> {
   const { data, error } = await supabase
     .from("products")
     .select(
-      `*, categories(id, name, slug), product_variants(id, size, color, stock, image_url)`,
+      `*, categories(id, name, slug, gender, departments(slug)), product_variants(id, size, color, stock, image_url)`,
     )
     .order("created_at", { ascending: false });
   if (error) return [];
@@ -201,7 +195,7 @@ export async function getProductById(id: string): Promise<AdminProduct | null> {
   const { data, error } = await supabase
     .from("products")
     .select(
-      `*, categories(id, name, slug), product_variants(id, size, color, stock, image_url)`,
+      `*, categories(id, name, slug, gender, departments(slug)), product_variants(id, size, color, stock, image_url)`,
     )
     .eq("id", id)
     .single();

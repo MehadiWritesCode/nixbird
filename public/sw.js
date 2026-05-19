@@ -1,5 +1,5 @@
 const CACHE_NAME = "nixbird-v1";
-const STATIC_ASSETS = ["/", "/men", "/offline", "/manifest.json"];
+const STATIC_ASSETS = ["/", "/men", "/women", "/offline", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

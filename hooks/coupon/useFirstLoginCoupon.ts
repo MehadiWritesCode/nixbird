@@ -31,15 +31,13 @@ export function useFirstLoginCoupon(userId: string | null) {
       setLoading(true);
       const supabase = createClient();
 
-      const { data, error } = await supabase.rpc("claim_first_login_coupon", {
-        p_user_id: userId,
-      });
+      // claim_first_login_coupon uses auth.uid() internally — no args needed
+      const { data, error } = await supabase.rpc("claim_first_login_coupon");
 
       setLoading(false);
 
       if (error || !data) return;
 
-      // Cast via unknown — Supabase rpc() returns Json, not our typed shape
       const result = data as unknown as ClaimCouponResult;
 
       if (result.success && !result.already_claimed && !result.no_coupon) {

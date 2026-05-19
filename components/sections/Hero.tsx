@@ -87,8 +87,6 @@ export default function Hero() {
       <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-white/10 z-10 opacity-0 animate-[lineFade_0.8s_ease_1.3s_forwards]" />
 
       {/* Center content */}
-      {/* Mobile: pt-[30dvh] puts headline ~30% from top → button lands ~55-60% = thumb zone */}
-      {/* Desktop: justify-center keeps it centered */}
       <div className="absolute inset-0 flex flex-col items-center z-20 px-6 text-center justify-start pt-[30dvh] sm:justify-center sm:pt-0">
         <p className="text-[8px] tracking-[0.35em] uppercase text-white/40 mb-6 sm:mb-8 opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_0.8s_forwards]">
           Nixbird — SS &apos;25
@@ -113,18 +111,18 @@ export default function Hero() {
           Considered Menswear
         </p>
 
-        {/* CTA Button — Glassmorphism */}
+        {/* CTA Button */}
         <Link
-          href={ROUTES.men}
+          href={ROUTES.department("clothing", "men")}
           className="
-    inline-flex items-center justify-center
-    bg-white text-[#0c0c0c]
-    text-[9px] tracking-[0.28em] uppercase font-light
-    px-10 py-4
-    transition-all duration-200
-    hover:bg-white/90 active:scale-[0.97]
-    opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_1.25s_forwards]
-  "
+            inline-flex items-center justify-center
+            bg-white text-[#0c0c0c]
+            text-[9px] tracking-[0.28em] uppercase font-light
+            px-10 py-4
+            transition-all duration-200
+            hover:bg-white/90 active:scale-[0.97]
+            opacity-0 animate-[heroReveal_1s_cubic-bezier(0.16,1,0.3,1)_1.25s_forwards]
+          "
         >
           Shop Collection
         </Link>
@@ -140,7 +138,6 @@ export default function Hero() {
         </span>
       </div>
 
-      {/* Only @keyframes remain — these cannot be expressed in Tailwind without tailwind.config extension */}
       <style>{`
         @keyframes panelRevealLeft {
           from { transform: translateX(-100%); opacity: 0; }

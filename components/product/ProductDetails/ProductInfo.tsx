@@ -106,7 +106,7 @@ export default function ProductInfo({
   return (
     <div className="pt-0 lg:pt-2">
       <p className="text-[10px] tracking-[0.18em] uppercase text-[#c4a882] mb-2">
-        {category?.name ?? product.gender}
+        {category?.name ?? category?.gender ?? null}
       </p>
       <h1
         className="text-[32px] lg:text-[38px] font-light text-stone-800 leading-tight mb-4 tracking-wide"

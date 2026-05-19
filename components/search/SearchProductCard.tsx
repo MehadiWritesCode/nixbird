@@ -5,11 +5,16 @@ import type { ProductCardProps } from "@/types/searchTypes";
 
 export function ProductCard({ product, onClose }: ProductCardProps) {
   const category = product.categories;
+  const departmentSlug = category?.departments?.slug ?? "clothing";
+  const gender = category?.gender ?? "";
+
   const href = ROUTES.product(
-    product.gender,
+    departmentSlug,
+    gender,
     category?.slug ?? "uncategorized",
     product.slug,
   );
+
   const hasDiscount =
     product.discount_price !== null && product.discount_price < product.price;
 
@@ -39,7 +44,7 @@ export function ProductCard({ product, onClose }: ProductCardProps) {
 
       <div className="min-w-0 px-0.5">
         <p className="text-[8px] tracking-[0.12em] uppercase text-stone-500 mb-0.5 truncate">
-          {category?.name ?? product.gender}
+          {category?.name ?? gender}
         </p>
         <p className="text-[11px] font-normal text-black tracking-wide truncate leading-snug group-hover:text-stone-500 transition-colors duration-150">
           {product.name}

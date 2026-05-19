@@ -110,6 +110,7 @@ export function parseCartItem(raw: unknown): CartItem | null {
   const id = safeSlug(o.id);
   const name = safeName(o.name);
   const price = safePrice(o.price);
+  const department = safeSlug(o.department) ?? ""; // ✅ optional — graceful fallback for old stored items
   const gender = safeGender(o.gender);
   const category = safeSlug(o.category);
   const slug = safeSlug(o.slug);
@@ -136,6 +137,7 @@ export function parseCartItem(raw: unknown): CartItem | null {
     id,
     name,
     price,
+    department, // ✅ added
     gender,
     category,
     slug,
@@ -157,17 +159,27 @@ export function parseWishlistItem(raw: unknown): WishlistItem | null {
   const id = safeSlug(o.id);
   const name = safeName(o.name);
   const price = safePrice(o.price);
+  const department = safeSlug(o.department); // ✅ added
   const gender = safeGender(o.gender);
   const category = safeSlug(o.category);
   const slug = safeSlug(o.slug);
 
-  if (!id || !name || price === null || !gender || !category || !slug)
+  if (
+    !id ||
+    !name ||
+    price === null ||
+    !department ||
+    !gender ||
+    !category ||
+    !slug
+  )
     return null;
 
   return {
     id,
     name,
     price,
+    department, // ✅ added
     gender,
     category,
     slug,

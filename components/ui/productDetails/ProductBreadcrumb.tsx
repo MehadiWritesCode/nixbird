@@ -8,6 +8,9 @@ type Props = {
 };
 
 export default function ProductBreadcrumb({ product, category }: Props) {
+  const departmentSlug = category?.departments?.slug ?? "clothing";
+  const gender = category?.gender ?? "";
+
   return (
     <nav className="flex items-center gap-1.5 text-[11px] text-stone-400 tracking-wide mb-8">
       <Link
@@ -18,16 +21,16 @@ export default function ProductBreadcrumb({ product, category }: Props) {
       </Link>
       <span>›</span>
       <Link
-        href={ROUTES.men}
+        href={ROUTES.department(departmentSlug, gender)}
         className="hover:text-stone-700 transition-colors capitalize"
       >
-        {product.gender}
+        {gender}
       </Link>
       {category && (
         <>
           <span>›</span>
           <Link
-            href={ROUTES.category(product.gender, category.slug)}
+            href={ROUTES.category(departmentSlug, gender, category.slug)}
             className="hover:text-stone-700 transition-colors"
           >
             {category.name}

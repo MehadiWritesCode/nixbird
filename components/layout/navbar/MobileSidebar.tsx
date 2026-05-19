@@ -2,48 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, ChevronLeft, LogIn, User } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronLeft,
+  ChevronDown,
+  LogIn,
+  User,
+} from "lucide-react";
 import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ROUTES } from "@/constants/routes";
-import { Category } from "@/lib/queries/categories";
+import { DepartmentWithCategories } from "@/app/(shop)/layout";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 import DrawerTransition from "@/components/ui/reusableUI/DrawerTransition";
 
-type NavLink = {
-  label: string;
-  href: string;
-  active: boolean;
-};
+type NavLink = { label: string; href: string; active: boolean };
 
 type MobileSidebarProps = {
   open: boolean;
   onClose: () => void;
-  menCategories: Category[];
+  departments: DepartmentWithCategories[];
   navLinks: NavLink[];
   user: { id: string } | null;
   loading: boolean;
   onUserClick: (cb?: () => void) => void;
-  /** Pixel offset from top — pass navbar height so drawer starts below navbar */
   topOffset?: number;
 };
 
 export default function MobileSidebar({
   open,
   onClose,
-  menCategories,
+  departments,
   navLinks,
   user,
   loading,
   onUserClick,
   topOffset = 0,
 }: MobileSidebarProps) {
-  const [menAccordionOpen, setMenAccordionOpen] = useState(false);
+  // Per-department accordion state: slug → open boolean
+  const [openDepts, setOpenDepts] = useState<Record<string, boolean>>({});
+  // Per-department active gender
+  const [deptGender, setDeptGender] = useState<Record<string, "men" | "women">>(
+    {},
+  );
   const pathname = usePathname();
-  const isHomeActive = pathname === ROUTES.home;
+
+  const toggleDept = (slug: string) =>
+    setOpenDepts((p) => ({ ...p, [slug]: !p[slug] }));
+
+  const getGender = (slug: string): "men" | "women" =>
+    deptGender[slug] ?? "men";
+
+  const setGender = (slug: string, g: "men" | "women") =>
+    setDeptGender((p) => ({ ...p, [slug]: g }));
 
   const handleBeforeOpen = useCallback(() => {
-    setMenAccordionOpen(false);
+    setOpenDepts({});
   }, []);
 
   return (
@@ -63,7 +77,6 @@ export default function MobileSidebar({
     >
       {({ handleClose }) => (
         <SwipeWrapper onClose={handleClose}>
-          {/* Scrollable nav */}
           <nav
             style={{
               flex: 1,
@@ -77,7 +90,7 @@ export default function MobileSidebar({
               <Link
                 href={ROUTES.home}
                 onClick={handleClose}
-                aria-current={isHomeActive ? "page" : undefined}
+                aria-current={pathname === ROUTES.home ? "page" : undefined}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -92,81 +105,103 @@ export default function MobileSidebar({
               </Link>
             </div>
 
-            {/* Men accordion */}
-            <div style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}>
-              <button
-                onClick={() => setMenAccordionOpen((p) => !p)}
-                aria-expanded={menAccordionOpen}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "18px 20px",
-                  fontSize: 14,
-                  color: "#1A1A18",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  textAlign: "left",
-                }}
-              >
-                {menAccordionOpen ? (
-                  <span
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
-                  >
-                    <ChevronLeft size={17} strokeWidth={1.5} />
-                    Men
-                  </span>
-                ) : (
-                  <span>Men</span>
-                )}
-                {!menAccordionOpen && (
-                  <ChevronRight size={17} strokeWidth={1.5} />
-                )}
-              </button>
+            {/* Department accordions */}
+            {departments.map((dept) => {
+              const isOpen = !!openDepts[dept.slug];
+              const gender = getGender(dept.slug);
+              const categories =
+                gender === "men" ? dept.menCategories : dept.womenCategories;
 
-              {/* ✅ Framer Motion accordion — no jump */}
-              <AnimatePresence initial={false}>
-                {menAccordionOpen && (
-                  <motion.div
-                    key="men-accordion"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{
-                      height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
-                      opacity: { duration: 0.2, ease: "easeOut" },
+              return (
+                <div
+                  key={dept.slug}
+                  style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}
+                >
+                  <button
+                    onClick={() => toggleDept(dept.slug)}
+                    aria-expanded={isOpen}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "18px 20px",
+                      fontSize: 14,
+                      color: "#1A1A18",
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      textAlign: "left",
                     }}
-                    style={{ overflow: "hidden" }}
                   >
-                    <div style={{ display: "flex", flexDirection: "column" }}>
-                      <Link
-                        href={ROUTES.men}
-                        onClick={handleClose}
+                    {isOpen ? (
+                      <span
                         style={{
-                          padding: "18px 20px",
-                          fontSize: 14,
-                          color: "#1A1A18",
-                          textDecoration: "none",
-                          borderBottom: "1px solid rgba(0,0,0,0.07)",
-                          transition: "opacity 150ms",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
                         }}
-                        onMouseEnter={(e) =>
-                          (e.currentTarget.style.opacity = "0.4")
-                        }
-                        onMouseLeave={(e) =>
-                          (e.currentTarget.style.opacity = "1")
-                        }
                       >
-                        All Men&apos;s
-                      </Link>
+                        <ChevronLeft size={17} strokeWidth={1.5} />
+                        {dept.name}
+                      </span>
+                    ) : (
+                      <span>{dept.name}</span>
+                    )}
+                    {!isOpen && <ChevronRight size={17} strokeWidth={1.5} />}
+                  </button>
 
-                      {menCategories.length > 0 ? (
-                        menCategories.map((cat) => (
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        key={`${dept.slug}-accordion`}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{
+                          height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
+                          opacity: { duration: 0.2, ease: "easeOut" },
+                        }}
+                        style={{ overflow: "hidden" }}
+                      >
+                        {/* Gender toggle */}
+                        <div
+                          style={{
+                            display: "flex",
+                            borderBottom: "1px solid rgba(0,0,0,0.07)",
+                          }}
+                        >
+                          {(["men", "women"] as const).map((g) => (
+                            <button
+                              key={g}
+                              onClick={() => setGender(dept.slug, g)}
+                              style={{
+                                flex: 1,
+                                padding: "10px 0",
+                                fontSize: 10,
+                                letterSpacing: "0.16em",
+                                textTransform: "uppercase",
+                                fontWeight: 600,
+                                border: "none",
+                                cursor: "pointer",
+                                transition: "background 150ms, color 150ms",
+                                background:
+                                  gender === g ? "#1A1A18" : "transparent",
+                                color:
+                                  gender === g ? "#fff" : "rgba(0,0,0,0.35)",
+                              }}
+                            >
+                              {g}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div
+                          style={{ display: "flex", flexDirection: "column" }}
+                        >
+                          {/* All */}
                           <Link
-                            key={cat.id}
-                            href={ROUTES.category("men", cat.slug)}
+                            href={`/${dept.slug}/${gender}`}
                             onClick={handleClose}
                             style={{
                               padding: "18px 20px",
@@ -174,66 +209,75 @@ export default function MobileSidebar({
                               color: "#1A1A18",
                               textDecoration: "none",
                               borderBottom: "1px solid rgba(0,0,0,0.07)",
-                              transition: "opacity 150ms",
                             }}
-                            onMouseEnter={(e) =>
-                              (e.currentTarget.style.opacity = "0.4")
-                            }
-                            onMouseLeave={(e) =>
-                              (e.currentTarget.style.opacity = "1")
-                            }
                           >
-                            {cat.name}
+                            All {dept.name}&apos;s
                           </Link>
-                        ))
-                      ) : (
-                        <div
-                          style={{
-                            padding: "18px 20px",
-                            fontSize: 14,
-                            color: "rgba(0,0,0,0.3)",
-                            borderBottom: "1px solid rgba(0,0,0,0.07)",
-                          }}
-                        >
-                          No categories yet
-                        </div>
-                      )}
 
-                      <div
-                        style={{
-                          padding: "14px 20px",
-                          borderBottom: "1px solid rgba(0,0,0,0.07)",
-                        }}
-                      >
-                        <Link
-                          href={ROUTES.men}
-                          onClick={handleClose}
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 600,
-                            letterSpacing: "0.14em",
-                            textTransform: "uppercase",
-                            color: "#1A1A18",
-                            textDecoration: "none",
-                            borderBottom: "1px solid #1A1A18",
-                            paddingBottom: 2,
-                            transition: "opacity 150ms",
-                          }}
-                          onMouseEnter={(e) =>
-                            (e.currentTarget.style.opacity = "0.4")
-                          }
-                          onMouseLeave={(e) =>
-                            (e.currentTarget.style.opacity = "1")
-                          }
-                        >
-                          View all →
-                        </Link>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                          {categories.length > 0 ? (
+                            categories.map((cat) => (
+                              <Link
+                                key={cat.id}
+                                href={ROUTES.category(
+                                  dept.slug,
+                                  gender,
+                                  cat.slug,
+                                )}
+                                onClick={handleClose}
+                                style={{
+                                  padding: "18px 20px",
+                                  fontSize: 14,
+                                  color: "#1A1A18",
+                                  textDecoration: "none",
+                                  borderBottom: "1px solid rgba(0,0,0,0.07)",
+                                }}
+                              >
+                                {cat.name}
+                              </Link>
+                            ))
+                          ) : (
+                            <div
+                              style={{
+                                padding: "18px 20px",
+                                fontSize: 14,
+                                color: "rgba(0,0,0,0.3)",
+                                borderBottom: "1px solid rgba(0,0,0,0.07)",
+                              }}
+                            >
+                              No categories
+                            </div>
+                          )}
+
+                          <div
+                            style={{
+                              padding: "14px 20px",
+                              borderBottom: "1px solid rgba(0,0,0,0.07)",
+                            }}
+                          >
+                            <Link
+                              href={`/${dept.slug}/${gender}`}
+                              onClick={handleClose}
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 600,
+                                letterSpacing: "0.14em",
+                                textTransform: "uppercase",
+                                color: "#1A1A18",
+                                textDecoration: "none",
+                                borderBottom: "1px solid #1A1A18",
+                                paddingBottom: 2,
+                              }}
+                            >
+                              View all →
+                            </Link>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
 
             {/* Other nav links */}
             {navLinks.map((link) => {
@@ -259,14 +303,7 @@ export default function MobileSidebar({
                         fontSize: 14,
                         color: "#1A1A18",
                         textDecoration: "none",
-                        transition: "opacity 150ms",
                       }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.opacity = "0.4")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.opacity = "1")
-                      }
                     >
                       {link.label}
                       <ChevronRight size={17} strokeWidth={1.5} />
@@ -349,30 +386,15 @@ export default function MobileSidebar({
                   padding: "14px 0",
                   border: "none",
                   cursor: "pointer",
-                  transition: "background 150ms, transform 100ms",
                 }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.background = "rgba(26,26,24,0.85)")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.background = "#1A1A18")
-                }
-                onMouseDown={(e) =>
-                  (e.currentTarget.style.transform = "scale(0.985)")
-                }
-                onMouseUp={(e) =>
-                  (e.currentTarget.style.transform = "scale(1)")
-                }
               >
                 {user ? (
                   <>
-                    <User size={15} strokeWidth={1.5} />
-                    My Account
+                    <User size={15} strokeWidth={1.5} /> My Account
                   </>
                 ) : (
                   <>
-                    <LogIn size={15} strokeWidth={1.5} />
-                    Sign In
+                    <LogIn size={15} strokeWidth={1.5} /> Sign In
                   </>
                 )}
               </button>

@@ -19,6 +19,7 @@ export type CartItem = {
   size: string;
   color: string;
   variantId: string;
+  department: string; // ✅ added — needed for ROUTES.product()
   gender: string;
   category: string;
   slug: string;
@@ -45,12 +46,6 @@ type CartStore = {
 const isMatch = (i: CartItem, id: string, size: string, color: string) =>
   i.id === id && i.size === size && i.color === color;
 
-/**
- * Resolve maxQty safely:
- * - Clamp to ABSOLUTE_MAX_QTY so users can't bypass the per-item server limit
- * - Replace Infinity / NaN / null / undefined with FALLBACK_MAX_QTY so
- *   JSON.stringify (used by zustand/persist) never writes a null
- */
 function resolveMaxQty(raw: number | undefined | null): number {
   if (!raw || !isFinite(raw) || isNaN(raw)) return FALLBACK_MAX_QTY;
   return Math.min(Math.max(1, Math.floor(raw)), ABSOLUTE_MAX_QTY);
@@ -135,6 +130,7 @@ export const useCartStore = create<CartStore>()(
           .filter((i) => i.id && i.variantId && i.quantity >= 1)
           .map((i) => ({
             ...i,
+            department: i.department ?? "",
             maxQty: resolveMaxQty(i.maxQty),
             quantity: Math.min(i.quantity, ABSOLUTE_MAX_QTY),
           }));

@@ -15,8 +15,8 @@ interface ProductRow {
   discount_price: number | null;
   images: string[] | null;
   slug: string;
-  gender: string;
-  categories: { name: string } | null;
+  // ✅ gender products table এ নেই — categories থেকে আসে
+  categories: { name: string; gender: string | null } | null;
   product_variants: {
     id: string;
     color: string;
@@ -34,7 +34,9 @@ const SECRET = process.env.FB_FEED_SECRET; // REQUIRED — must be set in env
 
 const GENDER_MAP: Record<string, string> = {
   male: "male",
+  men: "male",
   female: "female",
+  women: "female",
   unisex: "unisex",
 };
 
@@ -71,7 +73,10 @@ function buildTSV(products: ProductRow[]): string {
     const productUrl = `${SITE_URL}/products/${p.slug}`;
     const mainImage = p.images?.[0] ?? "";
     const extraImages = (p.images ?? []).slice(1, 10).join(",");
-    const gender = GENDER_MAP[p.gender?.toLowerCase()] ?? "unisex";
+
+    // ✅ gender এখন categories থেকে নেওয়া হচ্ছে
+    const rawGender = p.categories?.gender?.toLowerCase() ?? "unisex";
+    const gender = GENDER_MAP[rawGender] ?? "unisex";
     const category = "Apparel & Accessories > Clothing";
 
     if (p.product_variants?.length) {
@@ -152,7 +157,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
-  // 3. Fetch products (rate limiting handled by middleware via Upstash Redis)
+  // 3. Fetch products
   try {
     const supabase = await createClient();
 
@@ -161,17 +166,18 @@ export async function GET(req: NextRequest) {
       .select(
         `
         id, name, description, price, discount_price,
-        images, slug, gender,
-        categories ( name ),
+        images, slug,
+        categories ( name, gender ),
         product_variants ( id, color, size, stock, image_url )
       `,
       )
+      // ✅ gender select থেকে সরানো হয়েছে — categories join এ আছে
       .eq("is_active", true)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
 
-    const tsv = buildTSV((products ?? []) as ProductRow[]);
+    const tsv = buildTSV((products ?? []) as unknown as ProductRow[]);
 
     return new NextResponse(tsv, {
       status: 200,

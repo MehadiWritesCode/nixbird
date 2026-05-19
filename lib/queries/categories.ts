@@ -13,7 +13,21 @@ export type Category = Tables<"categories"> & {
 
 // ─── Departments ──────────────────────────────────────────────────────────────
 
-export const getDepartments = cache(async (): Promise<Department[]> => {
+// Static version — safe for generateStaticParams (no cookies)
+export async function getDepartments(): Promise<Department[]> {
+  const supabase = createStaticClient();
+  const { data, error } = await supabase
+    .from("departments")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) return [];
+  return data as Department[];
+}
+
+// Dynamic version — for server components/actions that run per-request
+export const getDepartmentsDynamic = cache(async (): Promise<Department[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("departments")

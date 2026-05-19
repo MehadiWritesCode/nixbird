@@ -25,7 +25,7 @@ import { ROUTES } from "@/constants/routes";
 import { ROLES } from "@/constants/roles";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { Category } from "@/lib/queries/categories";
+import { Department } from "@/lib/queries/categories";
 import MegaMenu from "./MegaMenu";
 import SearchOverlay from "@/components/search/SearchOverlay";
 import MobileSidebar from "./MobileSidebar";
@@ -34,8 +34,9 @@ import WishlistDrawer from "@/components/wishlist/WishlistDrawer";
 import { useHydrated } from "@/hooks/useHydrated";
 import IconToast from "@/components/ui/reusableUI/NavbarIconToast";
 import { motion, AnimatePresence } from "framer-motion";
+import { DepartmentWithCategories } from "@/app/(shop)/layout";
 
-type NavbarProps = { menCategories: Category[] };
+type NavbarProps = { departments: DepartmentWithCategories[] };
 
 const formatCount = (n: number) => (n > 9 ? "9+" : String(n));
 
@@ -46,18 +47,15 @@ const badgeClass =
   "absolute -top-0.5 -right-0.5 bg-black text-white text-[8px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-medium leading-none";
 
 const NAV_LINKS = [
-  { label: "Women", href: ROUTES.women, active: false },
-  { label: "New Arrivals", href: `${ROUTES.men}#new-arrivals`, active: true },
+  { label: "New Arrivals", href: "#new-arrivals", active: true },
   { label: "About", href: "/about", active: true },
 ];
 
-// Mobile navbar height: h-14 = 56px, md:h-16 = 64px
 const ANNOUNCEMENT_HEIGHT = 36;
 const MOBILE_NAV_HEIGHT = 56;
 const DRAWER_TOP_OFFSET = ANNOUNCEMENT_HEIGHT + MOBILE_NAV_HEIGHT;
 
-// ─── Navbar ───────────────────────────────────────────────────────────────────
-export default function Navbar({ menCategories }: NavbarProps) {
+export default function Navbar({ departments }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -74,16 +72,13 @@ export default function Navbar({ menCategories }: NavbarProps) {
   const hydrated = useHydrated();
   const roleCache = useRef<number | null>(null);
 
-  // Measure actual offset so it works even if announcement bar height changes
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [drawerTopOffset, setDrawerTopOffset] = useState(DRAWER_TOP_OFFSET);
 
   useEffect(() => {
     const measure = () => {
       if (wrapperRef.current) {
-        const rect = wrapperRef.current.getBoundingClientRect();
-        // bottom of the entire navbar wrapper relative to viewport top = offset
-        setDrawerTopOffset(rect.bottom);
+        setDrawerTopOffset(wrapperRef.current.getBoundingClientRect().bottom);
       }
     };
     measure();
@@ -180,7 +175,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
   return (
     <>
-      {/* Wrapper measured to get actual bottom offset for drawer */}
       <div ref={wrapperRef}>
         {/* Announcement Bar */}
         <div className="bg-[#1a1a1a] text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
@@ -213,7 +207,9 @@ export default function Navbar({ menCategories }: NavbarProps) {
 
             {/* Desktop Nav */}
             <ul className="hidden md:flex items-center gap-8 list-none">
-              <MegaMenu menCategories={menCategories} />
+              {/* MegaMenu এখন departments নেয় */}
+              <MegaMenu departments={departments} />
+
               {NAV_LINKS.map((link) => {
                 const isActive =
                   link.active &&
@@ -250,7 +246,6 @@ export default function Navbar({ menCategories }: NavbarProps) {
             {/* Action Icons */}
             <div className="flex items-center gap-1 md:gap-2 shrink-0">
               {/* Search */}
-
               <button
                 onClick={searchOpen ? closeSearch : openSearch}
                 className={actionBtnClass}
@@ -358,11 +353,11 @@ export default function Navbar({ menCategories }: NavbarProps) {
         </nav>
       </div>
 
-      {/* Mobile Sidebar — starts below navbar, no own close button */}
+      {/* MobileSidebar */}
       <MobileSidebar
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        menCategories={menCategories}
+        departments={departments}
         navLinks={NAV_LINKS}
         user={user}
         loading={loading}
@@ -370,9 +365,7 @@ export default function Navbar({ menCategories }: NavbarProps) {
         topOffset={drawerTopOffset}
       />
 
-      {/* Search Overlay */}
       <SearchOverlay open={searchOpen} onClose={closeSearch} />
-
       <CartDrawer
         open={cartDrawerOpen}
         onClose={() => setCartDrawerOpen(false)}

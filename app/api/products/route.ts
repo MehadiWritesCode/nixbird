@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   searchProducts,
-  getProductsByGender,
+  getProductsByDepartmentAndGender,
   getProductsByCategory,
 } from "@/lib/queries/products";
+import { Gender } from "@/lib/queries/categories";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const VALID_GENDERS = new Set(["men", "women"]);
+const VALID_GENDERS = new Set<Gender>(["men", "women"]);
 const MAX_LIMIT = 50;
 const MIN_LIMIT = 1;
 const DEFAULT_LIMIT = 20;
@@ -68,10 +69,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     try {
       const products = await searchProducts(query);
-
-      // ── Return array directly (not wrapped in { products }) ──
-      // useInstantSearch and SearchResults fetcher both do Array.isArray()
-      // checks — wrapping in an object caused results to always be empty.
       return NextResponse.json(products, {
         headers: {
           "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
@@ -91,13 +88,25 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // MODE 2 — Paginated listing
   // Returns { products, count, page, limit } — clients use .products field.
   // ══════════════════════════════════════════════════════════════════════════
-  const gender = searchParams.get("gender")?.toLowerCase().trim() ?? "";
+  const department = searchParams.get("department")?.toLowerCase().trim() ?? "";
+  const rawGender = searchParams.get("gender")?.toLowerCase().trim() ?? "";
 
-  if (gender) {
-    if (!VALID_GENDERS.has(gender)) {
+  if (rawGender) {
+    if (!VALID_GENDERS.has(rawGender as Gender)) {
       return errorResponse(
         `Invalid gender. Must be one of: ${[...VALID_GENDERS].join(", ")}.`,
         "INVALID_GENDER",
+        400,
+      );
+    }
+
+    // Safe cast — validated above
+    const gender = rawGender as Gender;
+
+    if (department && !SLUG_RE.test(department)) {
+      return errorResponse(
+        "Invalid department slug. Use only lowercase letters, digits, and hyphens.",
+        "INVALID_DEPARTMENT",
         400,
       );
     }
@@ -119,8 +128,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     try {
       const result = category
-        ? await getProductsByCategory(gender, category, page, limit)
-        : await getProductsByGender(gender, page, limit);
+        ? await getProductsByCategory(department, gender, category, page, limit)
+        : await getProductsByDepartmentAndGender(
+            department,
+            gender,
+            page,
+            limit,
+          );
 
       return NextResponse.json(
         { products: result.products, count: result.count, page, limit },

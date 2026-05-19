@@ -14,7 +14,7 @@ export default function HomeProductSection({
   products,
   eyebrow,
   title,
-  viewAllHref = ROUTES.men,
+  viewAllHref = ROUTES.department("clothing", "men"),
 }: Props) {
   return (
     <section className="py-7 bg-white">
@@ -67,8 +67,12 @@ export default function HomeProductSection({
 
 function ProductCard({ product }: { product: Product }) {
   const category = product.categories;
+  const departmentSlug = category?.departments?.slug ?? "clothing";
+  const gender = category?.gender ?? "";
+
   const href = ROUTES.product(
-    product.gender,
+    departmentSlug,
+    gender,
     category?.slug ?? "uncategorized",
     product.slug,
   );

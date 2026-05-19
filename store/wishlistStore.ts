@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { parseWishlistItem } from "@/lib/validator/store.schema";
+import { parseWishlistItem } from "@/lib/validator/store.schema.validator";
 
 const MAX_WISHLIST_ITEMS = 200;
 
@@ -11,6 +11,7 @@ export type WishlistItem = {
   name: string;
   price: number;
   image: string;
+  department: string; //  added
   gender: string;
   category: string;
   slug: string;
@@ -32,8 +33,7 @@ export const useWishlistStore = create<WishlistStore>()(
 
       addItem: (item) => {
         if (get().items.some((i) => i.id === item.id)) return;
-        if (get().items.length >= MAX_WISHLIST_ITEMS) return; // hard cap
-        // Validate before writing — catch bad data at write time too
+        if (get().items.length >= MAX_WISHLIST_ITEMS) return;
         const safe = parseWishlistItem(item);
         if (!safe) return;
         set((state) => ({ items: [...state.items, safe] }));

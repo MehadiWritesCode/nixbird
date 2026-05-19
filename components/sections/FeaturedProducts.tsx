@@ -11,7 +11,7 @@ export default function FeaturedProducts({ products }: Props) {
     <HomeProductSection
       eyebrow="Handpicked for you"
       title="Our Picks"
-      viewAllHref={ROUTES.men}
+      viewAllHref={ROUTES.department("clothing", "men")}
       products={products}
     />
   );

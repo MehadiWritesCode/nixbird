@@ -2,16 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import {
   AdminProduct,
   updateProduct,
   updateVariantStock,
   deleteVariant,
 } from "@/lib/queries/admin";
-import { Category } from "@/lib/queries/categories";
+import { Category, Department } from "@/lib/queries/categories";
 import { ROUTES } from "@/constants/routes";
-import { SIZES } from "@/constants/sizes";
 import ImageUpload from "@/components/admin/adminProductForrm/ImageUpload";
 
 type Variant = {
@@ -25,16 +24,18 @@ type Variant = {
 type Props = {
   product: AdminProduct;
   categories: Category[];
+  departments: Department[];
 };
 
-const GENDERS = ["men", "women"] as const;
-
-export default function EditProductForm({ product, categories }: Props) {
+export default function EditProductForm({
+  product,
+  categories,
+  departments,
+}: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Product fields
   const [name, setName] = useState(product.name);
   const [description, setDescription] = useState(product.description ?? "");
   const [price, setPrice] = useState(String(product.price));
@@ -42,10 +43,27 @@ export default function EditProductForm({ product, categories }: Props) {
     String(product.discount_price ?? ""),
   );
   const [categoryId, setCategoryId] = useState(product.category_id ?? "");
-  const [gender, setGender] = useState(product.gender);
   const [images, setImages] = useState<string[]>(product.images ?? []);
   const [isFeatured, setIsFeatured] = useState(product.is_featured ?? false);
   const [isActive, setIsActive] = useState(product.is_active ?? true);
+
+  // UI-only filters — department → gender → category cascading
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>(
+    () => {
+      const cat = categories.find((c) => c.id === product.category_id);
+      return cat?.department_id ?? "";
+    },
+  );
+  const [selectedGender, setSelectedGender] = useState<"men" | "women">(() => {
+    const cat = categories.find((c) => c.id === product.category_id);
+    return (cat?.gender as "men" | "women") ?? "men";
+  });
+
+  // Filtered categories based on department + gender
+  const filteredCategories = categories.filter(
+    (c) =>
+      c.department_id === selectedDepartmentId && c.gender === selectedGender,
+  );
 
   // Variant state
   const [variants, setVariants] = useState<Variant[]>(
@@ -59,9 +77,6 @@ export default function EditProductForm({ product, categories }: Props) {
     null,
   );
 
-  const filteredCategories = categories.filter((c) => c.gender === gender);
-
-  // ── Variant handlers ──────────────────────────────────────────────
   const handleUpdateStock = async (variantId: string, stock: number) => {
     const { error } = await updateVariantStock(variantId, stock);
     if (error) {
@@ -86,7 +101,6 @@ export default function EditProductForm({ product, categories }: Props) {
     setDeletingVariantId(null);
   };
 
-  // Group variants by size
   const groupedVariants = variants.reduce<Record<string, Variant[]>>(
     (acc, v) => {
       if (!acc[v.size]) acc[v.size] = [];
@@ -96,7 +110,6 @@ export default function EditProductForm({ product, categories }: Props) {
     {},
   );
 
-  // ── Submit ────────────────────────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !price) return;
@@ -104,6 +117,11 @@ export default function EditProductForm({ product, categories }: Props) {
       setError("At least one image is required");
       return;
     }
+    if (!categoryId) {
+      setError("Please select a category");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -113,7 +131,7 @@ export default function EditProductForm({ product, categories }: Props) {
       price: Number(price),
       discount_price: discountPrice ? Number(discountPrice) : null,
       category_id: categoryId,
-      gender,
+      // gender নেই — category থেকে implied
       images,
       is_featured: isFeatured,
       is_active: isActive,
@@ -157,35 +175,16 @@ export default function EditProductForm({ product, categories }: Props) {
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-3xl flex flex-col gap-6">
-        {/* Name + Gender */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white border border-stone-200 p-6">
-          <div>
-            <label className={labelClass}>Product Name *</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className={labelClass}>Gender *</label>
-            <select
-              value={gender}
-              onChange={(e) => {
-                setGender(e.target.value);
-                setCategoryId("");
-              }}
-              className={inputClass}
-            >
-              {GENDERS.map((g) => (
-                <option key={g} value={g}>
-                  {g.charAt(0).toUpperCase() + g.slice(1)}
-                </option>
-              ))}
-            </select>
-          </div>
+        {/* Name */}
+        <div className="bg-white border border-stone-200 p-6">
+          <label className={labelClass}>Product Name *</label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            className={inputClass}
+          />
         </div>
 
         {/* Description */}
@@ -231,25 +230,66 @@ export default function EditProductForm({ product, categories }: Props) {
           </div>
         </div>
 
-        {/* Category */}
-        <div className="bg-white border border-stone-200 p-6">
-          <label className={labelClass}>Category *</label>
-          <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            required
-            className={inputClass}
-          >
-            <option value="">Select category</option>
-            {filteredCategories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
+        {/* Department → Gender → Category cascading */}
+        <div className="bg-white border border-stone-200 p-6 flex flex-col gap-4">
+          <div>
+            <label className={labelClass}>Department *</label>
+            <select
+              value={selectedDepartmentId}
+              onChange={(e) => {
+                setSelectedDepartmentId(e.target.value);
+                setCategoryId("");
+              }}
+              className={inputClass}
+            >
+              <option value="">Select department</option>
+              {departments.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className={labelClass}>Gender *</label>
+            <select
+              value={selectedGender}
+              onChange={(e) => {
+                setSelectedGender(e.target.value as "men" | "women");
+                setCategoryId("");
+              }}
+              className={inputClass}
+            >
+              <option value="men">Men</option>
+              <option value="women">Women</option>
+            </select>
+          </div>
+
+          <div>
+            <label className={labelClass}>Category *</label>
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              required
+              disabled={!selectedDepartmentId}
+              className={inputClass}
+            >
+              <option value="">
+                {selectedDepartmentId
+                  ? "Select category"
+                  : "Select department first"}
               </option>
-            ))}
-          </select>
+              {filteredCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {/* ── Variants ────────────────────────────────────────────── */}
+        {/* Variants */}
         <div className="bg-white border border-stone-200 p-6">
           <div className="flex items-center justify-between mb-4">
             <label className={labelClass + " mb-0"}>Variants & Stock</label>
@@ -280,7 +320,6 @@ export default function EditProductForm({ product, categories }: Props) {
                           key={variant.id}
                           className="flex items-center gap-3 flex-wrap py-1.5"
                         >
-                          {/* Color swatch + name */}
                           <div className="flex items-center gap-2 w-32 shrink-0">
                             <span
                               className="w-3.5 h-3.5 rounded-full border border-black/10 shrink-0"
@@ -418,7 +457,6 @@ export default function EditProductForm({ product, categories }: Props) {
           </div>
         )}
 
-        {/* Submit */}
         <button
           type="submit"
           disabled={loading}

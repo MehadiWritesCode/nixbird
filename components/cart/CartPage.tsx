@@ -16,7 +16,7 @@ import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
 import { BackLink } from "@/components/ui/reusableUI/BackLink";
-import { safeColor } from "@/lib/validator/store.schema";
+import { safeColor } from "@/lib/validator/store.schema.validator";
 
 export default function CartPage() {
   const {
@@ -66,10 +66,10 @@ export default function CartPage() {
             </p>
           </div>
           <Link
-            href={ROUTES.men}
+            href={ROUTES.home}
             className="group inline-flex items-center gap-2.5 text-[11px] tracking-[0.16em] uppercase text-white bg-stone-800 hover:bg-black px-8 py-3.5 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-800 focus-visible:ring-offset-2"
           >
-            Shop Men&apos;s Collection
+            Shop Collection
             <ArrowRight
               className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200"
               strokeWidth={1.5}
@@ -134,9 +134,20 @@ export default function CartPage() {
             <div className="divide-y divide-stone-100">
               {items.map((item) => {
                 const atMax = item.quantity >= (item.maxQty ?? Infinity);
-                // safeColor already ran at rehydration, but validate again
-                // for items added in the same session (not yet persisted)
                 const displayColor = safeColor(item.color);
+
+                // ✅ department আছে — সঠিক 4-argument ROUTES.product() call
+                // পুরনো stored item এ department="" হলে link broken হবে না,
+                // শুধু URL টা /men/... এর বদলে //men/... হওয়ার সম্ভাবনা নেই
+                // কারণ ROUTES.product() সব arg join করে
+                const productHref = item.department
+                  ? ROUTES.product(
+                      item.department,
+                      item.gender,
+                      item.category,
+                      item.slug,
+                    )
+                  : ROUTES.home; // graceful fallback for old stored items
 
                 return (
                   <div
@@ -145,14 +156,7 @@ export default function CartPage() {
                   >
                     {/* Product Info */}
                     <div className="flex gap-3 sm:gap-4">
-                      <Link
-                        href={ROUTES.product(
-                          item.gender,
-                          item.category,
-                          item.slug,
-                        )}
-                        className="shrink-0"
-                      >
+                      <Link href={productHref} className="shrink-0">
                         <div className="relative w-[68px] h-[85px] sm:w-[76px] sm:h-[95px] bg-stone-50 overflow-hidden border border-stone-100">
                           {item.image ? (
                             <Image
@@ -177,11 +181,7 @@ export default function CartPage() {
 
                       <div className="flex flex-col gap-1 min-w-0 pt-0.5">
                         <Link
-                          href={ROUTES.product(
-                            item.gender,
-                            item.category,
-                            item.slug,
-                          )}
+                          href={productHref}
                           className="text-[13px] sm:text-[14px] text-stone-800 hover:text-[#c4a882] transition-colors duration-150 tracking-wide leading-snug line-clamp-2"
                         >
                           {item.name}
@@ -196,7 +196,6 @@ export default function CartPage() {
                           </span>
                           <span className="text-stone-300">·</span>
                           <span className="flex items-center gap-1.5 text-[11px] text-stone-500 tracking-wide">
-                            {/* ✅ CSS injection fixed — displayColor is validated */}
                             <span
                               className="w-2.5 h-2.5 rounded-full border border-black/10 shrink-0"
                               style={{ backgroundColor: displayColor }}
@@ -276,7 +275,7 @@ export default function CartPage() {
             {/* Continue Shopping */}
             <div className="mt-6 pt-5 border-t border-stone-100">
               <Link
-                href={ROUTES.men}
+                href={ROUTES.home}
                 className="inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-stone-500 hover:text-stone-800 transition-colors duration-150 group"
               >
                 <ArrowRight

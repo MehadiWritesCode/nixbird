@@ -19,7 +19,6 @@ export default function RecentlyViewed({
   useEffect(() => {
     const raw = localStorage.getItem(LS_KEY);
 
-    // 2. Parse + validate in one call; result is always clean or []
     const products = parseRecentlyViewed(raw).filter(
       (p) => p.id !== currentProductId,
     );
@@ -30,14 +29,12 @@ export default function RecentlyViewed({
       price: p.price,
       discountPrice: p.discountPrice,
       image: p.image,
-
-      href: ROUTES.product(p.gender, p.category, p.slug),
+      href: ROUTES.product(p.department, p.gender, p.category, p.slug),
     }));
 
     setItems(stripItems);
   }, [currentProductId]);
 
-  // Show nothing until localStorage is read (avoids hydration mismatch)
   if (!items || items.length === 0) return null;
 
   return <ProductScrollStrip title="Recently Viewed" items={items} />;

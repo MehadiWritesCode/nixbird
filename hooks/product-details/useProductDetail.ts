@@ -36,6 +36,9 @@ export function useProductDetail(product: Product) {
   const wishlisted = isWishlisted(product.id);
   const variants = product.product_variants ?? [];
 
+  const gender = (category?.gender ?? "") as string;
+  const departmentSlug = category?.departments?.slug ?? "";
+
   const sizes = useMemo(() => {
     const order = ["S", "M", "L", "XL", "XXL"];
     const unique = [...new Set(variants.map((v) => v.size))];
@@ -171,7 +174,8 @@ export function useProductDetail(product: Product) {
       price: product.discount_price ?? product.price,
       image: (product.images ?? [])[0] ?? "",
       slug: product.slug,
-      gender: product.gender,
+      department: departmentSlug, // ✅ fix
+      gender,
       category: category?.slug ?? "",
     });
   }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -210,7 +214,8 @@ export function useProductDetail(product: Product) {
     image: (product.images ?? [])[0] ?? "",
     size: selectedSize!,
     color: selectedColor!,
-    gender: product.gender,
+    department: departmentSlug,
+    gender,
     category: category?.slug ?? "",
     slug: product.slug,
     maxQty: getVariantStock(selectedSize!, selectedColor!),
@@ -274,7 +279,8 @@ export function useProductDetail(product: Product) {
         name: product.name,
         price: product.discount_price ?? product.price,
         image: (product.images ?? [])[0] ?? "",
-        gender: product.gender,
+        department: departmentSlug,
+        gender,
         category: category?.slug ?? "",
         slug: product.slug,
       });

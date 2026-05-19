@@ -1,11 +1,4 @@
-/**
- * lib/validator/recentlyViewedValidator.ts
- *
- * Validator for RecentProduct objects read from localStorage.
- * localStorage is UNTRUSTED — any browser extension, injected script,
- * or manual edit can corrupt or poison it. We sanitize here so nothing
- * downstream (href, <Image src>, etc.) ever receives raw input.
- */
+// lib/validator/recentlyViewedValidator.ts
 
 export type RecentProduct = {
   id: string;
@@ -13,6 +6,7 @@ export type RecentProduct = {
   price: number;
   discountPrice?: number | null;
   image: string;
+  department: string;
   gender: string;
   category: string;
   slug: string;
@@ -20,10 +14,6 @@ export type RecentProduct = {
 
 // ─── Trusted image origins ────────────────────────────────────────────────────
 
-/**
- * - Cloudinary: all accounts share res.cloudinary.com
- * - Supabase: pulled from env so it's never hardcoded
- */
 const ALLOWED_IMAGE_ORIGINS: readonly string[] = [
   "https://res.cloudinary.com",
   process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
@@ -61,7 +51,6 @@ function sanitizeImageUrl(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const trimmed = raw.trim();
 
-  // Local/relative path — safe for Next.js <Image>
   if (trimmed.startsWith("/")) return trimmed;
 
   try {
@@ -86,15 +75,23 @@ export function validateRecentProduct(raw: unknown): RecentProduct | null {
   const id = sanitizeSlug(obj.id, 80);
   const name = sanitizeName(obj.name);
   const price = sanitizePrice(obj.price);
+  const department = sanitizeSlug(obj.department, 80);
   const gender = sanitizeSlug(obj.gender, 40);
   const category = sanitizeSlug(obj.category, 80);
   const slug = sanitizeSlug(obj.slug, 120);
 
-  if (!id || !name || price === null || !gender || !category || !slug) {
+  if (
+    !id ||
+    !name ||
+    price === null ||
+    !department ||
+    !gender ||
+    !category ||
+    !slug
+  ) {
     return null;
   }
 
-  // Optional discountPrice
   let discountPrice: number | null = null;
   if (obj.discountPrice != null) {
     discountPrice = sanitizePrice(obj.discountPrice);
@@ -109,6 +106,7 @@ export function validateRecentProduct(raw: unknown): RecentProduct | null {
     price,
     discountPrice,
     image: sanitizeImageUrl(obj.image),
+    department,
     gender,
     category,
     slug,

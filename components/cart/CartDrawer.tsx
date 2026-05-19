@@ -8,7 +8,7 @@ import { X, Minus, Plus, ArrowRight, ShoppingBag } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
-import DrawerTransition from "@/components/ui/reusableUI/DrawerTransition"; // ← path adjust করুন
+import DrawerTransition from "@/components/ui/reusableUI/DrawerTransition";
 
 const CLOSE_ANIMATION_MS = 400;
 
@@ -112,17 +112,20 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                       ? item.color
                       : undefined;
 
+                    const productHref = ROUTES.product(
+                      item.department,
+                      item.gender,
+                      item.category,
+                      item.slug,
+                    );
+
                     return (
                       <div
                         key={`${item.id}-${item.size}-${item.color}`}
                         className="flex gap-4 px-6 py-4 group"
                       >
                         <Link
-                          href={ROUTES.product(
-                            item.gender,
-                            item.category,
-                            item.slug,
-                          )}
+                          href={productHref}
                           onClick={handleClose}
                           className="shrink-0"
                           tabIndex={-1}
@@ -147,11 +150,7 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
 
                         <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
                           <Link
-                            href={ROUTES.product(
-                              item.gender,
-                              item.category,
-                              item.slug,
-                            )}
+                            href={productHref}
                             onClick={handleClose}
                             className="text-[13px] text-black hover:opacity-50 transition-opacity leading-snug line-clamp-2 font-medium"
                           >
@@ -313,7 +312,6 @@ function SwipeWrapper({
     overlayRef,
   });
 
-  // Reset inline styles after swipe gesture
   useEffect(() => {
     const drawer = drawerRef.current;
     if (drawer) {
