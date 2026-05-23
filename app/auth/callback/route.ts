@@ -5,7 +5,7 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
 
   const code = searchParams.get("code");
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/account/profile";
+  const next = searchParams.get("next") ?? "/account/profile";
 
   const supabase = await createClient();
 
@@ -25,8 +25,8 @@ export async function GET(request: NextRequest) {
   }
 
   // ── open redirect validate ──
-  const isSafe = callbackUrl.startsWith("/") && !callbackUrl.startsWith("//");
-  const redirectTo = isSafe ? callbackUrl : "/account/profile";
+  const isSafe = next.startsWith("/") && !next.startsWith("//");
+  const redirectTo = isSafe ? next : "/account/profile";
 
   return NextResponse.redirect(`${origin}${redirectTo}`);
 }

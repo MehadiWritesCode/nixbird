@@ -37,7 +37,9 @@ const SEARCH_RATE_LIMITED_PATHS = ["/api/products"];
 const PROTECTED_ROUTES = ["/account", "/checkout", "/api/track"];
 
 const ADMIN_ROUTES = ["/admin"];
-const AUTH_ROUTES = ["/auth"];
+
+//  these are the actual auth page routes in your app
+const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -132,19 +134,21 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith(path),
   );
   if (isProtectedRoute && !user) {
-    const loginUrl = new URL("/auth", request.url);
+    //  /login instead of /auth, use "next" param to match checkout page
+    const loginUrl = new URL("/login", request.url);
     const safePath = pathname.startsWith("/") ? pathname : "/";
-    loginUrl.searchParams.set("callbackUrl", safePath);
+    loginUrl.searchParams.set("next", safePath);
     return NextResponse.redirect(loginUrl);
   }
 
-  // ── Admin route guard — checkAdminRole() reuse ──
+  // ── Admin route guard ──
   const isAdminRoute = ADMIN_ROUTES.some((path) => pathname.startsWith(path));
   if (isAdminRoute) {
     if (!user) {
-      const loginUrl = new URL("/auth", request.url);
+      //  /login instead of /auth
+      const loginUrl = new URL("/login", request.url);
       const safePath = pathname.startsWith("/") ? pathname : "/";
-      loginUrl.searchParams.set("callbackUrl", safePath);
+      loginUrl.searchParams.set("next", safePath);
       return NextResponse.redirect(loginUrl);
     }
 
