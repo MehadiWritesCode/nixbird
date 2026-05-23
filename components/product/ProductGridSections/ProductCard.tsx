@@ -33,7 +33,8 @@ export default function ProductCard({ product }: { product: Product }) {
   const wishlisted = isWishlisted(product.id);
 
   const departmentSlug = category?.departments?.slug ?? "clothing";
-  const gender = category?.gender ?? "";
+  // Fix: gender কখনো empty string হবে না
+  const gender = category?.gender || "men";
 
   const href = ROUTES.product(
     departmentSlug,
