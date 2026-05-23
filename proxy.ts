@@ -4,6 +4,7 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
 import { checkAdminRole } from "@/lib/utils/auth-validation/adminAuth";
+import { isFraudIP } from "./lib/validator/ipCheck";
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────
 
@@ -68,6 +69,11 @@ function rateLimitResponse(limit: number, remaining: number, reset: number) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const ip = getClientIp(request);
+
+  const fraud = await isFraudIP(ip);
+  if (fraud) {
+    return new NextResponse("Access Denied", { status: 403 });
+  }
 
   // ── Strict rate limiting ──
   const isStrictLimited = STRICT_RATE_LIMITED_PATHS.some((path) =>

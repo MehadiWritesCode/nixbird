@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X, ArrowRight, Heart } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
@@ -20,6 +20,18 @@ type WishlistDrawerProps = {
 export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
   const router = useRouter();
   const { items, removeItem, totalItems } = useWishlistStore();
+
+  // ── Responsive width ──────────────────────────────────────
+  const [drawerWidth, setDrawerWidth] = useState(390);
+
+  useEffect(() => {
+    const updateWidth = () => {
+      setDrawerWidth(window.innerWidth < 480 ? window.innerWidth : 390);
+    };
+    updateWidth();
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
 
   const navigateAfterClose = useCallback(
     (route: string) => {
@@ -39,7 +51,7 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
       open={open}
       onClose={onClose}
       side="right"
-      width={390}
+      width={drawerWidth}
       zIndex={50}
       animationDuration={CLOSE_ANIMATION_MS}
     >
