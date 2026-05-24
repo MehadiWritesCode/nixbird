@@ -28,7 +28,7 @@ import {
   deleteAddressAction,
   setDefaultAddressAction,
 } from "@/lib/actions/userActions/userProfile";
-import MyCouponsSection from "./MyCouponsSection";
+import MyCouponsSection from "../coupon/MyCouponsSection";
 import OrdersClient from "../userOrders/OrdersClient";
 
 type Props = {
@@ -323,12 +323,6 @@ export default function ProfileClient({
         {activeTab === "orders" && (
           <OrdersClient orders={orders} userId={user.id} />
         )}
-
-        {/* {activeTab === "coupons" && (
-          <div className="-mx-6 lg:-mx-10 -mb-8 lg:-mb-12 bg-stone-950 px-6 lg:px-10 py-8 lg:py-12 mx-2">
-
-          </div>
-        )} */}
 
         {activeTab === "coupons" && <MyCouponsSection />}
       </div>
