@@ -7,7 +7,7 @@ import {
   SortOption,
   SORT_OPTIONS,
   toggleItem,
-} from "@/lib/utils/filter-utils";
+} from "@/lib/utils/filter";
 
 interface Props {
   categories: Category[];

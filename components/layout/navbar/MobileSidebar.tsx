@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ROUTES } from "@/constants/routes";
 import { DepartmentWithCategories } from "@/app/(shop)/layout";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
-import DrawerTransition from "@/components/ui/reusableUI/DrawerTransition";
+import DrawerTransition from "@/components/ui/shared/DrawerTransition";
 
 type NavLink = { label: string; href: string; active: boolean };
 

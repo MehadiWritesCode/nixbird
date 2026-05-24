@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { useRecentlyViewed } from "@/hooks/product-details/useRecentlyViewed";
-import { useServerTrack } from "@/hooks/ss-tracking/useServerTrack";
+import { useRecentlyViewed } from "./useRecentlyViewed";
+
 import { Product } from "@/lib/queries/products";
+import { useServerTrack } from "@/components/tracking/hooks/useServerTrack";
 
 export function useProductDetail(product: Product) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);

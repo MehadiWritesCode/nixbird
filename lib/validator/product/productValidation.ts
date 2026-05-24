@@ -1,4 +1,4 @@
-import type { ProductFormData } from "@/hooks/admin/useProductForm";
+import { ProductFormData } from "@/components/admin/hooks/admin-hooks/useProductForm";
 
 const SLUG_REGEX = /^[a-z0-9-]+$/;
 

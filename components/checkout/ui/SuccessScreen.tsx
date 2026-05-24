@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { CheckCircle, MessageCircle, ArrowRight } from "lucide-react";
-import { BackLink } from "@/components/ui/reusableUI/BackLink";
+import { BackLink } from "@/components/ui/shared/BackLink";
 import { ROUTES } from "@/constants/routes";
 
 type Props = {

@@ -2,9 +2,9 @@
 
 import { useRef, useEffect, useState } from "react";
 import { FilterPanel } from "./FilterPanel";
-import { FilterPanelProps } from "@/lib/utils/filter-utils";
+import { FilterPanelProps } from "@/lib/utils/filter";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
-import DrawerTransition from "@/components/ui/reusableUI/DrawerTransition";
+import DrawerTransition from "@/components/ui/shared/DrawerTransition";
 
 type Props = FilterPanelProps & {
   open: boolean;

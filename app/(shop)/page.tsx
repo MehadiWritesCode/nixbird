@@ -2,15 +2,15 @@ export const revalidate = 3600;
 
 import { Suspense } from "react";
 import { getFeaturedProducts, getNewArrivals } from "@/lib/queries/products";
-import HeroSection from "@/components/sections/Hero";
-import BrandStory from "@/components/sections/BrandStory";
-import TrustBar from "@/components/sections/TrustBar";
-import NewArrivals from "@/components/sections/NewArrivals";
-import FeaturedProducts from "@/components/sections/FeaturedProducts";
-import ProductSectionSkeleton from "@/components/ui/HomePage/ProductSectionSkeleton";
-import ProductSectionError from "@/components/ui/HomePage/ProductSectionError";
-import ProductSectionEmpty from "@/components/ui/HomePage/ProductSectionEmpty";
-import ErrorBoundary from "@/components/ui/HomePage/ErrorBoundary";
+import HeroSection from "@/components/home/Hero";
+import BrandStory from "@/components/home/BrandStory";
+import TrustBar from "@/components/home/TrustBar";
+import NewArrivals from "@/components/home/NewArrivals";
+import FeaturedProducts from "@/components/home/FeaturedProducts";
+import ProductSectionSkeleton from "@/components/home/ui/ProductSectionSkeleton";
+import ProductSectionError from "@/components/home/ui/ProductSectionError";
+import ProductSectionEmpty from "@/components/home/ui/ProductSectionEmpty";
+import ErrorBoundary from "@/components/home/ui/ErrorBoundary";
 
 // ── Timeout helper ─────────────────────────────────────────────────────────────
 // Prevents infinite skeleton if DB or network is slow

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendCAPIEvent } from "@/lib/tracking/meta-capi";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 

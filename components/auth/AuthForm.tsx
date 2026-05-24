@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Turnstile } from "@marsidev/react-turnstile";
 import Image from "next/image";
 import { ROUTES } from "@/constants/routes";
-import { useTurnstile } from "./authHooks/useTurnstile";
-import { useAuthForm } from "./authHooks/useAuthForm";
+import { useTurnstile } from "./hooks/useTurnstile";
+import { useAuthForm } from "./hooks/useAuthForm";
 import AuthFormIdle from "./AuthFormIdle";
 import AuthFormSent from "./AuthFormSent";
 

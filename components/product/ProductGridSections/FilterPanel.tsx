@@ -3,11 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { SIZES } from "@/constants/sizes";
-import {
-  PRICE_RANGES,
-  FilterPanelProps,
-  toggleItem,
-} from "@/lib/utils/filter-utils";
+import { PRICE_RANGES, FilterPanelProps, toggleItem } from "@/lib/utils/filter";
 
 // ── Filter Section ────────────────────────────────────────────────────────────
 

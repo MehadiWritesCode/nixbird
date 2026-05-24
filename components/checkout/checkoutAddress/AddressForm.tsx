@@ -2,14 +2,10 @@
 
 import { useRef, useEffect } from "react";
 import { Plus, X, Loader2 } from "lucide-react";
-import LocationSelector from "@/components/ui/reusableUI/LocationSelector";
+import LocationSelector from "@/components/ui/shared/LocationSelector";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
 import type { NewAddressFormState } from "../CheckoutPage";
-import {
-  FieldInput,
-  fieldLabelClass,
-  fieldInputClass,
-} from "../../ui/CheckoutPageUi/FieldInput";
+import { FieldInput, fieldLabelClass, fieldInputClass } from "../ui/FieldInput";
 
 type Props = {
   newAddressForm: NewAddressFormState;

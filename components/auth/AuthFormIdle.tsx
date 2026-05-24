@@ -1,5 +1,5 @@
 import { Mail, ArrowRight, Loader2, AlertCircle } from "lucide-react";
-import { TurnstileStatus } from "./authHooks/useTurnstile";
+import { TurnstileStatus } from "./hooks/useTurnstile";
 
 interface AuthFormIdleProps {
   email: string;

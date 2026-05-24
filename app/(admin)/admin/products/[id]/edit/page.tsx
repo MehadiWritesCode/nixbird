@@ -1,6 +1,6 @@
 // app/admin/products/[id]/edit/page.tsx
 import { notFound, redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import {
   getProductById,
   getAdminCategories,

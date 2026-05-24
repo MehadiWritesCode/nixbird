@@ -11,7 +11,7 @@ import {
 } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { useInstantSearch } from "@/hooks/useInstantSearch";
+import { useInstantSearch } from "@/components/search/hooks/useInstantSearch";
 import { sortProducts } from "@/lib/search/sortProducts";
 import { SearchBar } from "./SearchBar";
 import { SortToolbar } from "./SortToolbar";

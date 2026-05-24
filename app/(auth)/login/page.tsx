@@ -2,7 +2,7 @@ export const dynamic = "force-static";
 
 import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
-import { BackLink } from "@/components/ui/reusableUI/BackLink";
+import { BackLink } from "@/components/ui/shared/BackLink";
 
 export const metadata: Metadata = {
   title: "Sign In — Nixbird",

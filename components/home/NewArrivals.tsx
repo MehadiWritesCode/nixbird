@@ -1,16 +1,16 @@
 import { ROUTES } from "@/constants/routes";
 import { Product } from "@/types/product";
-import HomeProductSection from "../ui/HomePage/HomeProductSection";
+import HomeProductSection from "./ui/HomeProductSection";
 
 type Props = {
   products: Product[];
 };
 
-export default function FeaturedProducts({ products }: Props) {
+export default function NewArrivals({ products }: Props) {
   return (
     <HomeProductSection
-      eyebrow="Handpicked for you"
-      title="Our Picks"
+      eyebrow="Just dropped"
+      title="New Arrivals"
       viewAllHref={ROUTES.department("clothing", "men")}
       products={products}
     />

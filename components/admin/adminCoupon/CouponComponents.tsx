@@ -1,5 +1,5 @@
 import type { Coupon } from "@/types/couponTypes";
-import { fmtDate } from "@/lib/utils/CouponUtils";
+import { fmtDate } from "@/lib/utils/Coupon";
 
 // ── Toggle ──────────────────────────────────────────────────────────────────
 export function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {

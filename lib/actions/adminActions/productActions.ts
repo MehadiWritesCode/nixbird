@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import { revalidatePath } from "next/cache";
 
 export type VariantInput = {

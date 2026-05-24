@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import AdminCouponsPage from "@/components/admin/adminCoupon/AdminCuponPage";
 
 export const metadata: Metadata = {

@@ -1,4 +1,4 @@
-import Footer from "@/components/layout/Footer";
+import Footer from "@/components/layout/footer/Footer";
 import Navbar from "@/components/layout/navbar/Navbar";
 import {
   getDepartments,

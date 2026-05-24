@@ -2,7 +2,6 @@
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-/** Accepts plain 01XXXXXXXXX or with +88 / 88 prefix */
 export const BD_PHONE_PROFILE_REGEX = /^(?:\+?88)?01[3-9]\d{8}$/;
 export const FULL_NAME_REGEX = /^.{2,80}$/;
 

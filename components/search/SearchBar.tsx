@@ -1,5 +1,5 @@
 import { MAX_QUERY_LEN } from "@/types/searchTypes";
-import { IconSearch, IconClose } from "@/components/ui/searchUi/SearchIcons";
+import { IconSearch, IconClose } from "@/components/search/ui/SearchIcons";
 import type { SearchBarProps } from "@/types/searchTypes";
 
 export function SearchBar({

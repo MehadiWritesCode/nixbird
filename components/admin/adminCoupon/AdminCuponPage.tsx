@@ -15,7 +15,7 @@ import type {
   FilterType,
   FormState,
 } from "@/types/couponTypes";
-import { EMPTY_FORM, normaliseRows, isExpired } from "@/lib/utils/CouponUtils";
+import { EMPTY_FORM, normaliseRows, isExpired } from "@/lib/utils/Coupon";
 import { CouponTableRow } from "./CouponComponents";
 import { CouponForm } from "./CouponForm";
 

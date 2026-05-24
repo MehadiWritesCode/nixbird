@@ -1,5 +1,5 @@
-import { ProductCard } from "./SearchProductCard";
-import { SkeletonCard } from "./SkeletonCard";
+import { ProductCard } from "./ui/SearchProductCard";
+import { SkeletonCard } from "./ui/SkeletonCard";
 import type { ResultsBodyProps } from "@/types/searchTypes";
 
 export function ResultsBody({

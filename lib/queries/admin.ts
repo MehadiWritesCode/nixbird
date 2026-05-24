@@ -2,7 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Tables } from "@/types/database.types";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { GENDERS, GENDER_LABELS, type Gender } from "@/constants/genders";
 // ─── Dashboard ────────────────────────────────────────────────────────────────

@@ -17,8 +17,7 @@ function isProduct(item: unknown): item is Product {
     typeof p.name === "string" &&
     typeof p.slug === "string" &&
     typeof p.price === "number" &&
-    (p.discount_price === null || typeof p.discount_price === "number") &&
-    (p.gender === "men" || p.gender === "women" || p.gender === "unisex")
+    (p.discount_price === null || typeof p.discount_price === "number")
   );
 }
 

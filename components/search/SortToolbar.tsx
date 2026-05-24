@@ -1,5 +1,5 @@
 import { SORT_OPTIONS } from "@/types/searchTypes";
-import { IconChevron } from "@/components/ui/searchUi/SearchIcons";
+import { IconChevron } from "@/components/search/ui/SearchIcons";
 import type { SortToolbarProps } from "@/types/searchTypes";
 
 export function SortToolbar({

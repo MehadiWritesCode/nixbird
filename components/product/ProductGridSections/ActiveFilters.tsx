@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Category } from "@/lib/queries/categories";
-import { Filters, buildActiveTags } from "@/lib/utils/filter-utils";
+import { Filters, buildActiveTags } from "@/lib/utils/filter";
 
 type Props = {
   filters: Filters;

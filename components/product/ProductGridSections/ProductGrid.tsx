@@ -19,7 +19,7 @@ import {
   Filters,
   SortOption,
   effectivePrice,
-} from "@/lib/utils/filter-utils";
+} from "@/lib/utils/filter";
 import TopProductFilter from "./TopProductFilter";
 import { FilterDrawer } from "./FilterDrawer";
 import Link from "next/link";

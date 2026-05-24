@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { ROUTES } from "@/constants/routes";
-import { requireUser } from "@/lib/utils/auth-validation/userAuth";
+import { requireUser } from "@/lib/validator/auth/userAuth";
 import {
   validateAddressForServer,
   type AddressLabel,

@@ -5,14 +5,11 @@ const FloatingContact = dynamic(
   () => import("@/components/ui/FloatingContact"),
   { ssr: false },
 );
-const Analytics = dynamic(
-  () => import("@/components/pixel-google/FGAnalytics"),
-  {
-    ssr: false,
-  },
-);
+const Analytics = dynamic(() => import("@/components/tracking/FGAnalytics"), {
+  ssr: false,
+});
 const CookieConsent = dynamic(
-  () => import("@/components/pixel-google/CookieConsent"),
+  () => import("@/components/tracking/CookieConsent"),
   { ssr: false },
 );
 

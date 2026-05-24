@@ -1,5 +1,5 @@
 import { Product, ProductVariant } from "@/lib/queries/products";
-import ShareButton from "../../ui/productDetails/SharedButton";
+import ShareButton from "../ui/SharedButton";
 import SizeSelector from "./SizeSelector";
 import {
   StockIndicator,

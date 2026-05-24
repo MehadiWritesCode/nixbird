@@ -8,7 +8,7 @@ import { X, Minus, Plus, ArrowRight, ShoppingBag } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
-import DrawerTransition from "@/components/ui/reusableUI/DrawerTransition";
+import DrawerTransition from "@/components/ui/shared/DrawerTransition";
 
 const CLOSE_ANIMATION_MS = 400;
 

@@ -3,10 +3,11 @@
 import { Loader2, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Tables } from "@/types/database.types";
-import { useProductForm } from "@/hooks/admin/useProductForm";
+
 import ImageUpload from "./ImageUpload";
 import SizeStock from "./SizeStock";
 import ProductFormSidebar from "./ProductFormSidebar";
+import { useProductForm } from "../hooks/admin-hooks/useProductForm";
 
 type Category = Pick<
   Tables<"categories">,

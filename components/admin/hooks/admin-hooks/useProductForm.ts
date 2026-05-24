@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { uploadToCloudinary } from "@/lib/utils/images-utils/uploadImage";
+import { uploadToCloudinary } from "@/lib/utils/image/uploadImage";
 import { ROUTES } from "@/constants/routes";
 import {
   createProduct,
@@ -11,7 +11,7 @@ import type {
   VariantInput,
   ProductPayload,
 } from "@/lib/actions/adminActions/productActions";
-import { validateProductForm } from "@/lib/utils/product-validation/productValidation";
+import { validateProductForm } from "@/lib/validator/product/productValidation";
 import { Tables } from "@/types/database.types";
 
 type Product = Tables<"products">;

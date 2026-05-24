@@ -1,9 +1,9 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/utils/auth-validation/userAuth";
+import { requireUser } from "@/lib/validator/auth/userAuth";
 import { getUserAddresses } from "@/lib/queries/account";
 import dynamic from "next/dynamic";
-import { CheckoutSkeleton } from "@/components/checkout/CheckoutUI/CheckoutSkeleton";
+import { CheckoutSkeleton } from "@/components/checkout/ui/CheckoutSkeleton";
 
 const CheckoutWrapper = dynamic(
   () => import("@/components/checkout/CheckoutWrapper"),

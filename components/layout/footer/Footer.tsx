@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ROUTES } from "@/constants/routes";
 import { FOOTER_SECTIONS, SOCIAL_LINKS } from "@/constants/footerData";
-import NewsletterForm from "../ui/Footer/NewsletterForm";
+import NewsletterForm from "./NewsletterForm";
 
 const paymentMethods = ["bKash", "Nagad", "SSL", "COD"];
 

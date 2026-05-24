@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import type { Tables } from "@/types/database.types";
-import type { ProductFormData } from "@/hooks/admin/useProductForm";
+import { ProductFormData } from "../hooks/admin-hooks/useProductForm";
 
 type Category = Pick<
   Tables<"categories">,

@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getDashboardStats } from "@/lib/queries/admin";
 import DashboardClient from "@/components/admin/DashboardClient";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 
 export const metadata: Metadata = {
   title: "Dashboard",

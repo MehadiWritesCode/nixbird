@@ -5,7 +5,7 @@ import Link from "next/link";
 import { X, ShoppingBag, ArrowRight } from "lucide-react";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { ROUTES } from "@/constants/routes";
-import { BackLink } from "@/components/ui/reusableUI/BackLink";
+import { BackLink } from "@/components/ui/shared/BackLink";
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore();

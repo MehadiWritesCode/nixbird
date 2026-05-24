@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { requireUser } from "@/lib/utils/auth-validation/userAuth";
+import { requireUser } from "@/lib/validator/auth/userAuth";
 import { Tables } from "@/types/database.types";
 
 export type UserProfile = Tables<"profiles">;

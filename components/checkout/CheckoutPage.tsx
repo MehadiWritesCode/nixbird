@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useCartStore } from "@/store/cartStore";
 import { UserAddress } from "@/lib/queries/account";
-import { BackLink } from "@/components/ui/reusableUI/BackLink";
+import { BackLink } from "@/components/ui/shared/BackLink";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
 import { calculateShipping } from "@/constants/shipping_fee";
 import {
@@ -18,7 +18,7 @@ import { AddressSection } from "./checkoutAddress/AddressSection";
 import { PaymentSection } from "./checkoutSections/PaymentSection";
 import { NotesSection } from "./checkoutSections/NotesSection";
 import { OrderSummary } from "./checkoutSections/OrderSummary";
-import { SuccessScreen } from "./CheckoutUI/SuccessScreen";
+import { SuccessScreen } from "./ui/SuccessScreen";
 import CouponInput from "./checkoutSections/CuponInput";
 
 // ─── Constants ────────────────────────────────────────────────────────────────

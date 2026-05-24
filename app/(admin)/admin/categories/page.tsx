@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminCategories, getAdminDepartments } from "@/lib/queries/admin";
 import AdminCategoriesClient from "@/components/admin/categories/AdminCategoriesClient";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 
 export const metadata: Metadata = {
   title: "Categories — Admin",

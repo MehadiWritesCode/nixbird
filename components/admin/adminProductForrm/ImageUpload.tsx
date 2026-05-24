@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import Image from "next/image";
 import { Upload, X, Loader2, GripVertical } from "lucide-react";
-import { uploadToCloudinary } from "@/lib/utils/images-utils/uploadImage";
+import { uploadToCloudinary } from "@/lib/utils/image/uploadImage";
 
 type Props = {
   images: string[];

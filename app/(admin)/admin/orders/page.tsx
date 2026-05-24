@@ -1,7 +1,7 @@
 // app/admin/orders/page.tsx
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import { getAdminOrders } from "@/lib/queries/admin";
 import AdminOrdersClient from "@/components/admin/adminClients/AdminOrdersClient";
 

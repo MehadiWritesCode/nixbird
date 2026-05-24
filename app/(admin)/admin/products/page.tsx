@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import { getAdminProducts } from "@/lib/queries/admin";
 import AdminProductsClient from "@/components/admin/AdminProductClients/AdminProductsClient";
 

@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
-import { useAuth } from "@/components/auth/authHooks/useAuth";
+import { useAuth } from "@/components/auth/hooks/useAuth";
 import Image from "next/image";
 import { useState } from "react";
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import AdminSidebar from "@/components/layout/AdminSidebar";
-import { requireAdmin } from "@/lib/utils/auth-validation/adminAuth";
+import AdminSidebar from "@/components/admin/AdminSidebar";
+import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 
 export default async function AdminLayout({
   children,

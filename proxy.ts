@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
-import { checkAdminRole } from "@/lib/utils/auth-validation/adminAuth";
+import { checkAdminRole } from "@/lib/validator/auth/adminAuth";
 import { isFraudIP } from "./lib/validator/ipCheck";
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────

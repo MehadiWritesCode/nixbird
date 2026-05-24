@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/utils/auth-validation/userAuth";
+import { requireUser } from "@/lib/validator/auth/userAuth";
 import {
   getUserProfile,
   getUserAddresses,

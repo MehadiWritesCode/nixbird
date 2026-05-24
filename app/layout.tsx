@@ -3,8 +3,8 @@ import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-import ClientOnlyWrapper from "../components/ClientOnlyWrapper";
-import PWARegister from "../components/PWARegister";
+import ClientOnlyWrapper from "../components/providers/ClientOnlyWrapper";
+import PWARegister from "../components/providers/PWARegister";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",

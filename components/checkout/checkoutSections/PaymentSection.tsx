@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldInput } from "../../ui/CheckoutPageUi/FieldInput";
+import { FieldInput } from "../ui/FieldInput";
 
 type PaymentMethod = "cod" | "bkash";
 

@@ -10,7 +10,6 @@ const FALLBACK_MAX_QTY = 99;
 
 // ─── Shared field rules ───────────────────────────────────────────────────────
 
-/** a–z, 0–9, hyphens only — covers id / slug / category / gender / variantId */
 const SAFE_SLUG_RE = /^[a-zA-Z0-9_-]{1,200}$/;
 
 const ALLOWED_GENDERS = ["men", "women", "unisex", "kids"] as const;
@@ -18,11 +17,6 @@ type Gender = (typeof ALLOWED_GENDERS)[number];
 
 const SAFE_COLOR_RE = /^(#[0-9a-fA-F]{3,6}|[a-zA-Z]{2,30})$/;
 
-/**
- * Trusted image origins.
- * - Cloudinary: all accounts share res.cloudinary.com
- * - Supabase: set NEXT_PUBLIC_SUPABASE_URL in .env
- */
 const TRUSTED_IMAGE_ORIGINS = [
   "https://res.cloudinary.com",
   process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
@@ -110,7 +104,7 @@ export function parseCartItem(raw: unknown): CartItem | null {
   const id = safeSlug(o.id);
   const name = safeName(o.name);
   const price = safePrice(o.price);
-  const department = safeSlug(o.department) ?? ""; // ✅ optional — graceful fallback for old stored items
+  const department = safeSlug(o.department) ?? "";
   const gender = safeGender(o.gender);
   const category = safeSlug(o.category);
   const slug = safeSlug(o.slug);
@@ -137,7 +131,7 @@ export function parseCartItem(raw: unknown): CartItem | null {
     id,
     name,
     price,
-    department, // ✅ added
+    department,
     gender,
     category,
     slug,
@@ -159,7 +153,7 @@ export function parseWishlistItem(raw: unknown): WishlistItem | null {
   const id = safeSlug(o.id);
   const name = safeName(o.name);
   const price = safePrice(o.price);
-  const department = safeSlug(o.department); // ✅ added
+  const department = safeSlug(o.department);
   const gender = safeGender(o.gender);
   const category = safeSlug(o.category);
   const slug = safeSlug(o.slug);
@@ -179,7 +173,7 @@ export function parseWishlistItem(raw: unknown): WishlistItem | null {
     id,
     name,
     price,
-    department, // ✅ added
+    department,
     gender,
     category,
     slug,
