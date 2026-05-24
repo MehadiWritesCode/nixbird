@@ -1,7 +1,7 @@
 import Link from "next/link";
-import Image from "next/image";
 import { ROUTES } from "@/constants/routes";
 import { Product } from "@/types/product";
+import ProductCard from "@/components/ui/shared/ProductCard";
 
 type Props = {
   products: Product[];
@@ -62,80 +62,6 @@ export default function HomeProductSection({
         </Link>
       </div>
     </section>
-  );
-}
-
-function ProductCard({ product }: { product: Product }) {
-  const category = product.categories;
-  const departmentSlug = category?.departments?.slug ?? "clothing";
-  const gender = category?.gender ?? "";
-
-  const href = ROUTES.product(
-    departmentSlug,
-    gender,
-    category?.slug ?? "uncategorized",
-    product.slug,
-  );
-
-  const hasDiscount =
-    product.discount_price !== null && product.discount_price < product.price;
-
-  const discountPercent = hasDiscount
-    ? Math.round(
-        ((product.price - product.discount_price!) / product.price) * 100,
-      )
-    : null;
-
-  return (
-    <Link href={href} className="group block">
-      <div className="relative aspect-[3/4] bg-[#f0ede8] overflow-hidden">
-        {product.images?.[0] ? (
-          <Image
-            src={product.images[0]}
-            alt={product.name}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-700"
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#ede9e3] to-[#d9d3c9]">
-            <span
-              className="text-[11px] tracking-[0.2em] uppercase text-black/20"
-              style={{ fontFamily: "var(--font-cormorant)" }}
-            >
-              Nixbird
-            </span>
-          </div>
-        )}
-        {discountPercent && (
-          <span className="absolute top-3 left-3 bg-black text-white text-[8px] tracking-[0.1em] uppercase px-1.5 py-0.5">
-            -{discountPercent}%
-          </span>
-        )}
-      </div>
-
-      <div className="px-1.5 pt-2 pb-1 flex flex-col md:flex-row md:items-center md:justify-between gap-0.5">
-        <p className="text-[12px] text-black tracking-wide group-hover:opacity-50 transition-opacity duration-300 truncate">
-          {product.name}
-        </p>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {hasDiscount ? (
-            <>
-              <span className="text-[11px] font-medium text-stone-800">
-                ৳{product.discount_price!.toLocaleString()}
-              </span>
-              <span className="text-[10px] text-stone-400 line-through">
-                ৳{product.price.toLocaleString()}
-              </span>
-            </>
-          ) : (
-            <span className="text-[11px] font-medium text-stone-800">
-              ৳{product.price.toLocaleString()}
-            </span>
-          )}
-        </div>
-      </div>
-    </Link>
   );
 }
 

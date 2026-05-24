@@ -245,7 +245,7 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
                             removeItem(item.id, item.size, item.color)
                           }
                           aria-label={`Remove ${item.name} from cart`}
-                          className="w-8 h-8 flex items-center justify-center text-black hover:bg-black/5 transition-all shrink-0 mt-0.5 rounded-sm"
+                          className="w-8 h-8 flex items-center justify-center text-red-500 hover:bg-red-500 transition-all shrink-0 mt-0.5 rounded-sm"
                         >
                           <X size={16} strokeWidth={2} />
                         </button>

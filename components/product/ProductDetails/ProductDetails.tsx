@@ -7,7 +7,7 @@ import ProductBreadcrumb from "../ui/ProductBreadcrumb";
 import ProductImageGallery from "./ProductImageGallery";
 import ProductInfo from "./ProductInfo";
 import ImageZoomModal from "../ui/ImageZoomModal";
-import SizeGuideDrawer from "../../ui/SizeguideDrawer";
+import SizeGuideDrawer from "./SizeguideDrawer";
 import { useServerTrack } from "@/components/tracking/hooks/useServerTrack";
 import { useProductDetail } from "../hooks/useProductDetail";
 
@@ -92,11 +92,15 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
         />
       )}
 
-      <div className="w-full px-4 lg:px-16 xl:px-24 py-8 bg-white">
-        <ProductBreadcrumb product={product} category={category} />
+      <div className="w-full bg-white">
+        {/* Breadcrumb — has its own padding */}
+        <div className="px-4 lg:px-16 xl:px-24 pt-8 pb-4">
+          <ProductBreadcrumb product={product} category={category} />
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[480px_1fr] gap-8 lg:gap-16 items-start">
-          <div className="flex flex-col gap-2 lg:sticky lg:top-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[480px_1fr] lg:gap-16 lg:px-16 xl:px-24 items-start">
+          {/* Image — full bleed on mobile, sticky on desktop */}
+          <div className="lg:sticky lg:top-8">
             <ProductImageGallery
               images={images}
               productName={product.name}
@@ -120,36 +124,39 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
             />
           </div>
 
-          <ProductInfo
-            product={product}
-            category={category}
-            selectedSize={selectedSize}
-            sizes={sizes}
-            sizeErrorMsg={sizeErrorMsg}
-            getSizeStock={getSizeStock}
-            getCartQty={getCartQty}
-            onSelectSize={(size) => {
-              setSelectedSize(size);
-              setSizeErrorMsg("");
-            }}
-            onSizeGuideOpen={() => setSizeGuideOpen(true)}
-            selectedColor={selectedColor}
-            colorsForSize={colorsForSize}
-            onSelectColor={(color) => {
-              setSelectedColor(color);
-              setSizeErrorMsg("");
-            }}
-            totalStock={totalStock}
-            wishlisted={wishlisted}
-            onAddToCart={handleAddToCart}
-            onBuyNow={handleBuyNow}
-            onToggleWishlist={toggleWishlist}
-            openAccordion={openAccordion}
-            onToggleAccordion={toggleAccordion}
-            hasDiscount={hasDiscount}
-            discountPercent={discountPercent}
-            canonicalUrl={canonicalUrl}
-          />
+          {/* Info — has its own padding on mobile */}
+          <div className="px-4 lg:px-0 py-6 lg:py-0">
+            <ProductInfo
+              product={product}
+              category={category}
+              selectedSize={selectedSize}
+              sizes={sizes}
+              sizeErrorMsg={sizeErrorMsg}
+              getSizeStock={getSizeStock}
+              getCartQty={getCartQty}
+              onSelectSize={(size) => {
+                setSelectedSize(size);
+                setSizeErrorMsg("");
+              }}
+              onSizeGuideOpen={() => setSizeGuideOpen(true)}
+              selectedColor={selectedColor}
+              colorsForSize={colorsForSize}
+              onSelectColor={(color) => {
+                setSelectedColor(color);
+                setSizeErrorMsg("");
+              }}
+              totalStock={totalStock}
+              wishlisted={wishlisted}
+              onAddToCart={handleAddToCart}
+              onBuyNow={handleBuyNow}
+              onToggleWishlist={toggleWishlist}
+              openAccordion={openAccordion}
+              onToggleAccordion={toggleAccordion}
+              hasDiscount={hasDiscount}
+              discountPercent={discountPercent}
+              canonicalUrl={canonicalUrl}
+            />
+          </div>
         </div>
       </div>
 

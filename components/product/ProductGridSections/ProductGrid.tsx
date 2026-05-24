@@ -8,7 +8,7 @@ import {
   useCallback,
   useRef,
 } from "react";
-import ProductCard from "./ProductCard";
+import ProductCard from "@/components/ui/shared/ProductCard";
 import { Product } from "@/lib/queries/products";
 import { Category } from "@/lib/queries/categories";
 import { useIntersection } from "@/hooks/useInterSection";

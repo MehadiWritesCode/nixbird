@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 
 const FloatingContact = dynamic(
-  () => import("@/components/ui/FloatingContact"),
+  () => import("@/components/ui/shared/FloatingContact"),
   { ssr: false },
 );
 const Analytics = dynamic(() => import("@/components/tracking/FGAnalytics"), {

@@ -41,7 +41,6 @@ export default function ProductImageGallery({
   const thumbsRef = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
 
-  // Keep active thumbnail scrolled into view
   useEffect(() => {
     const el = thumbsRef.current?.querySelector<HTMLButtonElement>(
       `[data-index="${selectedImage}"]`,
@@ -61,10 +60,7 @@ export default function ProductImageGallery({
   // ── Empty state ──────────────────────────────────────────────
   if (images.length === 0) {
     return (
-      <div
-        className="w-full bg-neutral-50 flex items-center justify-center"
-        style={{ height: "clamp(320px, 52vw, 640px)" }}
-      >
+      <div className="w-full aspect-[3/4] bg-neutral-50 flex items-center justify-center">
         <span
           className="text-[11px] tracking-[0.5em] uppercase text-neutral-300"
           style={{ fontFamily: "var(--font-cormorant)" }}
@@ -76,84 +72,113 @@ export default function ProductImageGallery({
   }
 
   // ── MOBILE ───────────────────────────────────────────────────
+  // aspect-[3/4] — same as product card, feels like Zara/COS
   const Mobile = (
-    <div
-      className="lg:hidden relative"
-      style={{ height: "100svh", maxHeight: 560 }}
-    >
-      {/* Full-bleed swipe slider */}
-      <div
-        ref={sliderRef}
-        className="relative w-full h-full overflow-hidden select-none bg-neutral-50"
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onClick={onZoomOpen}
-      >
+    <div className="lg:hidden relative w-full">
+      {/* Aspect-ratio wrapper — no fixed height */}
+      <div className="relative w-full aspect-[3/4] overflow-hidden bg-neutral-50 select-none">
+        {/* Swipe slider */}
         <div
-          className="flex h-full will-change-transform"
-          style={{
-            transform: sliderWidth
-              ? `translateX(${selectedImage * -sliderWidth}px)`
-              : "translateX(0)",
-            transition: "transform 0.46s cubic-bezier(0.16, 1, 0.3, 1)",
-          }}
+          ref={sliderRef}
+          className="absolute inset-0"
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+          onClick={onZoomOpen}
         >
-          {images.map((img, i) => (
-            <div
-              key={i}
-              className="relative h-full flex-shrink-0"
-              style={{ width: sliderWidth ? `${sliderWidth}px` : "100%" }}
-            >
-              <Image
-                src={img}
-                alt={`${productName} — view ${i + 1}`}
-                fill
-                className="object-cover object-top"
-                priority={i === 0}
-                sizes="100vw"
-                draggable={false}
-              />
-            </div>
-          ))}
+          <div
+            className="flex h-full will-change-transform"
+            style={{
+              width: `${images.length * 100}%`,
+              transform: `translateX(${(selectedImage / images.length) * -100}%)`,
+              transition: "transform 0.46s cubic-bezier(0.16, 1, 0.3, 1)",
+            }}
+          >
+            {images.map((img, i) => (
+              <div
+                key={i}
+                className="relative h-full"
+                style={{ width: `${100 / images.length}%` }}
+              >
+                <Image
+                  src={img}
+                  alt={`${productName} — view ${i + 1}`}
+                  fill
+                  className="object-cover object-top"
+                  priority={i === 0}
+                  sizes="100vw"
+                  draggable={false}
+                />
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Counter badge — top right */}
-        <div
-          className="absolute top-3 right-3 z-20 bg-white/70 backdrop-blur-sm px-2.5 py-1"
-          style={{ fontFamily: "var(--font-cormorant)" }}
-        >
-          <span className="text-[11px] tracking-widest text-neutral-700 tabular-nums">
-            {String(selectedImage + 1).padStart(2, "0")}
-            <span className="mx-1 text-neutral-300">/</span>
-            {String(images.length).padStart(2, "0")}
-          </span>
-        </div>
+        {/* Counter — top right, minimal */}
+        {images.length > 1 && (
+          <div className="absolute top-3 right-3 z-20 pointer-events-none">
+            <span
+              className="text-[11px] tracking-[0.18em] text-white tabular-nums"
+              style={{
+                fontFamily: "var(--font-cormorant)",
+                textShadow: "0 1px 4px rgba(0,0,0,0.35)",
+              }}
+            >
+              {selectedImage + 1}
+              <span className="mx-1 opacity-60">/</span>
+              {images.length}
+            </span>
+          </div>
+        )}
+
+        {/* Progress line */}
+        {images.length > 1 && (
+          <div className="absolute bottom-0 inset-x-0 z-20 h-[1px] bg-black/20 pointer-events-none">
+            <span
+              className="absolute left-0 top-0 h-full bg-black transition-all duration-500 ease-out"
+              style={{
+                width: `${((selectedImage + 1) / images.length) * 100}%`,
+              }}
+            />
+          </div>
+        )}
       </div>
 
-      {/* Pill dots — bottom center */}
       {images.length > 1 && (
-        <div className="absolute bottom-0 inset-x-0 z-20 pb-5 flex justify-center items-center gap-[5px]">
-          {images.map((_, i) => (
-            <button
-              key={i}
-              onClick={(e) => {
-                e.stopPropagation();
-                go(i);
-              }}
-              aria-label={`Image ${i + 1}`}
-              style={{ padding: "6px 4px" }}
-            >
-              <span
-                className="block rounded-full transition-all duration-500"
+        <div
+          className="flex gap-1.5 mt-1.5 overflow-x-auto px-4"
+          style={{ scrollbarWidth: "none" }}
+        >
+          {images.map((img, i) => {
+            const active = i === selectedImage;
+            return (
+              <button
+                key={i}
+                onClick={() => go(i)}
+                aria-label={`View image ${i + 1}`}
+                className="relative flex-shrink-0 overflow-hidden focus:outline-none transition-opacity duration-300"
                 style={{
-                  width: i === selectedImage ? 20 : 5,
-                  height: 5,
-                  background: i === selectedImage ? "#111" : "rgba(0,0,0,0.22)",
+                  width: 56,
+                  height: 72,
+                  opacity: active ? 1 : 0.45,
+                  background: "#f5f5f4",
                 }}
-              />
-            </button>
-          ))}
+              >
+                <Image
+                  src={img}
+                  alt={`${productName} thumbnail ${i + 1}`}
+                  fill
+                  className="object-cover object-top"
+                  sizes="56px"
+                />
+                {/* Active: bottom border line */}
+                <span
+                  className="absolute bottom-0 inset-x-0 h-[2px] transition-all duration-300"
+                  style={{ background: active ? "#111" : "transparent" }}
+                />
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
@@ -176,7 +201,7 @@ export default function ProductImageGallery({
         resumeAutoPlay();
       }}
     >
-      {/* Thumbnail strip */}
+      {/* Thumbnail strip — left */}
       {images.length > 1 && (
         <div
           ref={thumbsRef}
@@ -205,12 +230,8 @@ export default function ProductImageGallery({
                   alt={`${productName} thumbnail ${i + 1}`}
                   fill
                   className="object-cover object-top"
-                  style={{
-                    transition: "transform 0.5s ease",
-                  }}
                   sizes="68px"
                 />
-                {/* Active indicator: left 2px line */}
                 <span
                   className="absolute left-0 inset-y-0 w-[2px] transition-all duration-300"
                   style={{ background: active ? "#111" : "transparent" }}
@@ -291,7 +312,7 @@ export default function ProductImageGallery({
             </span>
           </div>
 
-          {/* Prev / Next arrows */}
+          {/* Prev / Next */}
           {images.length > 1 && (
             <>
               <button

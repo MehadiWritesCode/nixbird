@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ROUTES } from "@/constants/routes";
-import ProductScrollStrip, {
-  ScrollStripItem,
-} from "@/components/home/ui/ProductScrollTrip";
-import { parseRecentlyViewed } from "@/lib/validator/product/recentlyViewed";
+import { useEffect, useState, startTransition } from "react";
+import { Product } from "@/types/product";
+import { parseRecentlyViewed } from "../../../lib/validator/product/recentlyViewed";
+import ProductScrollStrip from "./ProductScrollTrip";
 
 const LS_KEY = "nixbird_recently_viewed";
 
@@ -14,7 +12,7 @@ export default function RecentlyViewed({
 }: {
   currentProductId: string;
 }) {
-  const [items, setItems] = useState<ScrollStripItem[] | null>(null);
+  const [items, setItems] = useState<Product[] | null>(null);
 
   useEffect(() => {
     const raw = localStorage.getItem(LS_KEY);
@@ -23,16 +21,34 @@ export default function RecentlyViewed({
       (p) => p.id !== currentProductId,
     );
 
-    const stripItems: ScrollStripItem[] = products.map((p) => ({
+    const mapped: Product[] = products.map((p) => ({
       id: p.id,
       name: p.name,
       price: p.price,
-      discountPrice: p.discountPrice,
-      image: p.image,
-      href: ROUTES.product(p.department, p.gender, p.category, p.slug),
+      discount_price: p.discountPrice ?? null,
+      images: [p.image],
+      slug: p.slug,
+      description: null,
+      is_active: true,
+      is_featured: null,
+      category_id: null,
+      created_at: null,
+      updated_at: null,
+      search_vector: null,
+      categories: {
+        name: "",
+        slug: p.category,
+        gender: p.gender,
+        departments: {
+          slug: p.department,
+        },
+      },
+      product_variants: [],
     }));
 
-    setItems(stripItems);
+    startTransition(() => {
+      setItems(mapped);
+    });
   }, [currentProductId]);
 
   if (!items || items.length === 0) return null;
