@@ -1,5 +1,5 @@
 import { Check, AlertCircle } from "lucide-react";
-import type { ToastType } from "../types";
+import type { ToastType } from "../types/types";
 
 interface ToastProps {
   message: string;

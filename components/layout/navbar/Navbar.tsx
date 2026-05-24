@@ -25,7 +25,6 @@ import { ROUTES } from "@/constants/routes";
 import { ROLES } from "@/constants/roles";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { Department } from "@/lib/queries/categories";
 import MegaMenu from "./MegaMenu";
 import SearchOverlay from "@/components/search/SearchOverlay";
 import MobileSidebar from "./MobileSidebar";
@@ -51,9 +50,7 @@ const NAV_LINKS = [
   { label: "About", href: "/about", active: true },
 ];
 
-const ANNOUNCEMENT_HEIGHT = 36;
 const MOBILE_NAV_HEIGHT = 56;
-const DRAWER_TOP_OFFSET = ANNOUNCEMENT_HEIGHT + MOBILE_NAV_HEIGHT;
 
 export default function Navbar({ departments }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -72,18 +69,22 @@ export default function Navbar({ departments }: NavbarProps) {
   const hydrated = useHydrated();
   const roleCache = useRef<number | null>(null);
 
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const [drawerTopOffset, setDrawerTopOffset] = useState(DRAWER_TOP_OFFSET);
+  const navRef = useRef<HTMLElement>(null);
+  const [drawerTopOffset, setDrawerTopOffset] = useState(MOBILE_NAV_HEIGHT);
 
   useEffect(() => {
     const measure = () => {
-      if (wrapperRef.current) {
-        setDrawerTopOffset(wrapperRef.current.getBoundingClientRect().bottom);
+      if (navRef.current) {
+        setDrawerTopOffset(navRef.current.getBoundingClientRect().bottom);
       }
     };
     measure();
+    window.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   const isCart = pathname === ROUTES.cart;
@@ -106,13 +107,6 @@ export default function Navbar({ departments }: NavbarProps) {
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [mobileOpen]);
 
   useEffect(() => {
     roleCache.current = null;
@@ -175,183 +169,180 @@ export default function Navbar({ departments }: NavbarProps) {
 
   return (
     <>
-      <div ref={wrapperRef}>
-        {/* Announcement Bar */}
-        <div className="bg-[#1a1a1a] text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
-          Free shipping on orders over ৳2,000 — Bangladesh wide
-        </div>
+      {/* Announcement Bar */}
+      <div className="bg-[#1a1a1a] text-white text-center py-2 text-[10px] tracking-[0.1em] font-medium uppercase px-4">
+        Free shipping on orders over ৳2,000 — Bangladesh wide
+      </div>
 
-        <nav
-          role="navigation"
-          aria-label="Main navigation"
-          className={`sticky top-0 z-50 bg-white transition-shadow duration-300 border-b border-stone-200 ${
-            scrolled ? "shadow-sm" : ""
-          }`}
-        >
-          <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
-            {/* Logo */}
-            <Link
-              href={ROUTES.home}
-              className="shrink-0 flex items-center relative z-10"
-              aria-label="Nixbird home"
-            >
-              <Image
-                src="/logo.png"
-                alt="Nixbird"
-                width={50}
-                height={30}
-                priority
-                style={{ width: "50px", height: "auto" }}
-              />
-            </Link>
+      <nav
+        ref={navRef}
+        role="navigation"
+        aria-label="Main navigation"
+        className={`sticky top-0 z-50 bg-white transition-shadow duration-300 border-b border-stone-200 ${
+          scrolled ? "shadow-sm" : ""
+        }`}
+      >
+        <div className="relative max-w-7xl mx-auto px-4 lg:px-8 h-14 md:h-16 flex items-center justify-between">
+          {/* Logo */}
+          <Link
+            href={ROUTES.home}
+            className="shrink-0 flex items-center relative z-10"
+            aria-label="Nixbird home"
+          >
+            <Image
+              src="/logo.png"
+              alt="Nixbird"
+              width={50}
+              height={30}
+              priority
+              style={{ width: "50px", height: "auto" }}
+            />
+          </Link>
 
-            {/* Desktop Nav */}
-            <ul className="hidden md:flex items-center gap-8 list-none">
-              {/* MegaMenu এখন departments নেয় */}
-              <MegaMenu departments={departments} />
-
-              {NAV_LINKS.map((link) => {
-                const isActive =
-                  link.active &&
-                  (pathname === link.href ||
-                    pathname.startsWith(link.href + "/"));
-                return link.active ? (
-                  <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      aria-current={isActive ? "page" : undefined}
-                      className="text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
-                    >
-                      {link.label}
-                      <span
-                        className={`absolute -bottom-0.5 left-0 h-px bg-black transition-all duration-300 ${
-                          isActive ? "w-full" : "w-0 group-hover:w-full"
-                        }`}
-                      />
-                    </Link>
-                  </li>
-                ) : (
-                  <li key={link.label} className="flex items-center gap-1.5">
-                    <span className="text-[14px] font-normal tracking-normal normal-case text-stone-300 cursor-default select-none">
-                      {link.label}
-                    </span>
-                    <span className="text-[8px] tracking-[0.08em] font-medium uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
-                      Soon
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {/* Action Icons */}
-            <div className="flex items-center gap-1 md:gap-2 shrink-0">
-              {/* Search */}
-              <button
-                onClick={searchOpen ? closeSearch : openSearch}
-                className={actionBtnClass}
-                aria-label={searchOpen ? "Close search" : "Open search"}
-                aria-expanded={searchOpen}
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span
-                    key={searchOpen ? "close" : "search"}
-                    initial={{ opacity: 0, scale: 0.7, rotate: -15 }}
-                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                    exit={{ opacity: 0, scale: 0.7, rotate: 15 }}
-                    transition={{ duration: 0.15, ease: "easeOut" }}
-                    style={{ display: "flex" }}
+          {/* Desktop Nav */}
+          <ul className="hidden md:flex items-center gap-8 list-none">
+            <MegaMenu departments={departments} />
+            {NAV_LINKS.map((link) => {
+              const isActive =
+                link.active &&
+                (pathname === link.href ||
+                  pathname.startsWith(link.href + "/"));
+              return link.active ? (
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className="text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
                   >
-                    {searchOpen ? (
-                      <IconX size={22} stroke={1.5} />
-                    ) : (
-                      <IconSearch size={22} stroke={1.5} />
-                    )}
-                  </motion.span>
-                </AnimatePresence>
-              </button>
-
-              <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
-
-              {/* Wishlist */}
-              <div className="relative">
-                <button
-                  onClick={handleWishlistClick}
-                  className={`relative ${actionBtnClass} ${isWishlist ? "text-black" : ""}`}
-                  aria-label="Wishlist"
-                >
-                  {isWishlist ? (
-                    <IconHeartFilled size={22} />
-                  ) : (
-                    <IconHeart size={22} stroke={1.5} />
-                  )}
-                  {hydrated && wishlistCount > 0 && (
-                    <span className={badgeClass}>
-                      {formatCount(wishlistCount)}
-                    </span>
-                  )}
-                </button>
-                <IconToast
-                  show={wishlistToast}
-                  message="Wishlist is empty"
-                  description="Save items you love"
-                />
-              </div>
-
-              {/* Cart */}
-              <div className="relative">
-                <button
-                  onClick={handleCartClick}
-                  className={`relative ${actionBtnClass} ${isCart ? "text-black" : ""}`}
-                  aria-label="Cart"
-                >
-                  {isCart ? (
-                    <IconShoppingCartFilled size={22} />
-                  ) : (
-                    <IconShoppingCart size={22} stroke={1.4} />
-                  )}
-                  {hydrated && cartCount > 0 && (
-                    <span className={badgeClass}>{formatCount(cartCount)}</span>
-                  )}
-                </button>
-                <IconToast
-                  show={cartToast}
-                  message="Bag is empty"
-                  description="Add something you love"
-                />
-              </div>
-
-              {/* User — Desktop */}
-              {loading ? (
-                <div className="hidden md:block p-1.5">
-                  <IconUser size={22} stroke={1.5} className="text-stone-300" />
-                </div>
+                    {link.label}
+                    <span
+                      className={`absolute -bottom-0.5 left-0 h-px bg-black transition-all duration-300 ${
+                        isActive ? "w-full" : "w-0 group-hover:w-full"
+                      }`}
+                    />
+                  </Link>
+                </li>
               ) : (
-                <button
-                  onClick={() => handleUserClick()}
-                  className={`hidden md:block ${actionBtnClass}`}
-                  aria-label="My account"
-                >
-                  <IconUser size={22} stroke={1.5} />
-                </button>
-              )}
+                <li key={link.label} className="flex items-center gap-1.5">
+                  <span className="text-[14px] font-normal tracking-normal normal-case text-stone-300 cursor-default select-none">
+                    {link.label}
+                  </span>
+                  <span className="text-[8px] tracking-[0.08em] font-medium uppercase text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">
+                    Soon
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
 
-              {/* Hamburger — Mobile */}
+          {/* Action Icons */}
+          <div className="flex items-center gap-1 md:gap-2 shrink-0">
+            {/* Search */}
+            <button
+              onClick={searchOpen ? closeSearch : openSearch}
+              className={actionBtnClass}
+              aria-label={searchOpen ? "Close search" : "Open search"}
+              aria-expanded={searchOpen}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={searchOpen ? "close" : "search"}
+                  initial={{ opacity: 0, scale: 0.7, rotate: -15 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.7, rotate: 15 }}
+                  transition={{ duration: 0.15, ease: "easeOut" }}
+                  style={{ display: "flex" }}
+                >
+                  {searchOpen ? (
+                    <IconX size={22} stroke={1.5} />
+                  ) : (
+                    <IconSearch size={22} stroke={1.5} />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </button>
+
+            <div className="hidden md:block w-px h-4 bg-stone-200 mx-1" />
+
+            {/* Wishlist */}
+            <div className="relative">
               <button
-                onClick={() => setMobileOpen((p) => !p)}
-                className="md:hidden p-1.5 text-black hover:text-stone-400 transition-colors"
-                aria-label={mobileOpen ? "Close menu" : "Open menu"}
-                aria-expanded={mobileOpen}
+                onClick={handleWishlistClick}
+                className={`relative ${actionBtnClass} ${isWishlist ? "text-black" : ""}`}
+                aria-label="Wishlist"
               >
-                {mobileOpen ? (
-                  <IconX size={22} stroke={1.5} />
+                {isWishlist ? (
+                  <IconHeartFilled size={22} />
                 ) : (
-                  <IconMenu2 size={22} stroke={1.5} />
+                  <IconHeart size={22} stroke={1.5} />
+                )}
+                {hydrated && wishlistCount > 0 && (
+                  <span className={badgeClass}>
+                    {formatCount(wishlistCount)}
+                  </span>
                 )}
               </button>
+              <IconToast
+                show={wishlistToast}
+                message="Wishlist is empty"
+                description="Save items you love"
+              />
             </div>
+
+            {/* Cart */}
+            <div className="relative">
+              <button
+                onClick={handleCartClick}
+                className={`relative ${actionBtnClass} ${isCart ? "text-black" : ""}`}
+                aria-label="Cart"
+              >
+                {isCart ? (
+                  <IconShoppingCartFilled size={22} />
+                ) : (
+                  <IconShoppingCart size={22} stroke={1.4} />
+                )}
+                {hydrated && cartCount > 0 && (
+                  <span className={badgeClass}>{formatCount(cartCount)}</span>
+                )}
+              </button>
+              <IconToast
+                show={cartToast}
+                message="Bag is empty"
+                description="Add something you love"
+              />
+            </div>
+
+            {/* User — Desktop */}
+            {loading ? (
+              <div className="hidden md:block p-1.5">
+                <IconUser size={22} stroke={1.5} className="text-stone-300" />
+              </div>
+            ) : (
+              <button
+                onClick={() => handleUserClick()}
+                className={`hidden md:block ${actionBtnClass}`}
+                aria-label="My account"
+              >
+                <IconUser size={22} stroke={1.5} />
+              </button>
+            )}
+
+            {/* Hamburger — Mobile */}
+            <button
+              onClick={() => setMobileOpen((p) => !p)}
+              className="md:hidden p-1.5 text-black hover:text-stone-400 transition-colors"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? (
+                <IconX size={22} stroke={1.5} />
+              ) : (
+                <IconMenu2 size={22} stroke={1.5} />
+              )}
+            </button>
           </div>
-        </nav>
-      </div>
+        </div>
+      </nav>
 
       {/* MobileSidebar */}
       <MobileSidebar

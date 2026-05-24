@@ -4,7 +4,11 @@ import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 
 export function useHydrated() {
-  const [hydrated, setHydrated] = useState(false);
+  const [hydrated, setHydrated] = useState(
+    () =>
+      useCartStore.persist.hasHydrated() &&
+      useWishlistStore.persist.hasHydrated(),
+  );
 
   useEffect(() => {
     const unsub1 = useCartStore.persist.onFinishHydration(() =>
@@ -13,13 +17,6 @@ export function useHydrated() {
     const unsub2 = useWishlistStore.persist.onFinishHydration(() =>
       setHydrated(true),
     );
-
-    if (
-      useCartStore.persist.hasHydrated() &&
-      useWishlistStore.persist.hasHydrated()
-    ) {
-      setHydrated(true);
-    }
 
     return () => {
       unsub1();

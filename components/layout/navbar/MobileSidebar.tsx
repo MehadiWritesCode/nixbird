@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ChevronRight,
-  ChevronLeft,
-  ChevronDown,
-  LogIn,
-  User,
-} from "lucide-react";
+import { ChevronRight, ChevronLeft, LogIn, User } from "lucide-react";
 import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ROUTES } from "@/constants/routes";
@@ -39,9 +33,7 @@ export default function MobileSidebar({
   onUserClick,
   topOffset = 0,
 }: MobileSidebarProps) {
-  // Per-department accordion state: slug → open boolean
   const [openDepts, setOpenDepts] = useState<Record<string, boolean>>({});
-  // Per-department active gender
   const [deptGender, setDeptGender] = useState<Record<string, "men" | "women">>(
     {},
   );
@@ -78,28 +70,16 @@ export default function MobileSidebar({
       {({ handleClose }) => (
         <SwipeWrapper onClose={handleClose}>
           <nav
-            style={{
-              flex: 1,
-              overflowY: "auto",
-              overscrollBehavior: "contain",
-              scrollbarWidth: "none",
-            }}
+            className="flex-1 overflow-y-auto overscroll-contain"
+            style={{ scrollbarWidth: "none" }}
           >
             {/* Home */}
-            <div style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}>
+            <div className="border-b border-black/[0.07]">
               <Link
                 href={ROUTES.home}
                 onClick={handleClose}
                 aria-current={pathname === ROUTES.home ? "page" : undefined}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "18px 20px",
-                  fontSize: 14,
-                  color: "#1A1A18",
-                  textDecoration: "none",
-                }}
+                className="flex items-center justify-between px-5 py-[18px] text-[14px] text-[#1A1A18] no-underline"
               >
                 Home
               </Link>
@@ -113,35 +93,14 @@ export default function MobileSidebar({
                 gender === "men" ? dept.menCategories : dept.womenCategories;
 
               return (
-                <div
-                  key={dept.slug}
-                  style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}
-                >
+                <div key={dept.slug} className="border-b border-black/[0.07]">
                   <button
                     onClick={() => toggleDept(dept.slug)}
                     aria-expanded={isOpen}
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "18px 20px",
-                      fontSize: 14,
-                      color: "#1A1A18",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
+                    className="w-full flex items-center justify-between px-5 py-[18px] text-[14px] text-[#1A1A18] bg-transparent border-none cursor-pointer text-left"
                   >
                     {isOpen ? (
-                      <span
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 10,
-                        }}
-                      >
+                      <span className="flex items-center gap-[10px]">
                         <ChevronLeft size={17} strokeWidth={1.5} />
                         {dept.name}
                       </span>
@@ -162,54 +121,31 @@ export default function MobileSidebar({
                           height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
                           opacity: { duration: 0.2, ease: "easeOut" },
                         }}
-                        style={{ overflow: "hidden" }}
+                        className="overflow-hidden"
                       >
                         {/* Gender toggle */}
-                        <div
-                          style={{
-                            display: "flex",
-                            borderBottom: "1px solid rgba(0,0,0,0.07)",
-                          }}
-                        >
+                        <div className="flex border-b border-black/[0.07]">
                           {(["men", "women"] as const).map((g) => (
                             <button
                               key={g}
                               onClick={() => setGender(dept.slug, g)}
-                              style={{
-                                flex: 1,
-                                padding: "10px 0",
-                                fontSize: 10,
-                                letterSpacing: "0.16em",
-                                textTransform: "uppercase",
-                                fontWeight: 600,
-                                border: "none",
-                                cursor: "pointer",
-                                transition: "background 150ms, color 150ms",
-                                background:
-                                  gender === g ? "#1A1A18" : "transparent",
-                                color:
-                                  gender === g ? "#fff" : "rgba(0,0,0,0.35)",
-                              }}
+                              className={`flex-1 py-[10px] text-[10px] tracking-[0.16em] uppercase font-semibold border-none cursor-pointer transition-all duration-150 ${
+                                gender === g
+                                  ? "bg-[#1A1A18] text-white"
+                                  : "bg-transparent text-black/35"
+                              }`}
                             >
                               {g}
                             </button>
                           ))}
                         </div>
 
-                        <div
-                          style={{ display: "flex", flexDirection: "column" }}
-                        >
+                        <div className="flex flex-col">
                           {/* All */}
                           <Link
                             href={`/${dept.slug}/${gender}`}
                             onClick={handleClose}
-                            style={{
-                              padding: "18px 20px",
-                              fontSize: 14,
-                              color: "#1A1A18",
-                              textDecoration: "none",
-                              borderBottom: "1px solid rgba(0,0,0,0.07)",
-                            }}
+                            className="px-5 py-[18px] text-[14px] text-[#1A1A18] no-underline border-b border-black/[0.07]"
                           >
                             All {dept.name}&apos;s
                           </Link>
@@ -224,49 +160,22 @@ export default function MobileSidebar({
                                   cat.slug,
                                 )}
                                 onClick={handleClose}
-                                style={{
-                                  padding: "18px 20px",
-                                  fontSize: 14,
-                                  color: "#1A1A18",
-                                  textDecoration: "none",
-                                  borderBottom: "1px solid rgba(0,0,0,0.07)",
-                                }}
+                                className="px-5 py-[18px] text-[14px] text-[#1A1A18] no-underline border-b border-black/[0.07]"
                               >
                                 {cat.name}
                               </Link>
                             ))
                           ) : (
-                            <div
-                              style={{
-                                padding: "18px 20px",
-                                fontSize: 14,
-                                color: "rgba(0,0,0,0.3)",
-                                borderBottom: "1px solid rgba(0,0,0,0.07)",
-                              }}
-                            >
+                            <div className="px-5 py-[18px] text-[14px] text-black/30 border-b border-black/[0.07]">
                               No categories
                             </div>
                           )}
 
-                          <div
-                            style={{
-                              padding: "14px 20px",
-                              borderBottom: "1px solid rgba(0,0,0,0.07)",
-                            }}
-                          >
+                          <div className="px-5 py-[14px] border-b border-black/[0.07]">
                             <Link
                               href={`/${dept.slug}/${gender}`}
                               onClick={handleClose}
-                              style={{
-                                fontSize: 10,
-                                fontWeight: 600,
-                                letterSpacing: "0.14em",
-                                textTransform: "uppercase",
-                                color: "#1A1A18",
-                                textDecoration: "none",
-                                borderBottom: "1px solid #1A1A18",
-                                paddingBottom: 2,
-                              }}
+                              className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#1A1A18] no-underline border-b border-[#1A1A18] pb-[2px]"
                             >
                               View all →
                             </Link>
@@ -286,58 +195,23 @@ export default function MobileSidebar({
                 (pathname === link.href ||
                   pathname.startsWith(link.href + "/"));
               return (
-                <div
-                  key={link.label}
-                  style={{ borderBottom: "1px solid rgba(0,0,0,0.07)" }}
-                >
+                <div key={link.label} className="border-b border-black/[0.07]">
                   {link.active ? (
                     <Link
                       href={link.href}
                       onClick={handleClose}
                       aria-current={isActive ? "page" : undefined}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "18px 20px",
-                        fontSize: 14,
-                        color: "#1A1A18",
-                        textDecoration: "none",
-                      }}
+                      className="flex items-center justify-between px-5 py-[18px] text-[14px] text-[#1A1A18] no-underline"
                     >
                       {link.label}
                       <ChevronRight size={17} strokeWidth={1.5} />
                     </Link>
                   ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "18px 20px",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 14,
-                          color: "rgba(0,0,0,0.25)",
-                          userSelect: "none",
-                        }}
-                      >
+                    <div className="flex items-center gap-[10px] px-5 py-[18px]">
+                      <span className="text-[14px] text-black/25 select-none">
                         {link.label}
                       </span>
-                      <span
-                        style={{
-                          fontSize: 8,
-                          fontWeight: 600,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.1em",
-                          color: "#92400E",
-                          background: "#FFFBEB",
-                          padding: "3px 6px",
-                          lineHeight: 1,
-                        }}
-                      >
+                      <span className="text-[8px] font-semibold uppercase tracking-[0.1em] text-amber-800 bg-amber-50 px-[6px] py-[3px] leading-none">
                         Soon
                       </span>
                     </div>
@@ -348,45 +222,16 @@ export default function MobileSidebar({
           </nav>
 
           {/* Account — pinned bottom */}
-          <div
-            style={{
-              flexShrink: 0,
-              padding: 20,
-              borderTop: "1px solid rgba(0,0,0,0.07)",
-              background: "#fff",
-            }}
-          >
+          <div className="shrink-0 p-5 border-t border-black/[0.07] bg-white">
             {loading ? (
-              <div
-                style={{
-                  width: "100%",
-                  height: 50,
-                  background: "#F2F0EC",
-                  borderRadius: 4,
-                }}
-              />
+              <div className="w-full h-[50px] bg-[#F2F0EC] rounded" />
             ) : (
               <button
                 onClick={() => {
                   handleClose();
                   onUserClick();
                 }}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 10,
-                  background: "#1A1A18",
-                  color: "#fff",
-                  fontSize: 11,
-                  letterSpacing: "0.16em",
-                  textTransform: "uppercase",
-                  fontWeight: 500,
-                  padding: "14px 0",
-                  border: "none",
-                  cursor: "pointer",
-                }}
+                className="w-full flex items-center justify-center gap-[10px] bg-[#1A1A18] text-white text-[11px] tracking-[0.16em] uppercase font-medium py-[14px] border-none cursor-pointer"
               >
                 {user ? (
                   <>
@@ -427,12 +272,7 @@ function SwipeWrapper({
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        flex: 1,
-        minHeight: 0,
-      }}
+      className="flex flex-col flex-1 min-h-0"
     >
       {children}
     </div>

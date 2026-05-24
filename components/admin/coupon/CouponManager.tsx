@@ -16,7 +16,7 @@ import type {
   FormState,
 } from "@/types/couponTypes";
 import { EMPTY_FORM, normaliseRows, isExpired } from "@/lib/utils/Coupon";
-import { CouponTableRow } from "./CouponComponents";
+import { CouponTableRow } from "../ui/CouponComponents";
 import { CouponForm } from "./CouponForm";
 
 export default function AdminCouponsPage() {

@@ -14,12 +14,12 @@ import {
 } from "@/lib/validator/address";
 
 import { placeOrder } from "@/lib/actions/userActions/placeOrder";
-import { AddressSection } from "./checkoutAddress/AddressSection";
+import { AddressSection } from "./address/AddressSection";
 import { PaymentSection } from "./checkoutSections/PaymentSection";
 import { NotesSection } from "./checkoutSections/NotesSection";
 import { OrderSummary } from "./checkoutSections/OrderSummary";
 import { SuccessScreen } from "./ui/SuccessScreen";
-import CouponInput from "./checkoutSections/CuponInput";
+import CouponInput from "./checkoutSections/CouponInput";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 

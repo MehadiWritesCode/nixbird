@@ -1,8 +1,8 @@
-'use client'
+"use client";
 
-import dynamic from 'next/dynamic'
+import dynamic from "next/dynamic";
 
-const CartPage = dynamic(() => import('./CartPage'), {
+const CartPage = dynamic(() => import("./CartPage"), {
   ssr: false,
   loading: () => (
     <div className="bg-white min-h-screen">
@@ -23,8 +23,8 @@ const CartPage = dynamic(() => import('./CartPage'), {
       </div>
     </div>
   ),
-})
+});
 
 export default function CartWrapper() {
-  return <CartPage />
+  return <CartPage />;
 }

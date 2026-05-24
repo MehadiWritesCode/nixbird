@@ -1,21 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { X, Minus, Plus, ArrowRight, ShoppingBag } from "lucide-react";
+import { X } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useCartStore } from "@/store/cartStore";
 import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 import DrawerTransition from "@/components/ui/shared/DrawerTransition";
+import { CartDrawerEmptyState } from "./ui/drawer/CartDrawerEmptyState";
+import { CartDrawerItem } from "./ui/drawer/CartDrawerItem";
+import { CartDrawerFooter } from "./ui/drawer/CartDrawerFooter";
 
 const CLOSE_ANIMATION_MS = 400;
-
-function isValidCssColor(color: string): boolean {
-  if (typeof window === "undefined") return false;
-  return CSS.supports("color", color);
-}
 
 type CartDrawerProps = {
   open: boolean;
@@ -24,7 +20,6 @@ type CartDrawerProps = {
 
 export default function CartDrawer({ open, onClose }: CartDrawerProps) {
   const router = useRouter();
-
   const {
     items,
     removeItem,
@@ -34,10 +29,8 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
     totalPrice,
   } = useCartStore();
 
-  const subtotal = totalPrice();
-  const total = subtotal;
+  const total = totalPrice();
 
-  // Body scroll lock
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -74,12 +67,10 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
     >
       {({ handleClose }) => (
         <SwipeWrapper onClose={handleClose}>
-          {/* Swipe hint — mobile only */}
           <div className="flex justify-center pt-3 pb-1 sm:hidden shrink-0">
             <div className="w-9 h-[3px] rounded-full bg-black/10" />
           </div>
 
-          {/* Header */}
           <div className="flex items-center justify-between px-6 py-3 border-b border-black/10 shrink-0">
             <h2
               className="text-[18px] font-normal text-black leading-none"
@@ -97,194 +88,29 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
           </div>
 
           {items.length === 0 ? (
-            <EmptyState onClose={handleClose} />
+            <CartDrawerEmptyState onClose={handleClose} />
           ) : (
             <>
-              {/* Items list */}
               <div className="flex-1 overflow-y-auto overscroll-contain">
                 <div className="divide-y divide-black/10">
-                  {items.map((item) => {
-                    const atMax =
-                      item.maxQty != null
-                        ? item.quantity >= item.maxQty
-                        : false;
-                    const swatchColor = isValidCssColor(item.color)
-                      ? item.color
-                      : undefined;
-
-                    const productHref = ROUTES.product(
-                      item.department,
-                      item.gender,
-                      item.category,
-                      item.slug,
-                    );
-
-                    return (
-                      <div
-                        key={`${item.id}-${item.size}-${item.color}`}
-                        className="flex gap-4 px-6 py-4 group"
-                      >
-                        <Link
-                          href={productHref}
-                          onClick={handleClose}
-                          className="shrink-0"
-                          tabIndex={-1}
-                          aria-hidden="true"
-                        >
-                          <div className="relative w-[72px] h-[90px] bg-black/5 overflow-hidden">
-                            {item.image ? (
-                              <Image
-                                src={item.image}
-                                alt=""
-                                fill
-                                className="object-cover group-hover:scale-[1.04] transition-transform duration-500"
-                                sizes="72px"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[9px] uppercase text-black/40">
-                                No image
-                              </div>
-                            )}
-                          </div>
-                        </Link>
-
-                        <div className="flex-1 min-w-0 flex flex-col gap-1 pt-0.5">
-                          <Link
-                            href={productHref}
-                            onClick={handleClose}
-                            className="text-[13px] text-black hover:opacity-50 transition-opacity leading-snug line-clamp-2 font-medium"
-                          >
-                            {item.name}
-                          </Link>
-
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[11px] text-black/70">
-                              {item.size}
-                            </span>
-                            <span className="text-black/25 select-none">·</span>
-                            <span className="flex items-center gap-1 text-[11px] text-black/70">
-                              {swatchColor ? (
-                                <span
-                                  className="w-2 h-2 rounded-full border border-black/20 shrink-0"
-                                  style={{ backgroundColor: swatchColor }}
-                                  aria-hidden="true"
-                                />
-                              ) : (
-                                <span
-                                  className="w-2 h-2 rounded-full bg-black/15 border border-black/20 shrink-0"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              <span className="capitalize">{item.color}</span>
-                            </span>
-                          </div>
-
-                          <span className="text-[14px] font-semibold text-black tabular-nums">
-                            ৳{(item.price * item.quantity).toLocaleString()}
-                          </span>
-
-                          <div className="flex items-center gap-2.5 mt-1">
-                            <div
-                              className="inline-flex items-center border border-black/20"
-                              role="group"
-                              aria-label={`Quantity for ${item.name}`}
-                            >
-                              <button
-                                onClick={() =>
-                                  decreaseQuantity(
-                                    item.id,
-                                    item.size,
-                                    item.color,
-                                  )
-                                }
-                                aria-label={`Decrease quantity of ${item.name}`}
-                                className="w-7 h-7 flex items-center justify-center text-black hover:bg-black/5 transition-all"
-                              >
-                                <Minus size={9} strokeWidth={2} />
-                              </button>
-                              <span
-                                className="w-8 text-center text-[12px] text-black font-semibold border-x border-black/20 leading-7 tabular-nums select-none"
-                                aria-live="polite"
-                                aria-label={`Quantity: ${item.quantity}`}
-                              >
-                                {item.quantity}
-                              </span>
-                              <button
-                                onClick={() =>
-                                  increaseQuantity(
-                                    item.id,
-                                    item.size,
-                                    item.color,
-                                  )
-                                }
-                                disabled={atMax}
-                                aria-label={`Increase quantity of ${item.name}`}
-                                aria-disabled={atMax}
-                                className={`w-7 h-7 flex items-center justify-center transition-all ${
-                                  atMax
-                                    ? "text-black/20 cursor-not-allowed"
-                                    : "text-black hover:bg-black/5"
-                                }`}
-                              >
-                                <Plus size={9} strokeWidth={2} />
-                              </button>
-                            </div>
-                            {atMax && (
-                              <span
-                                className="text-[9.5px] text-black uppercase font-medium tracking-wider"
-                                role="status"
-                              >
-                                Max
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() =>
-                            removeItem(item.id, item.size, item.color)
-                          }
-                          aria-label={`Remove ${item.name} from cart`}
-                          className="w-8 h-8 flex items-center justify-center text-red-500 hover:bg-red-500 transition-all shrink-0 mt-0.5 rounded-sm"
-                        >
-                          <X size={16} strokeWidth={2} />
-                        </button>
-                      </div>
-                    );
-                  })}
+                  {items.map((item) => (
+                    <CartDrawerItem
+                      key={`${item.id}-${item.size}-${item.color}`}
+                      item={item}
+                      onRemove={removeItem}
+                      onIncrease={increaseQuantity}
+                      onDecrease={decreaseQuantity}
+                      onClose={handleClose}
+                    />
+                  ))}
                 </div>
               </div>
-
-              {/* Footer */}
-              <div className="px-6 pt-4 pb-6 border-t border-black/10 shrink-0 space-y-3">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[12px] text-black">
-                    Total ({totalItems()}{" "}
-                    {totalItems() === 1 ? "item" : "items"})
-                  </span>
-                  <span
-                    className="text-[28px] font-normal text-black tabular-nums leading-none"
-                    style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
-                  >
-                    ৳{total.toLocaleString()}
-                  </span>
-                </div>
-
-                <button
-                  onClick={goCheckout}
-                  className="w-full bg-black hover:bg-black/85 active:scale-[0.99] text-white text-[11px] tracking-[0.2em] uppercase py-4 flex items-center justify-center gap-2 transition-all duration-150 font-semibold mt-1"
-                >
-                  Checkout
-                  <ArrowRight size={12} strokeWidth={2} />
-                </button>
-
-                <button
-                  onClick={goFullCart}
-                  className="w-full border border-black/20 hover:border-black text-black text-[10px] tracking-[0.16em] uppercase py-3 transition-all duration-200 font-medium"
-                >
-                  View Full Cart
-                </button>
-              </div>
+              <CartDrawerFooter
+                total={total}
+                itemCount={totalItems()}
+                onCheckout={goCheckout}
+                onViewCart={goFullCart}
+              />
             </>
           )}
         </SwipeWrapper>
@@ -293,7 +119,6 @@ export default function CartDrawer({ open, onClose }: CartDrawerProps) {
   );
 }
 
-// ─── Swipe wrapper ────────────────────────────────────────────────────────────
 function SwipeWrapper({
   children,
   onClose,
@@ -334,33 +159,6 @@ function SwipeWrapper({
       }}
     >
       {children}
-    </div>
-  );
-}
-
-// ─── Empty state ──────────────────────────────────────────────────────────────
-function EmptyState({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-6 px-8 text-center">
-      <div className="w-14 h-14 border border-black/15 flex items-center justify-center">
-        <ShoppingBag size={20} strokeWidth={1} className="text-black" />
-      </div>
-      <div>
-        <p
-          className="text-[28px] font-normal text-black leading-tight mb-1"
-          style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
-        >
-          Bag is empty
-        </p>
-        <p className="text-[12px] text-black/60">Add something you love</p>
-      </div>
-      <button
-        onClick={onClose}
-        className="inline-flex items-center gap-2 text-[10.5px] tracking-[0.18em] uppercase text-white bg-black hover:bg-black/80 px-8 py-3.5 transition-colors duration-200 font-semibold"
-      >
-        Continue Shopping
-        <ArrowRight size={11} strokeWidth={2} />
-      </button>
     </div>
   );
 }

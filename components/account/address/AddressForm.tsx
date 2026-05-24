@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import LocationSelector from "@/components/ui/shared/LocationSelector";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
-import type { AddressFormState, AddressErrors, AddressLabel } from "../types";
+import type {
+  AddressFormState,
+  AddressErrors,
+  AddressLabel,
+} from "../types/types";
 
 // ─── Floating Input ────────────────────────────────────────────────────────────
 

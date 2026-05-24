@@ -10,16 +10,17 @@ type Props = FilterPanelProps & {
   open: boolean;
   onClose: () => void;
   filteredCount: number;
-  /** Pixel offset from top — pass navbar height so drawer starts below navbar */
   topOffset?: number;
 };
 
-/** Detect if we're on a desktop (md breakpoint = 768px) */
 function useIsDesktop() {
-  const [isDesktop, setIsDesktop] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(min-width: 768px)").matches
+      : false,
+  );
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
     const handler = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);

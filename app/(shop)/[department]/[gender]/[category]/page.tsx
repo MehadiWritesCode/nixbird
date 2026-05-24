@@ -2,7 +2,7 @@ export const revalidate = 3600;
 
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import ProductGrid from "@/components/product/ProductGridSections/ProductGrid";
+import ProductGrid from "@/components/product/ProductGrid/ProductGrid";
 import { getProductsByCategory } from "@/lib/queries/products";
 import { getCategoriesByDepartmentAndGender } from "@/lib/queries/categories";
 import { getCategoriesStatic } from "@/lib/queries/categories";

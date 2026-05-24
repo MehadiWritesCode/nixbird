@@ -1,6 +1,6 @@
 "use client";
 
-import { Toggle, Field } from "./CouponComponents";
+import { Toggle, Field } from "../ui/CouponComponents";
 import { inputCls, selectCls, randomCode } from "@/lib/utils/Coupon";
 import type { FormState, DiscountType, CouponType } from "@/types/couponTypes";
 

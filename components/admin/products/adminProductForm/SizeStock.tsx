@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { SIZES } from "../hooks/admin-hooks/useProductForm";
+import { SIZES } from "../../hooks/admin-hooks/useProductForm";
 
 interface Variant {
   size: string;

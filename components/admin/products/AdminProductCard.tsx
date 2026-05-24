@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { AdminProduct } from "@/lib/queries/admin";
 import { ROUTES } from "@/constants/routes";
-import type { ProductHandlers, Variant } from "./adminProductClient.types";
+import type { ProductHandlers, Variant } from "../types/adminProduct";
 import VariantPanel from "./VariantsPanel";
 
 // ── ActionButtons ────────────────────────────────────────────────────────────

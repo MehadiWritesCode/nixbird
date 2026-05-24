@@ -1,16 +1,29 @@
 "use client";
 
 import {
-  ShoppingBag, ClipboardList, Users, TrendingUp, ArrowRight, Clock,
+  ShoppingBag,
+  ClipboardList,
+  Users,
+  TrendingUp,
+  ArrowRight,
+  Clock,
 } from "lucide-react";
 import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
 } from "recharts";
 import { DashboardStats, RecentOrder } from "@/lib/queries/admin";
-import AdminNotifications from "./AdminNotification";
+import AdminNotifications from "./ui/AdminNotification";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "#f59e0b",
@@ -66,11 +79,12 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 bg-stone-50 min-h-screen">
-
       {/* Header */}
       <div className="mb-6 sm:mb-8 flex items-start justify-between">
         <div>
-          <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">Overview</p>
+          <p className="text-[10px] tracking-[0.2em] uppercase text-stone-400 mb-1">
+            Overview
+          </p>
           <h1 className="text-[24px] sm:text-[28px] font-light text-stone-800 tracking-wide">
             Dashboard
           </h1>
@@ -91,8 +105,13 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
               className="bg-white border border-stone-200 p-4 sm:p-5 hover:shadow-sm transition-shadow duration-200 group"
             >
               <div className="flex items-start justify-between mb-3 sm:mb-4">
-                <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-sm flex items-center justify-center ${card.color}`}>
-                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
+                <div
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-sm flex items-center justify-center ${card.color}`}
+                >
+                  <Icon
+                    className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                    strokeWidth={1.5}
+                  />
                 </div>
                 <ArrowRight
                   className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-stone-300 group-hover:text-stone-600 group-hover:translate-x-0.5 transition-all duration-200"
@@ -112,13 +131,16 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
-
         {/* Bar Chart */}
         <div className="xl:col-span-2 bg-white border border-stone-200 p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4 sm:mb-6">
             <div>
-              <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">Overview</p>
-              <h2 className="text-[16px] sm:text-[18px] font-light text-stone-800">Orders by Status</h2>
+              <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">
+                Overview
+              </p>
+              <h2 className="text-[16px] sm:text-[18px] font-light text-stone-800">
+                Orders by Status
+              </h2>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={200}>
@@ -133,8 +155,12 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                 tickFormatter={(v) => {
                   // Shorten labels on small screens
                   const short: Record<string, string> = {
-                    pending: "Pend", confirmed: "Conf", processing: "Proc",
-                    shipped: "Ship", delivered: "Deliv", cancelled: "Canc",
+                    pending: "Pend",
+                    confirmed: "Conf",
+                    processing: "Proc",
+                    shipped: "Ship",
+                    delivered: "Deliv",
+                    cancelled: "Canc",
                   };
                   return short[v] ?? STATUS_LABELS[v] ?? v;
                 }}
@@ -154,12 +180,18 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                   fontSize: "12px",
                   boxShadow: "none",
                 }}
-                formatter={(value, name) => [value, STATUS_LABELS[name as string] ?? name]}
+                formatter={(value, name) => [
+                  value,
+                  STATUS_LABELS[name as string] ?? name,
+                ]}
                 labelFormatter={(label) => STATUS_LABELS[label] ?? label}
               />
               <Bar dataKey="count" radius={[2, 2, 0, 0]}>
                 {stats.statusCounts.map((entry) => (
-                  <Cell key={entry.status} fill={STATUS_COLORS[entry.status] ?? "#a8a29e"} />
+                  <Cell
+                    key={entry.status}
+                    fill={STATUS_COLORS[entry.status] ?? "#a8a29e"}
+                  />
                 ))}
               </Bar>
             </BarChart>
@@ -169,8 +201,12 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
         {/* Pie Chart */}
         <div className="bg-white border border-stone-200 p-4 sm:p-6">
           <div className="mb-4 sm:mb-6">
-            <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">Distribution</p>
-            <h2 className="text-[16px] sm:text-[18px] font-light text-stone-800">Order Status</h2>
+            <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">
+              Distribution
+            </p>
+            <h2 className="text-[16px] sm:text-[18px] font-light text-stone-800">
+              Order Status
+            </h2>
           </div>
 
           {pieData.length > 0 ? (
@@ -189,12 +225,22 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                       strokeWidth={0}
                     >
                       {pieData.map((entry) => (
-                        <Cell key={entry.status} fill={STATUS_COLORS[entry.status] ?? "#a8a29e"} />
+                        <Cell
+                          key={entry.status}
+                          fill={STATUS_COLORS[entry.status] ?? "#a8a29e"}
+                        />
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ border: "1px solid #e7e5e4", fontSize: "12px", boxShadow: "none" }}
-                      formatter={(value, name) => [value, STATUS_LABELS[name as string] ?? name]}
+                      contentStyle={{
+                        border: "1px solid #e7e5e4",
+                        fontSize: "12px",
+                        boxShadow: "none",
+                      }}
+                      formatter={(value, name) => [
+                        value,
+                        STATUS_LABELS[name as string] ?? name,
+                      ]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -203,19 +249,31 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
               {/* Legend */}
               <div className="flex flex-col gap-1.5 sm:gap-2 flex-1 sm:mt-2 w-full">
                 {pieData.map((entry) => (
-                  <div key={entry.status} className="flex items-center justify-between">
+                  <div
+                    key={entry.status}
+                    className="flex items-center justify-between"
+                  >
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full shrink-0" style={{ background: STATUS_COLORS[entry.status] }} />
-                      <span className="text-[11px] text-stone-500 capitalize">{STATUS_LABELS[entry.status]}</span>
+                      <div
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ background: STATUS_COLORS[entry.status] }}
+                      />
+                      <span className="text-[11px] text-stone-500 capitalize">
+                        {STATUS_LABELS[entry.status]}
+                      </span>
                     </div>
-                    <span className="text-[11px] font-medium text-stone-700">{entry.count}</span>
+                    <span className="text-[11px] font-medium text-stone-700">
+                      {entry.count}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
             <div className="flex items-center justify-center h-40">
-              <p className="text-[12px] text-stone-300 tracking-wide">No orders yet</p>
+              <p className="text-[12px] text-stone-300 tracking-wide">
+                No orders yet
+              </p>
             </div>
           )}
         </div>
@@ -225,21 +283,30 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
       <div className="bg-white border border-stone-200 p-4 sm:p-6">
         <div className="flex items-center justify-between mb-4 sm:mb-5">
           <div>
-            <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">Latest</p>
-            <h2 className="text-[16px] sm:text-[18px] font-light text-stone-800">Recent Orders</h2>
+            <p className="text-[10px] tracking-[0.16em] uppercase text-stone-400 mb-1">
+              Latest
+            </p>
+            <h2 className="text-[16px] sm:text-[18px] font-light text-stone-800">
+              Recent Orders
+            </h2>
           </div>
           <Link
             href={ROUTES.adminOrders}
             className="flex items-center gap-1.5 text-[11px] tracking-[0.1em] uppercase text-stone-400 hover:text-stone-700 transition-colors group"
           >
             View All
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.5} />
+            <ArrowRight
+              className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
+              strokeWidth={1.5}
+            />
           </Link>
         </div>
 
         {stats.recentOrders.length === 0 ? (
           <div className="py-12 text-center">
-            <p className="text-[12px] text-stone-300 tracking-wide">No orders yet</p>
+            <p className="text-[12px] text-stone-300 tracking-wide">
+              No orders yet
+            </p>
           </div>
         ) : (
           <>
@@ -248,16 +315,24 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-stone-100">
-                    {["Order ID", "Customer", "Status", "Total", "Date"].map((h) => (
-                      <th key={h} className="text-left pb-3 text-[10px] tracking-[0.14em] uppercase text-stone-400 font-normal">
-                        {h}
-                      </th>
-                    ))}
+                    {["Order ID", "Customer", "Status", "Total", "Date"].map(
+                      (h) => (
+                        <th
+                          key={h}
+                          className="text-left pb-3 text-[10px] tracking-[0.14em] uppercase text-stone-400 font-normal"
+                        >
+                          {h}
+                        </th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
                   {stats.recentOrders.map((order: RecentOrder) => (
-                    <tr key={order.id} className="border-b border-stone-50 hover:bg-stone-50 transition-colors">
+                    <tr
+                      key={order.id}
+                      className="border-b border-stone-50 hover:bg-stone-50 transition-colors"
+                    >
                       <td className="py-3.5 pr-4">
                         <Link
                           href={`/admin/orders/${order.id}`}
@@ -267,7 +342,9 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                         </Link>
                       </td>
                       <td className="py-3.5 pr-4">
-                        <span className="text-[13px] text-stone-600">{order.profiles?.full_name ?? "Guest"}</span>
+                        <span className="text-[13px] text-stone-600">
+                          {order.profiles?.full_name ?? "Guest"}
+                        </span>
                       </td>
                       <td className="py-3.5 pr-4">
                         <span
@@ -277,7 +354,8 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                             color: STATUS_COLORS[order.status ?? "pending"],
                           }}
                         >
-                          {STATUS_LABELS[order.status ?? "pending"] ?? order.status}
+                          {STATUS_LABELS[order.status ?? "pending"] ??
+                            order.status}
                         </span>
                       </td>
                       <td className="py-3.5 pr-4">
@@ -289,9 +367,14 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                         <div className="flex items-center gap-1.5 text-[12px] text-stone-400">
                           <Clock className="w-3 h-3" strokeWidth={1.5} />
                           {order.created_at
-                            ? new Date(order.created_at).toLocaleDateString("en-US", {
-                                day: "numeric", month: "short", year: "numeric",
-                              })
+                            ? new Date(order.created_at).toLocaleDateString(
+                                "en-US",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )
                             : "—"}
                         </div>
                       </td>
@@ -331,14 +414,19 @@ export default function DashboardClient({ stats }: { stats: DashboardStats }) {
                           color: STATUS_COLORS[order.status ?? "pending"],
                         }}
                       >
-                        {STATUS_LABELS[order.status ?? "pending"] ?? order.status}
+                        {STATUS_LABELS[order.status ?? "pending"] ??
+                          order.status}
                       </span>
                       <div className="flex items-center gap-1 text-[11px] text-stone-400">
                         <Clock className="w-3 h-3" strokeWidth={1.5} />
                         {order.created_at
-                          ? new Date(order.created_at).toLocaleDateString("en-US", {
-                              day: "numeric", month: "short",
-                            })
+                          ? new Date(order.created_at).toLocaleDateString(
+                              "en-US",
+                              {
+                                day: "numeric",
+                                month: "short",
+                              },
+                            )
                           : "—"}
                       </div>
                     </div>

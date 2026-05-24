@@ -2,7 +2,7 @@
 
 import { Edit, Trash2 } from "lucide-react";
 import { AdminProduct } from "@/lib/queries/admin";
-import type { Variant, EditingVariant } from "./adminProductClient.types";
+import type { Variant, EditingVariant } from "../types/adminProduct";
 
 interface Props {
   product: AdminProduct;

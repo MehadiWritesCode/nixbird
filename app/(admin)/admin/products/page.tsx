@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import { getAdminProducts } from "@/lib/queries/admin";
-import AdminProductsClient from "@/components/admin/AdminProductClients/AdminProductsClient";
+import AdminProductsClient from "@/components/admin/products/ProductManager";
 
 export const metadata: Metadata = {
   title: "Products — Admin",

@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import { getAdminOrders } from "@/lib/queries/admin";
-import AdminOrdersClient from "@/components/admin/adminClients/AdminOrdersClient";
+import AdminOrdersClient from "@/components/admin/orders/OrderManager";
 
 export const metadata: Metadata = {
   title: "Orders — Admin",

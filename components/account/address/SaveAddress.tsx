@@ -2,7 +2,7 @@ import { MapPin, Plus } from "lucide-react";
 import { useRef, useEffect } from "react";
 import { UserAddress } from "@/lib/queries/account";
 import type { LocationState } from "@/hooks/useBangladeshLocation";
-import type { AddressFormState, AddressErrors } from "../types";
+import type { AddressFormState, AddressErrors } from "../types/types";
 import { AddressCard } from "./AddressCard";
 import { AddressForm } from "./AddressForm";
 

@@ -6,7 +6,7 @@ import {
   getAdminCategories,
   getAdminDepartments,
 } from "@/lib/queries/admin";
-import ProductForm from "@/components/admin/adminProductForrm/ProductForm";
+import ProductForm from "@/components/admin/products/adminProductForm/ProductForm";
 
 type Props = {
   params: Promise<{ id: string }>;

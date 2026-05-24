@@ -12,8 +12,8 @@ import {
   updateVariantStock,
   deleteVariant,
 } from "@/lib/queries/admin";
-import type { EditingVariant, Variant } from "./adminProductClient.types";
-import { ActionButtons, ProductCard } from "./AdminProductClientCard";
+import type { EditingVariant, Variant } from "../types/adminProduct";
+import { ActionButtons, ProductCard } from "./AdminProductCard";
 import VariantPanel from "./VariantsPanel";
 
 type Props = { products: AdminProduct[] };

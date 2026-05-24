@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useCoupon } from "../hooks/useCupon";
 
 interface Props {
   userId: string;
@@ -10,84 +9,22 @@ interface Props {
   onCouponRemoved: () => void;
 }
 
-interface ValidateCouponResult {
-  valid: boolean;
-  error?: string;
-  coupon_id: string;
-  discount_amount: number;
-  discount_type: string;
-  discount_value: number;
-  description?: string | null;
-}
-
-interface AppliedCoupon {
-  coupon_id: string;
-  code: string;
-  discount_amount: number;
-  discount_type: string;
-  discount_value: number;
-  description: string | null;
-}
-
 export default function CouponInput({
   userId,
   orderTotal,
   onCouponApplied,
   onCouponRemoved,
 }: Props) {
-  const [code, setCode] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [applied, setApplied] = useState<AppliedCoupon | null>(null);
-
-  const handleApply = async () => {
-    if (!code.trim()) {
-      setError("Please enter a coupon code");
-      return;
-    }
-    setError(null);
-    setLoading(true);
-
-    const supabase = createClient();
-    const { data, error: rpcError } = await supabase.rpc("validate_coupon", {
-      p_coupon_code: code.trim().toUpperCase(),
-      p_user_id: userId,
-      p_order_total: orderTotal,
-    });
-
-    setLoading(false);
-
-    if (rpcError || !data) {
-      setError("Something went wrong. Please try again.");
-      return;
-    }
-
-    const result = data as unknown as ValidateCouponResult;
-
-    if (!result.valid) {
-      setError(result.error ?? "Invalid coupon");
-      return;
-    }
-
-    const coupon: AppliedCoupon = {
-      coupon_id: result.coupon_id,
-      code: code.trim().toUpperCase(),
-      discount_amount: result.discount_amount,
-      discount_type: result.discount_type,
-      discount_value: result.discount_value,
-      description: result.description ?? null,
-    };
-
-    setApplied(coupon);
-    onCouponApplied(coupon.coupon_id, coupon.discount_amount);
-  };
-
-  const handleRemove = () => {
-    setApplied(null);
-    setCode("");
-    setError(null);
-    onCouponRemoved();
-  };
+  const {
+    code,
+    setCode,
+    loading,
+    error,
+    setError,
+    applied,
+    applyCoupon,
+    removeCoupon,
+  } = useCoupon({ userId, orderTotal, onCouponApplied, onCouponRemoved });
 
   // ── Applied state ──────────────────────────────────────────
   if (applied) {
@@ -119,7 +56,7 @@ export default function CouponInput({
             </p>
           </div>
           <button
-            onClick={handleRemove}
+            onClick={removeCoupon}
             className="flex-shrink-0 border border-green-200 bg-transparent text-red-500 text-xs font-semibold px-2.5 py-1.5 hover:bg-green-100 transition-colors"
           >
             ✕ Remove
@@ -156,7 +93,7 @@ export default function CouponInput({
               setCode(e.target.value.toUpperCase());
               setError(null);
             }}
-            onKeyDown={(e) => e.key === "Enter" && handleApply()}
+            onKeyDown={(e) => e.key === "Enter" && applyCoupon()}
             className="w-full h-11 border border-neutral-200 bg-neutral-50 pl-9 pr-3
               text-sm font-bold tracking-widest font-mono text-neutral-900
               outline-none focus:border-neutral-400 focus:bg-white transition-colors"
@@ -165,7 +102,7 @@ export default function CouponInput({
 
         {/* Apply button */}
         <button
-          onClick={handleApply}
+          onClick={applyCoupon}
           disabled={loading}
           className="h-11 px-4 bg-neutral-900 text-white text-sm font-semibold
             whitespace-nowrap hover:bg-neutral-700 disabled:opacity-50

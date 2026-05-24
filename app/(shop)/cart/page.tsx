@@ -1,11 +1,11 @@
-import { Metadata } from 'next'
-import CartWrapper from '@/components/cart/CartWrapper'
+import { Metadata } from "next";
+import CartWrapper from "@/components/cart/CartWrapper";
 
 export const metadata: Metadata = {
-  title: 'Cart',
+  title: "Cart",
   robots: { index: false },
-}
+};
 
 export default function Cart() {
-  return <CartWrapper />
+  return <CartWrapper />;
 }

@@ -20,7 +20,7 @@ import {
   type ToastType,
   type AddressFormState,
   type AddressErrors,
-} from "../types";
+} from "../types/types";
 import {
   saveProfileAction,
   uploadAvatarAction,
@@ -28,7 +28,7 @@ import {
   deleteAddressAction,
   setDefaultAddressAction,
 } from "@/lib/actions/userActions/userProfile";
-import MyCouponsSection from "../coupon/MyCouponsSection";
+import MyCouponsSection from "../coupon/Coupons";
 import OrdersClient from "../userOrders/OrdersClient";
 
 type Props = {
