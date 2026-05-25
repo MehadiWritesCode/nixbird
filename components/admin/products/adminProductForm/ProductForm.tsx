@@ -7,7 +7,7 @@ import { Tables } from "@/types/database.types";
 import ImageUpload from "./ImageUpload";
 import SizeStock from "./SizeStock";
 import ProductFormSidebar from "./ProductFormSidebar";
-import { useProductForm } from "../../hooks/admin-hooks/useProductForm";
+import { useProductForm } from "../../hooks/useProductForm";
 
 type Category = Pick<
   Tables<"categories">,

@@ -12,6 +12,7 @@ import ProductDetail from "@/components/product/ProductDetails/ProductDetails";
 import SimilarProducts from "@/components/product/ProductDetails/SimilarProducts";
 import SimilarProductsSkeleton from "@/components/product/ui/SimilarProductSkeleton";
 import RecentlyViewed from "@/components/product/ProductDetails/RecentlyViewed";
+import ProductFloatingContact from "@/components/product/ProductDetails/ProductFloatingContact";
 
 type Props = {
   params: Promise<{
@@ -136,7 +137,11 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="bg-white">
       <ProductDetail product={product} canonicalUrl={canonicalUrl} />
-
+      <ProductFloatingContact
+        name={product.name}
+        url={canonicalUrl}
+        price={product.price}
+      />
       <Suspense fallback={<SimilarProductsSkeleton />}>
         <SimilarProductsSection
           categorySlug={product.categories?.slug ?? ""}

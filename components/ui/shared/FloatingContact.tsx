@@ -2,14 +2,20 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   motion,
   useMotionValue,
   animate,
   AnimatePresence,
 } from "framer-motion";
+import { useCartStore } from "@/store/cartStore";
+import type { CartItem } from "@/store/cartStore";
 
-const WHATSAPP_NUMBER = "8801724953889";
+// ─── Config ───────────────────────────────────────────────────────────────────
+
+const WHATSAPP_NUMBER =
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "8801724953889";
 const MESSENGER_PAGE = "YOUR_PAGE";
 const EMAIL_ADDRESS = "nixbird.fashion@gmail.com";
 
@@ -18,6 +24,132 @@ const EDGE_MARGIN = 16;
 const DRAG_THRESHOLD = 6;
 
 type Side = "left" | "right";
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type PageType =
+  | "home"
+  | "product"
+  | "checkout"
+  | "cart"
+  | "wishlist"
+  | "hidden"
+  | "default";
+
+export interface ProductContext {
+  name: string;
+  url: string;
+  price?: number;
+}
+
+interface PageContext {
+  type: PageType;
+  product?: ProductContext;
+}
+
+// ─── Page context hook ────────────────────────────────────────────────────────
+
+function usePageContext(productData?: ProductContext): PageContext {
+  const pathname = usePathname();
+
+  if (pathname === "/") return { type: "home" };
+  if (pathname.includes("/checkout")) return { type: "checkout" };
+  if (pathname.includes("/cart")) return { type: "cart" };
+  if (pathname.includes("/wishlist")) return { type: "wishlist" };
+  if (productData) return { type: "product", product: productData };
+
+  // Product page detected by segment count: /dept/gender/cat/slug = 4 segments
+  // Hide layout's generic button so ProductFloatingContact can take over
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length >= 4) return { type: "hidden" };
+
+  return { type: "default" };
+}
+
+// ─── WhatsApp message generator ───────────────────────────────────────────────
+
+function buildWhatsAppUrl(
+  pageContext: PageContext,
+  cartItems: CartItem[],
+  cartTotal: number,
+): string {
+  let message = "";
+
+  switch (pageContext.type) {
+    case "home":
+      message =
+        "Hi Nixbird! 👋 I'd like to know more about your products and collections.";
+      break;
+
+    case "product":
+      if (pageContext.product) {
+        message =
+          `Hi Nixbird! 👋 I'm interested in this product:\n\n` +
+          `*${pageContext.product.name}*\n` +
+          (pageContext.product.price
+            ? `Price: ৳${pageContext.product.price.toLocaleString()}\n`
+            : "") +
+          `Link: ${pageContext.product.url}\n\n` +
+          `Could you please give me more details?`;
+      } else {
+        message = "Hi Nixbird! 👋 I'd like to know more about this product.";
+      }
+      break;
+
+    case "cart":
+      if (cartItems.length > 0) {
+        const itemLines = cartItems
+          .map(
+            (i: CartItem) =>
+              `• ${i.name} (${i.size}, ${i.color}) x${i.quantity} = ৳${(
+                i.price * i.quantity
+              ).toLocaleString()}`,
+          )
+          .join("\n");
+        message =
+          `Hi Nixbird! 👋 I have some items in my cart and need help:\n\n` +
+          `*My Cart:*\n${itemLines}\n\n` +
+          `*Total: ৳${cartTotal.toLocaleString()}*\n\n` +
+          `Could you assist me?`;
+      } else {
+        message = "Hi Nixbird! 👋 I need help with my cart. Can you assist me?";
+      }
+      break;
+
+    case "checkout":
+      if (cartItems.length > 0) {
+        const itemLines = cartItems
+          .map(
+            (i: CartItem) =>
+              `• ${i.name} (${i.size}, ${i.color}) x${i.quantity} = ৳${(
+                i.price * i.quantity
+              ).toLocaleString()}`,
+          )
+          .join("\n");
+        message =
+          `Hi Nixbird! 👋 I need help completing my order:\n\n` +
+          `*Order Items:*\n${itemLines}\n\n` +
+          `*Total: ৳${cartTotal.toLocaleString()}*\n\n` +
+          `Please help me with the checkout process.`;
+      } else {
+        message =
+          "Hi Nixbird! 👋 I need help completing my checkout. Can you assist me?";
+      }
+      break;
+
+    case "wishlist":
+      message =
+        "Hi Nixbird! 👋 I have some items in my wishlist I'd like to ask about.";
+      break;
+
+    default:
+      message = "Hi Nixbird! 👋 I need some help. Could you assist me?";
+  }
+
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+// ─── Snap helpers ─────────────────────────────────────────────────────────────
 
 function getSnapX(side: Side) {
   return side === "right"
@@ -32,7 +164,15 @@ function getClampedY(y: number) {
   );
 }
 
-export default function FloatingContact() {
+// ─── Props ────────────────────────────────────────────────────────────────────
+
+interface FloatingContactProps {
+  product?: ProductContext;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+export default function FloatingContact({ product }: FloatingContactProps) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<Side>("right");
   const [mounted, setMounted] = useState(false);
@@ -45,10 +185,15 @@ export default function FloatingContact() {
   const hasMoved = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const items = useCartStore((s) => s.items);
+  const totalPrice = useCartStore((s) => s.totalPrice);
+
+  const pageContext = usePageContext(product);
+  const whatsappUrl = buildWhatsAppUrl(pageContext, items, totalPrice());
+
   useEffect(() => {
     x.set(window.innerWidth - BUTTON_SIZE - EDGE_MARGIN);
     y.set(window.innerHeight - BUTTON_SIZE - EDGE_MARGIN * 5);
-    // Defer setMounted to next tick to avoid cascading render warning
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,7 +207,6 @@ export default function FloatingContact() {
       const snapY = getClampedY(currentY);
 
       setSide(newSide);
-
       animate(x, snapX, { type: "spring", stiffness: 400, damping: 35 });
       animate(y, snapY, { type: "spring", stiffness: 400, damping: 35 });
     },
@@ -88,16 +232,13 @@ export default function FloatingContact() {
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
       if (!isDragging.current) return;
-
       const dx = e.clientX - dragStart.current.x;
       const dy = e.clientY - dragStart.current.y;
-
       if (!hasMoved.current) {
         if (Math.sqrt(dx * dx + dy * dy) < DRAG_THRESHOLD) return;
         hasMoved.current = true;
         setOpen(false);
       }
-
       x.set(
         Math.min(
           Math.max(dragStart.current.px + dx, 0),
@@ -117,7 +258,6 @@ export default function FloatingContact() {
   const onPointerUp = useCallback(() => {
     if (!isDragging.current) return;
     isDragging.current = false;
-
     if (hasMoved.current) {
       snapToEdge(x.get(), y.get());
     } else {
@@ -125,12 +265,15 @@ export default function FloatingContact() {
     }
   }, [x, y, snapToEdge]);
 
+  // ── Hide on product pages (ProductFloatingContact takes over) ──────────────
+  if (!mounted || pageContext.type === "hidden") return null;
+
   const isRight = side === "right";
   const isBottom = y.get() > window.innerHeight / 2;
 
   const fanItems = [
     {
-      href: `https://wa.me/${WHATSAPP_NUMBER}`,
+      href: whatsappUrl,
       label: "WhatsApp",
       icon: <WhatsAppIcon />,
       offset: { x: isRight ? -64 : 64, y: 0 },
@@ -140,10 +283,7 @@ export default function FloatingContact() {
       href: `https://m.me/${MESSENGER_PAGE}`,
       label: "Messenger",
       icon: <MessengerIcon />,
-      offset: {
-        x: isRight ? -44 : 44,
-        y: isBottom ? -44 : 44,
-      },
+      offset: { x: isRight ? -44 : 44, y: isBottom ? -44 : 44 },
       delay: 0.04,
     },
     {
@@ -154,8 +294,6 @@ export default function FloatingContact() {
       delay: 0.08,
     },
   ];
-
-  if (!mounted) return null;
 
   return (
     <motion.div
@@ -286,6 +424,8 @@ export default function FloatingContact() {
     </motion.div>
   );
 }
+
+// ─── Icons ────────────────────────────────────────────────────────────────────
 
 function ChatIcon() {
   return (

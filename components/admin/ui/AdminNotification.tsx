@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, X, Package } from "lucide-react";
-import { useAdminNotifications } from "../hooks/admin-hooks/useAdminNotification";
+import { useAdminNotifications } from "../hooks/useAdminNotification";
 
 export default function AdminNotifications() {
   const [open, setOpen] = useState(false);
