@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { SIZES } from "../../hooks/useProductForm";
+import Image from "next/image";
 
 interface Variant {
   size: string;
@@ -124,10 +125,12 @@ export default function SizeStock({
 
                       {v.image_url ? (
                         <div className="relative w-10 h-10 group">
-                          <img
+                          <Image
                             src={v.image_url}
                             alt={v.color}
-                            className="w-10 h-10 object-cover border border-stone-200"
+                            width={40}
+                            height={40}
+                            className="object-cover border border-stone-200"
                           />
                           <button
                             type="button"

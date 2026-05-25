@@ -28,8 +28,7 @@ type Props = {
   error: string;
   loading: boolean;
   onPlaceOrder: () => void;
-  /** Separate handler for the WhatsApp button — goes through the same order
-   *  flow so the order is properly recorded before opening WhatsApp. */
+
   onOpenWhatsApp: () => void;
   selectedDistrict: string;
 };

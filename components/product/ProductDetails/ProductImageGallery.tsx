@@ -7,8 +7,6 @@ type Props = {
   images: string[];
   productName: string;
   selectedImage: number;
-  isAutoPlaying: boolean;
-  sliderWidth: number;
   sliderRef: React.RefObject<HTMLDivElement | null>;
   onTouchStart: (e: React.TouchEvent) => void;
   onTouchMove: (e: React.TouchEvent) => void;
@@ -25,8 +23,6 @@ export default function ProductImageGallery({
   images,
   productName,
   selectedImage,
-  isAutoPlaying,
-  sliderWidth,
   sliderRef,
   onTouchStart,
   onTouchMove,

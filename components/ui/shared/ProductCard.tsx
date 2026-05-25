@@ -3,15 +3,7 @@
 import { useState, useMemo, useCallback, useId, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  Heart,
-  Plus,
-  Minus,
-  ShoppingBag,
-  ChevronRight,
-  X,
-  ArrowRight,
-} from "lucide-react";
+import { Heart, Plus, Minus, ShoppingBag, X, ArrowRight } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useCartStore } from "@/store/cartStore";
@@ -164,9 +156,19 @@ function ActionDrawerContent({
     return Math.max(0, Math.min(selectedVariant.stock - inCart, 10));
   }, [selectedVariant, selectedSize, selectedColor, getCartQty]);
 
-  useEffect(() => {
+  // ✅ useEffect সরিয়ে handler এ directly reset করা হয়েছে
+  const handleSizeChange = (size: string) => {
+    setSelectedSize(size);
+    setSelectedColor(null);
     setQuantity(1);
-  }, [selectedSize, selectedColor]);
+    setErrorMsg("");
+  };
+
+  const handleColorChange = (color: string) => {
+    setSelectedColor(color);
+    setQuantity(1);
+    setErrorMsg("");
+  };
 
   const showError = (msg: string) => {
     setErrorMsg(msg);
@@ -345,11 +347,7 @@ function ActionDrawerContent({
                   <button
                     key={size}
                     disabled={outOfStock}
-                    onClick={() => {
-                      setSelectedSize(size);
-                      setSelectedColor(null);
-                      setErrorMsg("");
-                    }}
+                    onClick={() => handleSizeChange(size)}
                     className={[
                       "min-w-[44px] px-3 py-2 text-[12px] font-medium border transition-all duration-150",
                       isSelected
@@ -391,10 +389,7 @@ function ActionDrawerContent({
                     <button
                       key={variant.id}
                       disabled={outOfStock}
-                      onClick={() => {
-                        setSelectedColor(variant.color);
-                        setErrorMsg("");
-                      }}
+                      onClick={() => handleColorChange(variant.color)}
                       title={variant.color}
                       className={[
                         "flex items-center gap-2 px-3 py-2 border text-[12px] font-medium transition-all duration-150",

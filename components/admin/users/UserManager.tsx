@@ -6,6 +6,7 @@ import { Search, Shield, User, Loader2 } from "lucide-react";
 import { ROLES } from "@/constants/roles";
 import { AdminUser } from "@/app/(admin)/admin/users/page";
 import { toggleUserRole } from "@/lib/actions/adminActions/adminUsers";
+import Image from "next/image";
 
 type Props = { users: AdminUser[] };
 
@@ -196,11 +197,12 @@ export default function AdminUsersClient({ users }: Props) {
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center shrink-0">
                           {user.avatar_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
+                            <Image
                               src={user.avatar_url}
                               alt={user.full_name ?? ""}
-                              className="w-8 h-8 rounded-full object-cover"
+                              width={32}
+                              height={32}
+                              className="rounded-full object-cover"
                             />
                           ) : (
                             <User
@@ -281,11 +283,12 @@ export default function AdminUsersClient({ users }: Props) {
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center shrink-0">
                   {user.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={user.avatar_url}
                       alt={user.full_name ?? ""}
-                      className="w-9 h-9 rounded-full object-cover"
+                      width={36}
+                      height={36}
+                      className="rounded-full object-cover"
                     />
                   ) : (
                     <User

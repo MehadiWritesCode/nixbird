@@ -1,4 +1,3 @@
-// SuccessScreen.tsx — Purchase useEffect সরানো হয়েছে
 "use client";
 
 import Link from "next/link";

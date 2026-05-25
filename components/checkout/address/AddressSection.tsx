@@ -171,7 +171,6 @@ export function AddressSection({
         <AddressForm
           newAddressForm={newAddressForm}
           setNewAddressForm={setNewAddressForm}
-          newLocation={newLocation}
           setNewLocation={setNewLocation}
           formErrors={formErrors}
           setFormErrors={setFormErrors}

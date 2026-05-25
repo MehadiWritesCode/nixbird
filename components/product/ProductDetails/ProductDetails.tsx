@@ -33,8 +33,6 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
     setZoomOpen,
     sizeGuideOpen,
     setSizeGuideOpen,
-    isAutoPlaying,
-    sliderWidth,
     sliderRef,
     category,
     wishlisted,
@@ -105,8 +103,6 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
               images={images}
               productName={product.name}
               selectedImage={selectedImage}
-              isAutoPlaying={isAutoPlaying}
-              sliderWidth={sliderWidth}
               sliderRef={sliderRef}
               onTouchStart={onTouchStart}
               onTouchMove={onTouchMove}

@@ -10,7 +10,6 @@ import { FieldInput, fieldLabelClass, fieldInputClass } from "../ui/FieldInput";
 type Props = {
   newAddressForm: NewAddressFormState;
   setNewAddressForm: React.Dispatch<React.SetStateAction<NewAddressFormState>>;
-  newLocation: LocationState;
   setNewLocation: (loc: LocationState) => void;
   formErrors: Record<string, string>;
   setFormErrors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
@@ -22,7 +21,6 @@ type Props = {
 export function AddressForm({
   newAddressForm,
   setNewAddressForm,
-  newLocation,
   setNewLocation,
   formErrors,
   setFormErrors,

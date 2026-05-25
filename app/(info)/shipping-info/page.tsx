@@ -1,5 +1,7 @@
 // app/shipping-info/page.tsx
 
+import Link from "next/link";
+
 export default function ShippingInfoPage() {
   return (
     <main className="min-h-screen bg-white">
@@ -213,21 +215,21 @@ export default function ShippingInfoPage() {
           </p>
           <p className="text-[13px] font-light leading-[1.8] text-stone-500">
             For any shipping related queries, reach us at{" "}
-            <a
+            <Link
               href="mailto:nixbird.fashion@gmail.com"
               className="text-stone-800 border-b border-stone-300 hover:border-stone-800 transition-colors"
             >
               nixbird.fashion@gmail.com
-            </a>{" "}
+            </Link>{" "}
             or WhatsApp us at{" "}
-            <a
+            <Link
               href="https://wa.me/8801724953889"
               target="_blank"
               rel="noopener noreferrer"
               className="text-stone-800 border-b border-stone-300 hover:border-stone-800 transition-colors"
             >
               +880 1724-953889
-            </a>
+            </Link>
             .
           </p>
         </div>

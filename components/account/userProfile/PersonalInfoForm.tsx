@@ -3,7 +3,6 @@ import { User, Loader2, Check, AlertCircle } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** Slim subset of SupabaseUser — only what this form actually needs. */
 interface AuthUser {
   email?: string;
 }

@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import Link from "next/link";
 
 const FAQS = [
   {
@@ -154,21 +155,21 @@ export default function FAQPage() {
           </p>
           <p className="text-[13px] font-light leading-[1.8] text-stone-500">
             Reach us on{" "}
-            <a
+            <Link
               href="https://wa.me/8801724953889"
               target="_blank"
               rel="noopener noreferrer"
               className="text-stone-800 border-b border-stone-300 hover:border-stone-800 transition-colors"
             >
               WhatsApp
-            </a>{" "}
+            </Link>{" "}
             or email{" "}
-            <a
+            <Link
               href="mailto:nixbird.fashion@gmail.com"
               className="text-stone-800 border-b border-stone-300 hover:border-stone-800 transition-colors"
             >
               nixbird.fashion@gmail.com
-            </a>
+            </Link>
             . We typically respond within a few hours.
           </p>
         </div>

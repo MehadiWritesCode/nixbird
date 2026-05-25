@@ -1,6 +1,7 @@
 // app/track-order/page.tsx
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 export default function TrackOrderPage() {
@@ -194,21 +195,21 @@ export default function TrackOrderPage() {
           </p>
           <p className="text-[13px] font-light leading-[1.8] text-stone-500">
             Can`t find your order? Contact us on{" "}
-            <a
+            <Link
               href="https://wa.me/8801724953889"
               target="_blank"
               rel="noopener noreferrer"
               className="text-stone-800 border-b border-stone-300 hover:border-stone-800 transition-colors"
             >
               WhatsApp
-            </a>{" "}
+            </Link>{" "}
             or email{" "}
-            <a
+            <Link
               href="mailto:nixbird.fashion@gmail.com"
               className="text-stone-800 border-b border-stone-300 hover:border-stone-800 transition-colors"
             >
               nixbird.fashion@gmail.com
-            </a>
+            </Link>
             .
           </p>
         </div>

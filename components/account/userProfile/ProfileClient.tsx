@@ -320,9 +320,7 @@ export default function ProfileClient({
           </>
         )}
 
-        {activeTab === "orders" && (
-          <OrdersClient orders={orders} userId={user.id} />
-        )}
+        {activeTab === "orders" && <OrdersClient orders={orders} />}
 
         {activeTab === "coupons" && <MyCouponsSection />}
       </div>

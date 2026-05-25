@@ -1,7 +1,7 @@
 // components/account/orders/OrderTimeline.tsx
 "use client";
 
-import { Check, Clock, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -79,7 +79,6 @@ export function OrderTimeline({ status, createdAt }: OrderTimelineProps) {
           {STEPS.map((step, i) => {
             const isCompleted = i < currentIndex;
             const isActive = i === currentIndex;
-            const isUpcoming = i > currentIndex;
 
             return (
               <div

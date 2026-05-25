@@ -1,6 +1,7 @@
 // app/contact/page.tsx
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 const WHATSAPP_NUMBER = "8801724953889";
@@ -159,7 +160,7 @@ export default function ContactPage() {
                 Quick Contact
               </p>
               <div className="flex flex-col gap-4">
-                <a
+                <Link
                   href={`https://wa.me/${WHATSAPP_NUMBER}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -184,9 +185,9 @@ export default function ContactPage() {
                       +880 1724-953889
                     </p>
                   </div>
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href={`mailto:${EMAIL_ADDRESS}`}
                   className="flex items-center gap-4 group"
                 >
@@ -214,7 +215,7 @@ export default function ContactPage() {
                       {EMAIL_ADDRESS}
                     </p>
                   </div>
-                </a>
+                </Link>
               </div>
             </div>
 
