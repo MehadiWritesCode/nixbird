@@ -64,7 +64,7 @@ export default function ProductGrid({
   const [allProducts, setAllProducts] = useState<Product[]>(initialProducts);
   const [loadedCount, setLoadedCount] = useState(initialProducts.length);
   const [isFetchingMore, startFetch] = useTransition();
-
+  const [fetchError, setFetchError] = useState(false);
   // ── Navbar offset for drawer positioning ──
   const [navbarOffset, setNavbarOffset] = useState(92);
 
@@ -146,7 +146,7 @@ export default function ProductGrid({
   }, [allProducts, filters, sort]);
 
   // ── Infinite scroll — server pagination ──
-  const serverHasMore = !hasActiveFilters && loadedCount < totalCount;
+  const serverHasMore = loadedCount < totalCount;
 
   const loadMoreFromServer = useCallback(() => {
     if (isFetchingMore || !serverHasMore) return;
@@ -206,6 +206,7 @@ export default function ProductGrid({
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") return;
         console.error("[ProductGrid] Failed to load more products:", err);
+        setFetchError(true);
       }
     });
   }, [
@@ -223,9 +224,9 @@ export default function ProductGrid({
   });
 
   useEffect(() => {
-    if (!isIntersecting || hasActiveFilters) return;
+    if (!isIntersecting) return;
     loadMoreFromServer();
-  }, [isIntersecting, hasActiveFilters, loadMoreFromServer]);
+  }, [isIntersecting, loadMoreFromServer]);
 
   // ── Helpers ──
   const updateFilter = (patch: Partial<Filters>) =>
@@ -315,12 +316,27 @@ export default function ProductGrid({
                   isFetchingMore ? "Loading more products" : undefined
                 }
               >
-                {isFetchingMore && (
+                {fetchError ? (
+                  <div className="flex flex-col items-center gap-3">
+                    <p className="text-[11px] tracking-[0.12em] uppercase text-black/40">
+                      Failed to load products
+                    </p>
+                    <button
+                      onClick={() => {
+                        setFetchError(false);
+                        loadMoreFromServer();
+                      }}
+                      className="text-[11px] tracking-[0.12em] uppercase text-black border-b border-black pb-0.5 hover:text-black/40 transition-all"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : isFetchingMore ? (
                   <div className="flex items-center gap-2.5 text-[11px] tracking-[0.12em] uppercase text-black/40">
                     <div className="w-3.5 h-3.5 border border-black/20 border-t-black rounded-full animate-spin" />
                     Loading
                   </div>
-                )}
+                ) : null}
               </div>
             )}
 

@@ -69,7 +69,7 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
         currency: "BDT",
       },
     });
-  }, [product.id]);
+  }, [product.id, track]);
 
   return (
     <>

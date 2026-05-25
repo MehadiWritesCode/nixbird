@@ -35,7 +35,6 @@ async function SimilarProductsSection({
   productId: string;
 }) {
   let similarProducts = null;
-
   try {
     similarProducts = await getSimilarProducts(
       categorySlug,
