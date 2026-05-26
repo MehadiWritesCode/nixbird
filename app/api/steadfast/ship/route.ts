@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
-import { createSteadfastOrder } from "@/lib/steadfast";
+import { createSteadfastOrder } from "@/lib/utils/steadfast";
 import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 
 const UUID_RE =
@@ -18,6 +18,14 @@ export async function POST(req: NextRequest) {
     const auth = await requireAdmin();
     if (!auth.authorized) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    // ── Admin check  ──
+    if (process.env.STEADFAST_ENABLED !== "true") {
+      return NextResponse.json(
+        { error: "Shipping is not enabled yet." },
+        { status: 503 },
+      );
     }
 
     // ── ২. orderId validate ──────────────────────────────────────────────────
