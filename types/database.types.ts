@@ -352,17 +352,52 @@ export type Database = {
           },
         ];
       };
+      order_tracking_events: {
+        Row: {
+          created_at: string | null;
+          id: string;
+          note: string | null;
+          order_id: string;
+          status: string;
+        };
+        Insert: {
+          created_at?: string | null;
+          id?: string;
+          note?: string | null;
+          order_id: string;
+          status: string;
+        };
+        Update: {
+          created_at?: string | null;
+          id?: string;
+          note?: string | null;
+          order_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_tracking_events_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       orders: {
         Row: {
           address_id: string | null;
           bkash_trx_id: string | null;
           coupon_id: string | null;
           created_at: string | null;
+          delivery_status: string | null;
           discount_amount: number | null;
           id: string;
           notes: string | null;
           payment_method: string;
           status: string | null;
+          steadfast_consignment_id: number | null;
+          steadfast_tracking_code: string | null;
           total_price: number;
           updated_at: string | null;
           user_id: string | null;
@@ -372,11 +407,14 @@ export type Database = {
           bkash_trx_id?: string | null;
           coupon_id?: string | null;
           created_at?: string | null;
+          delivery_status?: string | null;
           discount_amount?: number | null;
           id?: string;
           notes?: string | null;
           payment_method?: string;
           status?: string | null;
+          steadfast_consignment_id?: number | null;
+          steadfast_tracking_code?: string | null;
           total_price: number;
           updated_at?: string | null;
           user_id?: string | null;
@@ -386,11 +424,14 @@ export type Database = {
           bkash_trx_id?: string | null;
           coupon_id?: string | null;
           created_at?: string | null;
+          delivery_status?: string | null;
           discount_amount?: number | null;
           id?: string;
           notes?: string | null;
           payment_method?: string;
           status?: string | null;
+          steadfast_consignment_id?: number | null;
+          steadfast_tracking_code?: string | null;
           total_price?: number;
           updated_at?: string | null;
           user_id?: string | null;

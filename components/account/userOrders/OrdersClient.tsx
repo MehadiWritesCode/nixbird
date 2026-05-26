@@ -188,7 +188,13 @@ export default function OrdersClient({ orders }: Props) {
 
             {/* ── Timeline ── */}
             <div className="h-px bg-stone-100 mx-6 lg:mx-10" />
-            <OrderTimeline status={order.status} createdAt={order.created_at} />
+            <OrderTimeline
+              orderId={order.id}
+              status={order.status}
+              deliveryStatus={order.delivery_status}
+              trackingCode={order.steadfast_tracking_code}
+              createdAt={order.created_at}
+            />
 
             {/* ── Items ── */}
             <div className="h-px bg-stone-100 mx-6 lg:mx-10" />

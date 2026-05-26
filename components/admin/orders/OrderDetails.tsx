@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { getOrderById } from "@/lib/queries/admin";
 import { adminUpdateOrderStatus } from "@/lib/actions/adminActions/adminUpdateOrderStatus";
+import { ShipOrderButton } from "@/components/admin/orders/ShippedOrderButton";
 
 const STATUS_OPTIONS = [
   "pending",
@@ -37,6 +38,19 @@ const PAYMENT_CONFIG: Record<string, { label: string; classes: string }> = {
   },
 };
 
+const DELIVERY_STATUS_LABEL: Record<string, string> = {
+  not_shipped: "Not shipped yet",
+  in_review: "Parcel in review",
+  pending: "Out for delivery",
+  delivered_approval_pending: "Delivered (pending approval)",
+  delivered: "Delivered",
+  partial_delivered: "Partially delivered",
+  cancelled: "Cancelled",
+  cancelled_approval_pending: "Cancellation pending",
+  hold: "On hold",
+  unknown: "Status unknown",
+};
+
 export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
   const [status, setStatus] = useState(order.status ?? "pending");
   const [isPending, startTransition] = useTransition();
@@ -45,13 +59,13 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
   const handleStatusUpdate = (newStatus: string) => {
     if (isPending) return;
     const previous = status;
-    setStatus(newStatus); // optimistic update
+    setStatus(newStatus);
     setUpdateError("");
 
     startTransition(async () => {
       const result = await adminUpdateOrderStatus(order.id, newStatus);
       if (!result.success) {
-        setStatus(previous); // rollback on failure
+        setStatus(previous);
         setUpdateError(result.error);
       }
     });
@@ -121,7 +135,7 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
-        {/* Order Items */}
+        {/* ── Left: Order Items + Notes ── */}
         <div className="flex flex-col gap-4">
           <div className="bg-white border border-stone-200 p-4 sm:p-6">
             <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-4 sm:mb-5">
@@ -191,7 +205,7 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
           )}
         </div>
 
-        {/* Sidebar */}
+        {/* ── Right: Sidebar ── */}
         <div className="flex flex-col gap-4">
           {/* Customer */}
           <div className="bg-white border border-stone-200 p-4 sm:p-6">
@@ -257,6 +271,36 @@ export default function AdminOrderDetail({ order }: { order: OrderDetail }) {
               </div>
             ) : (
               <p className="text-[13px] text-stone-400">No address</p>
+            )}
+          </div>
+
+          {/* ── Steadfast Shipping (নতুন) ── */}
+          <div className="bg-white border border-stone-200 p-4 sm:p-6">
+            <h2 className="text-[11px] tracking-[0.14em] uppercase text-stone-500 font-medium mb-3 sm:mb-4">
+              Shipping
+            </h2>
+            <ShipOrderButton
+              orderId={order.id}
+              alreadyShipped={!!order.steadfast_consignment_id}
+              trackingCode={order.steadfast_tracking_code}
+            />
+            {order.steadfast_consignment_id && (
+              <div className="mt-3 flex flex-col gap-1.5">
+                <div className="flex justify-between text-[12px]">
+                  <span className="text-stone-400">Consignment ID</span>
+                  <span className="font-mono text-stone-600">
+                    {order.steadfast_consignment_id}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[12px]">
+                  <span className="text-stone-400">Delivery Status</span>
+                  <span className="text-stone-600 capitalize">
+                    {DELIVERY_STATUS_LABEL[order.delivery_status ?? ""] ??
+                      order.delivery_status ??
+                      "—"}
+                  </span>
+                </div>
+              </div>
             )}
           </div>
 

@@ -13,7 +13,6 @@ export async function GET(
 ) {
   const { orderId } = await params;
 
-  // ── Validate orderId format before hitting the database ──
   if (!UUID_RE.test(orderId)) {
     return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
   }
@@ -27,11 +26,13 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // ── steadfast_tracking_code, delivery_status নতুন add ──
   const { data: order, error } = await supabase
     .from("orders")
     .select(
       `
       id, status, total_price, created_at, notes, payment_method, bkash_trx_id,
+      steadfast_tracking_code, delivery_status,
       order_items ( id, product_name, product_image, size, color, quantity, price ),
       addresses!orders_address_id_fkey (
         full_name, phone, address_line, upazila, district, division
@@ -72,6 +73,8 @@ export async function GET(
         notes: order.notes,
         payment_method: order.payment_method,
         bkash_trx_id: order.bkash_trx_id,
+        steadfast_tracking_code: order.steadfast_tracking_code ?? null,
+        delivery_status: order.delivery_status ?? null,
         order_items: order.order_items,
       },
       customerName: profile?.full_name ?? addr?.full_name ?? "Customer",

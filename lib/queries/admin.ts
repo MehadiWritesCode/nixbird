@@ -4,7 +4,7 @@ import { Tables } from "@/types/database.types";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/validator/auth/adminAuth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { GENDERS, GENDER_LABELS, type Gender } from "@/constants/genders";
+import { GENDERS, type Gender } from "@/constants/genders";
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 export type RecentOrder = {
@@ -285,6 +285,13 @@ export type AdminOrder = {
   notes: string | null;
   created_at: string | null;
   updated_at: string | null;
+
+  steadfast_consignment_id: number | null;
+  steadfast_tracking_code: string | null;
+  delivery_status: string | null;
+  payment_method: string | null;
+  bkash_trx_id: string | null;
+
   profiles: { full_name: string | null; phone: string | null } | null;
   addresses: {
     full_name: string;
@@ -305,11 +312,12 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
     .from("orders")
     .select(
       `
-      id, user_id, status, total_price, notes, created_at, updated_at,
-      payment_method, bkash_trx_id,
-      profiles ( full_name, phone ),
-      addresses ( full_name, phone, address_line, upazila, district, division )
-    `,
+    id, user_id, status, total_price, notes, created_at, updated_at,
+    payment_method, bkash_trx_id,
+    steadfast_consignment_id, steadfast_tracking_code, delivery_status,
+    profiles ( full_name, phone ),
+    addresses ( full_name, phone, address_line, upazila, district, division )
+  `,
     )
     .order("created_at", { ascending: false });
 
@@ -338,12 +346,13 @@ export async function getOrderById(id: string) {
     .from("orders")
     .select(
       `
-      id, status, total_price, notes, created_at, updated_at,
-      payment_method, bkash_trx_id,
-      profiles ( full_name, phone ),
-      addresses ( full_name, phone, address_line, upazila, district, division ),
-      order_items ( id, product_name, product_image, size, color, quantity, price )
-    `,
+    id, status, total_price, notes, created_at, updated_at,
+    payment_method, bkash_trx_id,
+    steadfast_consignment_id, steadfast_tracking_code, delivery_status,
+    profiles ( full_name, phone ),
+    addresses ( full_name, phone, address_line, upazila, district, division ),
+    order_items ( id, product_name, product_image, size, color, quantity, price )
+  `,
     )
     .eq("id", id)
     .single();

@@ -14,6 +14,9 @@ export type UserOrder = {
   notes: string | null;
   payment_method: string | null;
   bkash_trx_id: string | null;
+  steadfast_tracking_code: string | null;
+  delivery_status: string | null;
+
   order_items: {
     id: string;
     product_name: string;
@@ -50,9 +53,10 @@ export const getUserOrders = cache(async (): Promise<UserOrder[]> => {
     .from("orders")
     .select(
       `
-        id, status, total_price, created_at, notes, payment_method, bkash_trx_id,
-        order_items ( id, product_name, product_image, size, color, quantity, price )
-        `,
+      id, status, total_price, created_at, notes, payment_method, bkash_trx_id,
+      steadfast_tracking_code, delivery_status,
+      order_items ( id, product_name, product_image, size, color, quantity, price )
+      `,
     )
     .eq("user_id", auth.user.id)
     .order("created_at", { ascending: false });
@@ -89,11 +93,12 @@ export const getUserOrderById = cache(
       .select(
         `
         id, status, total_price, created_at, notes, payment_method, bkash_trx_id,
+        steadfast_tracking_code, delivery_status,
         order_items ( id, product_name, product_image, size, color, quantity, price )
         `,
       )
       .eq("id", orderId)
-      .eq("user_id", auth.user.id) // IDOR guard
+      .eq("user_id", auth.user.id)
       .single();
 
     if (error || !data) return null;
