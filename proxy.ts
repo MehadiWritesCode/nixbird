@@ -31,6 +31,7 @@ const STRICT_RATE_LIMITED_PATHS = [
   "/api/fb-catalogue",
   "/api/send-order-email",
   "/api/revalidate",
+  "/api/steadfast",
 ];
 
 const SEARCH_RATE_LIMITED_PATHS = ["/api/products"];
