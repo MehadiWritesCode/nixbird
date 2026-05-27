@@ -17,48 +17,49 @@ export default function HomeProductSection({
   viewAllHref = ROUTES.department("clothing", "men"),
 }: Props) {
   return (
-    <section className="py-7 bg-white">
-      <div>
-        <div className="px-5 lg:px-8 flex items-end justify-between mb-8">
-          <div>
-            <p className="text-[10px] tracking-[0.22em] uppercase text-[#c4a882] mb-2">
-              {eyebrow}
-            </p>
-            <h2
-              className="text-4xl font-light text-black tracking-wide"
-              style={{ fontFamily: "var(--font-cormorant)" }}
-            >
-              {title}
-            </h2>
-          </div>
+    <section className="bg-white pt-2 pb-10 md:pb-10">
+      {/* ── Header ── */}
+      <div className="px-5 md:px-8 lg:px-12 py-6 md:py-8">
+        <div className="flex items-baseline gap-5">
+          <p className="text-[9px] tracking-[0.38em] uppercase text-stone-900 font-normal shrink-0">
+            {eyebrow}
+          </p>
+          <div className="flex-1 h-px bg-stone-200" />
           <Link
             href={viewAllHref}
-            className="hidden sm:flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-stone-500 hover:text-black transition-colors duration-200 group"
+            className="group hidden sm:flex items-center gap-1.5 text-[9px] tracking-[0.28em] uppercase text-stone-400 hover:text-stone-900 transition-colors duration-300 shrink-0"
           >
-            View All
-            <span className="group-hover:translate-x-1 transition-transform duration-200">
+            <span>View All</span>
+            <span className="transition-transform duration-300 group-hover:translate-x-0.5">
               →
             </span>
           </Link>
         </div>
-
-        {products.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-2 gap-y-[6px] px-2 md:px-8">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
       </div>
 
-      <div className="sm:hidden mt-8 text-center px-5 pb-8">
+      {/* ── Grid ── */}
+      {products.length === 0 ? (
+        <div className="px-5 md:px-8 lg:px-12">
+          <EmptyState />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-[2px] gap-y-10 md:gap-y-14">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      )}
+
+      {/* ── View All — mobile ── */}
+      <div className="sm:hidden mt-4 px-5">
         <Link
           href={viewAllHref}
-          className="text-[11px] tracking-[0.14em] uppercase text-stone-500 hover:text-black transition-colors border-b border-stone-300 pb-0.5"
+          className="group inline-flex items-baseline gap-1.5 text-[9px] tracking-[0.28em] uppercase text-stone-400 hover:text-stone-900 transition-colors duration-300"
         >
-          View All
+          <span>View All</span>
+          <span className="transition-transform duration-300 group-hover:translate-x-0.5">
+            →
+          </span>
         </Link>
       </div>
     </section>
@@ -67,15 +68,16 @@ export default function HomeProductSection({
 
 function EmptyState() {
   return (
-    <div className="py-20 text-center">
+    <div className="py-28 text-center">
       <p
-        className="text-3xl font-light text-stone-300 mb-3"
+        className="text-[clamp(28px,5vw,42px)] font-light text-stone-200 mb-4 tracking-wide"
         style={{ fontFamily: "var(--font-cormorant)" }}
       >
         Coming Soon
       </p>
-      <p className="text-[12px] tracking-[0.1em] uppercase text-stone-400">
-        Check back soon
+      <span className="inline-block w-8 h-px bg-stone-300 mb-4" />
+      <p className="text-[9px] tracking-[0.3em] uppercase text-stone-300">
+        New arrivals on the way
       </p>
     </div>
   );

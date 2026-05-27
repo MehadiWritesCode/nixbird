@@ -11,6 +11,7 @@ import ProductSectionSkeleton from "@/components/home/ui/ProductSectionSkeleton"
 import ProductSectionError from "@/components/home/ui/ProductSectionError";
 import ProductSectionEmpty from "@/components/home/ui/ProductSectionEmpty";
 import ErrorBoundary from "@/components/home/ui/ErrorBoundary";
+import FeaturedCategories from "../../components/home/ui/FeaturedCategories";
 
 // ── Timeout helper ─────────────────────────────────────────────────────────────
 // Prevents infinite skeleton if DB or network is slow
@@ -57,7 +58,7 @@ export default function Home() {
     <main>
       {/* Hero renders immediately — no data dependency */}
       <HeroSection />
-
+      <FeaturedCategories />
       <div id="new-arrivals">
         <ErrorBoundary
           fallback={

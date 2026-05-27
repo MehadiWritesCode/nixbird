@@ -156,7 +156,6 @@ function ActionDrawerContent({
     return Math.max(0, Math.min(selectedVariant.stock - inCart, 10));
   }, [selectedVariant, selectedSize, selectedColor, getCartQty]);
 
-  // ✅ useEffect সরিয়ে handler এ directly reset করা হয়েছে
   const handleSizeChange = (size: string) => {
     setSelectedSize(size);
     setSelectedColor(null);
@@ -266,7 +265,7 @@ function ActionDrawerContent({
         <h2
           id={titleId}
           className="text-[18px] font-normal text-black leading-none"
-          style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+          style={{ fontFamily: "var(--font-cormorant)" }}
         >
           Select Options
         </h2>
@@ -554,6 +553,7 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <>
       <Link href={href} className="group block">
+        {/* ── Image ── */}
         <div className="relative aspect-[3/4] bg-stone-100 overflow-hidden">
           {product.images?.[0] ? (
             <Image
@@ -582,6 +582,8 @@ export default function ProductCard({ product }: { product: Product }) {
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             />
           )}
+
+          {/* Quick action button */}
           <div
             className={[
               "absolute bottom-0 left-0 right-0 z-10",
@@ -601,7 +603,8 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
         </div>
 
-        <div className="px-1 pt-3 pb-4 space-y-0.5">
+        {/* ── Info ── */}
+        <div className="pt-3 pb-4 space-y-1 px-2">
           <p className="text-[10px] tracking-[0.14em] uppercase text-stone-400">
             {category?.name ?? ""}
           </p>
@@ -617,6 +620,11 @@ export default function ProductCard({ product }: { product: Product }) {
                 <span className="text-[11px] text-red-500 line-through">
                   ৳{product.price.toLocaleString()}
                 </span>
+                {discountPercent && (
+                  <span className="text-[9px] tracking-[0.06em] bg-black text-white px-1.5 py-0.5">
+                    -{discountPercent}%
+                  </span>
+                )}
               </>
             ) : (
               <span className="text-[13px] font-medium text-stone-800">
