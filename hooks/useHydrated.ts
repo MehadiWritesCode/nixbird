@@ -1,16 +1,19 @@
-// hooks/useHydrated.ts
 import { useState, useEffect } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 
 export function useHydrated() {
-  const [hydrated, setHydrated] = useState(
-    () =>
-      useCartStore.persist.hasHydrated() &&
-      useWishlistStore.persist.hasHydrated(),
-  );
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    if (
+      useCartStore.persist.hasHydrated() &&
+      useWishlistStore.persist.hasHydrated()
+    ) {
+      setHydrated(true);
+      return;
+    }
+
     const unsub1 = useCartStore.persist.onFinishHydration(() =>
       setHydrated(true),
     );

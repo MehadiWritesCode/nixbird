@@ -134,6 +134,9 @@ export async function searchProducts(query: string): Promise<Product[]> {
   const supabase = await createClient();
   const trimmed = query.trim();
 
+  if (!trimmed) return [];
+
+  // 1-2 chars: simple ilike
   if (trimmed.length < 3) {
     const safe = escapeLike(trimmed);
     const { data, error } = await supabase
@@ -153,24 +156,24 @@ export async function searchProducts(query: string): Promise<Product[]> {
     return (data as unknown as Product[]) ?? [];
   }
 
-  const { data, error } = await supabase
-    .from("products")
-    .select(
-      `id, name, slug, price, discount_price, images, ${CATEGORY_SELECT}, ${VARIANT_SELECT}`,
-    )
-    .eq("is_active", true)
-    .textSearch("search_vector", trimmed, {
-      type: "websearch",
-      config: "english",
-    })
-    .order("created_at", { ascending: false })
-    .limit(20);
+  // 3+ chars: smart search
+  const { data, error } = await supabase.rpc("search_products_smart", {
+    search_query: trimmed,
+    result_limit: 20,
+  });
 
   if (error) {
-    console.error("[searchProducts] textSearch error:", error.message);
+    console.error("[searchProducts] smart search error:", error.message);
     return [];
   }
-  return (data as unknown as Product[]) ?? [];
+
+  const mapped = (data ?? []).map((row) => ({
+    ...row,
+    categories: row.categories ?? null,
+    product_variants: row.product_variants ?? [],
+  }));
+
+  return mapped as unknown as Product[];
 }
 
 // ─── Featured ─────────────────────────────────────────────────────────────────

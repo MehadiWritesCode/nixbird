@@ -623,6 +623,22 @@ export type Database = {
         Args: { p_quantity: number; p_variant_id: string };
         Returns: undefined;
       };
+      search_products_smart: {
+        Args: { result_limit?: number; search_query: string };
+        Returns: {
+          categories: Json;
+          created_at: string;
+          discount_price: number;
+          id: string;
+          images: string[];
+          name: string;
+          price: number;
+          product_variants: Json;
+          slug: string;
+        }[];
+      };
+      show_limit: { Args: never; Returns: number };
+      show_trgm: { Args: { "": string }; Returns: string[] };
       validate_coupon: {
         Args: {
           p_coupon_code: string;
