@@ -13,6 +13,7 @@ import SimilarProducts from "@/components/product/ProductDetails/SimilarProducts
 import SimilarProductsSkeleton from "@/components/product/ui/SimilarProductSkeleton";
 import RecentlyViewed from "@/components/product/ProductDetails/RecentlyViewed";
 import ProductFloatingContact from "@/components/product/ProductDetails/ProductFloatingContact";
+import ScrollAnchor from "@/components/product/ProductDetails/ScrollAnchor";
 
 type Props = {
   params: Promise<{
@@ -135,6 +136,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="bg-white">
+      <ScrollAnchor />
       <ProductDetail product={product} canonicalUrl={canonicalUrl} />
       <ProductFloatingContact
         name={product.name}
@@ -149,7 +151,7 @@ export default async function ProductPage({ params }: Props) {
         />
       </Suspense>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<div />}>
         <RecentlyViewed currentProductId={product.id} />
       </Suspense>
     </div>

@@ -10,6 +10,7 @@ import ImageZoomModal from "../ui/ImageZoomModal";
 import SizeGuideDrawer from "./SizeguideDrawer";
 import { useServerTrack } from "@/components/tracking/hooks/useServerTrack";
 import { useProductDetail } from "../hooks/useProductDetail";
+import ReviewSection from "./ReviewSection";
 
 type Props = {
   product: Product;
@@ -153,6 +154,10 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
               canonicalUrl={canonicalUrl}
             />
           </div>
+        </div>
+
+        <div className="px-4 lg:px-16 xl:px-24 py-12 border-t border-stone-100">
+          <ReviewSection productId={product.id} />
         </div>
       </div>
 

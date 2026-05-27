@@ -51,7 +51,8 @@ export default function RecentlyViewed({
     });
   }, [currentProductId]);
 
-  if (!items || items.length === 0) return null;
+  if (items === null) return <div />;
+  if (items.length === 0) return null;
 
   return <ProductScrollStrip title="Recently Viewed" items={items} />;
 }

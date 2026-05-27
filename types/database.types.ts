@@ -601,6 +601,54 @@ export type Database = {
           },
         ];
       };
+      reviews: {
+        Row: {
+          comment: string | null;
+          created_at: string | null;
+          guest_name: string | null;
+          id: string;
+          is_verified_purchase: boolean | null;
+          product_id: string;
+          rating: number;
+          user_id: string | null;
+        };
+        Insert: {
+          comment?: string | null;
+          created_at?: string | null;
+          guest_name?: string | null;
+          id?: string;
+          is_verified_purchase?: boolean | null;
+          product_id: string;
+          rating: number;
+          user_id?: string | null;
+        };
+        Update: {
+          comment?: string | null;
+          created_at?: string | null;
+          guest_name?: string | null;
+          id?: string;
+          is_verified_purchase?: boolean | null;
+          product_id?: string;
+          rating?: number;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reviews_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
