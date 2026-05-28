@@ -4,6 +4,7 @@ export type RecentProduct = {
   id: string;
   name: string;
   price: number;
+  discountPrice?: number | null;
   image: string;
   slug: string;
   department: string;

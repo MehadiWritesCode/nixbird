@@ -172,14 +172,15 @@ export function useProductDetail(product: Product) {
     addProduct({
       id: product.id,
       name: product.name,
-      price: product.discount_price ?? product.price,
+      price: product.price,
+      discountPrice: product.discount_price ?? undefined,
       image: (product.images ?? [])[0] ?? "",
       slug: product.slug,
-      department: departmentSlug, // ✅ fix
+      department: departmentSlug,
       gender,
       category: category?.slug ?? "",
     });
-  }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [product.id]);
 
   const showError = (msg: string) => {
     setSizeErrorMsg(msg);
