@@ -38,10 +38,26 @@ export default function ProductImageGallery({
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
-    const el = thumbsRef.current?.querySelector<HTMLButtonElement>(
+    const container = thumbsRef.current;
+    const el = container?.querySelector<HTMLButtonElement>(
       `[data-index="${selectedImage}"]`,
     );
-    el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!container || !el) return;
+
+    // page scroll না করে শুধু thumbnail container scroll করো
+    const containerTop = container.scrollTop;
+    const containerBottom = containerTop + container.clientHeight;
+    const elTop = el.offsetTop;
+    const elBottom = elTop + el.offsetHeight;
+
+    if (elTop < containerTop) {
+      container.scrollTo({ top: elTop, behavior: "smooth" });
+    } else if (elBottom > containerBottom) {
+      container.scrollTo({
+        top: elBottom - container.clientHeight,
+        behavior: "smooth",
+      });
+    }
   }, [selectedImage]);
 
   const go = useCallback(
@@ -68,12 +84,9 @@ export default function ProductImageGallery({
   }
 
   // ── MOBILE ───────────────────────────────────────────────────
-  // aspect-[3/4] — same as product card, feels like Zara/COS
   const Mobile = (
     <div className="lg:hidden relative w-full">
-      {/* Aspect-ratio wrapper — no fixed height */}
       <div className="relative w-full aspect-[3/4] overflow-hidden bg-neutral-50 select-none">
-        {/* Swipe slider */}
         <div
           ref={sliderRef}
           className="absolute inset-0"
@@ -110,7 +123,6 @@ export default function ProductImageGallery({
           </div>
         </div>
 
-        {/* Counter — top right, minimal */}
         {images.length > 1 && (
           <div className="absolute top-3 right-3 z-20 pointer-events-none">
             <span
@@ -127,7 +139,6 @@ export default function ProductImageGallery({
           </div>
         )}
 
-        {/* Progress line */}
         {images.length > 1 && (
           <div className="absolute bottom-0 inset-x-0 z-20 h-[1px] bg-black/20 pointer-events-none">
             <span
@@ -167,7 +178,6 @@ export default function ProductImageGallery({
                   className="object-cover object-top"
                   sizes="56px"
                 />
-                {/* Active: bottom border line */}
                 <span
                   className="absolute bottom-0 inset-x-0 h-[2px] transition-all duration-300"
                   style={{ background: active ? "#111" : "transparent" }}
@@ -197,7 +207,6 @@ export default function ProductImageGallery({
         resumeAutoPlay();
       }}
     >
-      {/* Thumbnail strip — left */}
       {images.length > 1 && (
         <div
           ref={thumbsRef}
@@ -238,7 +247,6 @@ export default function ProductImageGallery({
         </div>
       )}
 
-      {/* Main image */}
       <div className="relative flex flex-col gap-2">
         <div
           className="relative overflow-hidden cursor-crosshair bg-neutral-50"
@@ -267,7 +275,6 @@ export default function ProductImageGallery({
             </div>
           ))}
 
-          {/* Counter — top left */}
           <div
             className="absolute top-3 left-3 z-20 select-none"
             style={{ fontFamily: "var(--font-cormorant)" }}
@@ -279,7 +286,6 @@ export default function ProductImageGallery({
             </span>
           </div>
 
-          {/* Zoom chip — bottom right */}
           <div
             className="text-black absolute bottom-3 right-3 z-20 flex items-center gap-1.5 bg-white/85 backdrop-blur-sm px-2.5 py-1.5 pointer-events-none transition-opacity duration-300"
             style={{ opacity: entered ? 1 : 0 }}
@@ -308,7 +314,6 @@ export default function ProductImageGallery({
             </span>
           </div>
 
-          {/* Prev / Next */}
           {images.length > 1 && (
             <>
               <button
@@ -369,7 +374,6 @@ export default function ProductImageGallery({
           )}
         </div>
 
-        {/* Progress line */}
         {images.length > 1 && (
           <div className="h-px w-full bg-neutral-200 relative overflow-hidden">
             <span

@@ -11,22 +11,22 @@ type Props = {
   canonicalUrl?: string;
 };
 
-export default function ShareButton({
-  title,
-  price,
-  slug,
-  canonicalUrl,
-}: Props) {
+export default function ShareButton({ title, price, canonicalUrl }: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [canNativeShare, setCanNativeShare] = useState(false); // সবসময় false দিয়ে শুরু
 
-  // Lazy initializer runs only on the client, so window is always available.
-  // canonicalUrl from the server is preferred; falls back to window.location.href.
   const [resolvedUrl] = useState<string>(
     () =>
       canonicalUrl ||
       (typeof window !== "undefined" ? window.location.href : ""),
   );
+
+  useEffect(() => {
+    setCanNativeShare(
+      typeof navigator !== "undefined" && typeof navigator.share === "function",
+    );
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -50,9 +50,6 @@ export default function ShareButton({
       return false;
     }
   }, [resolvedUrl]);
-
-  const canNativeShare =
-    typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const handleNativeShare = useCallback(async () => {
     if (!canNativeShare) {

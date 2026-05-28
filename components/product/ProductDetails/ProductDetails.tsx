@@ -7,7 +7,7 @@ import ProductBreadcrumb from "../ui/ProductBreadcrumb";
 import ProductImageGallery from "./ProductImageGallery";
 import ProductInfo from "./ProductInfo";
 import ImageZoomModal from "../ui/ImageZoomModal";
-import SizeGuideDrawer from "./SizeguideDrawer";
+import SizeGuideDrawer from "../ui/SizeguideDrawer";
 import { useServerTrack } from "@/components/tracking/hooks/useServerTrack";
 import { useProductDetail } from "../hooks/useProductDetail";
 import ReviewSection from "./ReviewSection";

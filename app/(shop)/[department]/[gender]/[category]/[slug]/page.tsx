@@ -12,8 +12,8 @@ import ProductDetail from "@/components/product/ProductDetails/ProductDetails";
 import SimilarProducts from "@/components/product/ProductDetails/SimilarProducts";
 import SimilarProductsSkeleton from "@/components/product/ui/SimilarProductSkeleton";
 import RecentlyViewed from "@/components/product/ProductDetails/RecentlyViewed";
-import ProductFloatingContact from "@/components/product/ProductDetails/ProductFloatingContact";
-import ScrollAnchor from "@/components/product/ProductDetails/ScrollAnchor";
+import ProductFloatingContact from "@/components/product/ui/ProductFloatingContact";
+import ScrollAnchor from "../../../../../../components/product/ProductDetails/ScrollAnchor";
 
 type Props = {
   params: Promise<{
@@ -151,7 +151,7 @@ export default async function ProductPage({ params }: Props) {
         />
       </Suspense>
 
-      <Suspense fallback={<div />}>
+      <Suspense fallback={<SimilarProductsSkeleton />}>
         <RecentlyViewed currentProductId={product.id} />
       </Suspense>
     </div>
