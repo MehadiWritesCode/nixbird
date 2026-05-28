@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Menu,
   X,
+  MessageSquare,
 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/components/auth/hooks/useAuth";
@@ -26,6 +27,7 @@ const navItems = [
   { label: "Categories", href: ROUTES.adminCategories, icon: Tag },
   { label: "Users", href: ROUTES.adminUsers, icon: Users },
   { label: "Coupons", href: ROUTES.adminCoupons, icon: Ticket },
+  { label: "Reviews", href: ROUTES.adminReviews, icon: MessageSquare },
 ];
 
 function SidebarContent({

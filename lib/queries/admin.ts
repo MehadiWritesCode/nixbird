@@ -623,6 +623,22 @@ export async function getAdminUsers(): Promise<AdminUser[]> {
   return profilesResult.data.map((p) => ({ ...p, email: emailMap[p.id] }));
 }
 
+//reviews manage
+export async function getAdminReviews() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("reviews")
+    .select(
+      "id, rating, comment, guest_name, is_verified_purchase, created_at, product_id, user_id, profiles(full_name), products(name, slug)",
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+export type AdminReview = Awaited<ReturnType<typeof getAdminReviews>>[number];
+
 // ─── Revalidate ───────────────────────────────────────────────────────────────
 
 function revalidateShop() {

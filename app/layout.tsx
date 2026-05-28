@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import { Toaster } from "sonner";
+import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
 import ClientOnlyWrapper from "../components/providers/ClientOnlyWrapper";
@@ -102,6 +103,7 @@ export default function RootLayout({
         <ClientOnlyWrapper />
         {children}
         <Toaster position="top-center" richColors />
+        <Analytics />
       </body>
     </html>
   );
