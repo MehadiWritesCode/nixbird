@@ -1,6 +1,7 @@
 import { Product, ProductVariant } from "@/lib/queries/products";
 import ShareButton from "../ui/SharedButton";
 import SizeSelector from "./SizeSelector";
+import ReactMarkdown from "react-markdown";
 import {
   StockIndicator,
   ProductActions,
@@ -62,9 +63,9 @@ export default function ProductInfo({
       key: "details",
       title: "Product Details",
       content: (
-        <p className="text-[13px] text-stone-500 leading-[1.8] tracking-wide">
-          {product.description}
-        </p>
+        <div className="text-[13px] text-stone-500 leading-[1.8] tracking-wide prose prose-sm max-w-none prose-p:text-stone-500 prose-li:text-stone-500 prose-headings:text-stone-700 prose-headings:font-medium prose-headings:tracking-wide">
+          <ReactMarkdown>{product.description ?? ""}</ReactMarkdown>
+        </div>
       ),
     },
     {

@@ -162,10 +162,15 @@ export default function ProductForm({
                   <textarea
                     value={form.description}
                     onChange={(e) => setField("description", e.target.value)}
-                    placeholder="Product description..."
-                    rows={4}
-                    className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white tracking-wide resize-none"
+                    placeholder={`## Description\nWrite product description here.\n\n## Features\n- Point 1\n- Point 2\n- Point 3`}
+                    rows={8}
+                    className="w-full border border-stone-200 px-3 py-2.5 text-[13px] text-stone-700 outline-none focus:border-stone-400 transition-colors bg-white tracking-wide resize-y font-mono"
                   />
+                  <p className="text-[11px] text-stone-400 mt-1">
+                    Supports Markdown —{" "}
+                    <code className="bg-stone-100 px-1">##</code> heading,{" "}
+                    <code className="bg-stone-100 px-1">-</code> bullet points
+                  </p>
                 </div>
               </div>
             </div>
