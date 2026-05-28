@@ -310,7 +310,7 @@ export default function ReviewSection({ productId }: { productId: string }) {
           ))}
         </div>
       ) : reviews.length === 0 ? (
-        <p className="text-[12px] tracking-[0.14em] uppercase text-stone-300 py-4">
+        <p className="text-[12px] tracking-[0.14em] uppercase text-stone-500 py-4">
           No reviews yet — be the first
         </p>
       ) : (
