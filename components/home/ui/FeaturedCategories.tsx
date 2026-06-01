@@ -57,16 +57,16 @@ export default function FeaturedCategories() {
       </div>
 
       {/* ══════════════════════════════════════
-          MOBILE — 2×2
+          MOBILE — 1 after another (full width)
       ══════════════════════════════════════ */}
-      <section className="lg:hidden grid grid-cols-2 pb-5 w-full gap-[2px] bg-white">
+      <section className="lg:hidden flex flex-col gap-[2px] pb-5 bg-stone-200">
         {categories.map((cat) => {
           const isOpen = hovered === cat.slug;
           return (
             <div
               key={cat.slug}
-              className="relative overflow-hidden bg-stone-900"
-              style={{ height: "68vw" }}
+              className="relative overflow-hidden bg-stone-900 w-full"
+              style={{ height: "100vw" }}
               onClick={() => setHovered(isOpen ? null : cat.slug)}
             >
               {/* Image */}
@@ -74,7 +74,7 @@ export default function FeaturedCategories() {
                 src={cat.image}
                 alt={cat.label}
                 fill
-                sizes="50vw"
+                sizes="100vw"
                 className="object-cover w-full h-full"
                 style={{
                   transform: isOpen ? "scale(1.06)" : "scale(1.0)",
@@ -99,7 +99,7 @@ export default function FeaturedCategories() {
 
               {/* Default state */}
               <div
-                className="absolute bottom-0 left-0 right-0 px-4 pb-5"
+                className="absolute bottom-0 left-0 right-0 px-5 pb-6"
                 style={{
                   opacity: isOpen ? 0 : 1,
                   transform: isOpen ? "translateY(8px)" : "translateY(0)",
@@ -107,36 +107,36 @@ export default function FeaturedCategories() {
                   pointerEvents: isOpen ? "none" : "auto",
                 }}
               >
-                <p className="text-[6px] tracking-[0.3em] uppercase text-white/35 font-light mb-1.5">
+                <p className="text-[7px] tracking-[0.3em] uppercase text-white/35 font-light mb-2">
                   {cat.sub}
                 </p>
-                <h3 className="text-[19px] font-light tracking-[0.01em] text-white leading-none">
+                <h3 className="text-[26px] font-light tracking-[0.01em] text-white leading-none">
                   {cat.label}
                 </h3>
-                <div className="mt-3 h-px w-5 bg-white/25" />
-                <p className="text-[5px] tracking-[0.22em] uppercase text-white/15 font-light mt-2.5">
+                <div className="mt-3 h-px w-6 bg-white/25" />
+                <p className="text-[6px] tracking-[0.22em] uppercase text-white/15 font-light mt-3">
                   Tap to explore
                 </p>
               </div>
 
               {/* Tapped — Men/Women */}
               {isOpen && (
-                <div className="gender-reveal absolute inset-0 flex flex-col justify-end px-4 pb-5">
-                  <p className="text-[6px] tracking-[0.3em] uppercase text-white/35 font-light mb-4">
+                <div className="gender-reveal absolute inset-0 flex flex-col justify-end px-5 pb-6">
+                  <p className="text-[7px] tracking-[0.3em] uppercase text-white/35 font-light mb-5">
                     {cat.label}
                   </p>
-                  <div className="flex flex-col gap-[6px]">
+                  <div className="flex flex-col gap-2">
                     {(["men", "women"] as const).map((gender) => (
                       <Link
                         key={gender}
                         href={`/shop/${cat.slug}/${gender}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center justify-between border border-white/15 px-3.5 py-2.5 active:bg-white/8 transition-colors duration-200"
+                        className="flex items-center justify-between border border-white/15 px-4 py-3.5 active:bg-white/8 transition-colors duration-200"
                       >
-                        <span className="text-[8px] tracking-[0.22em] uppercase text-white font-light">
+                        <span className="text-[9px] tracking-[0.22em] uppercase text-white font-light">
                           {gender === "men" ? "Men's" : "Women's"}
                         </span>
-                        <span className="text-white/30 text-[10px]">→</span>
+                        <span className="text-white/30 text-[11px]">→</span>
                       </Link>
                     ))}
                   </div>
@@ -151,7 +151,7 @@ export default function FeaturedCategories() {
           DESKTOP — full-bleed 4-column
       ══════════════════════════════════════ */}
       <section
-        className="hidden lg:grid grid-cols-4 w-full  bg-white pb-7"
+        className="hidden lg:grid grid-cols-4 w-full bg-white pb-7"
         style={{ height: "75vh", minHeight: "520px", maxHeight: "780px" }}
       >
         {categories.map((cat) => {
@@ -191,7 +191,7 @@ export default function FeaturedCategories() {
                 }}
               />
 
-              {/* Top fade for roman numeral readability */}
+              {/* Top fade */}
               <div
                 className="absolute inset-x-0 top-0 h-20 pointer-events-none"
                 style={{
@@ -205,7 +205,7 @@ export default function FeaturedCategories() {
                 {cat.roman}
               </span>
 
-              {/* Vertical label — visible when not hovered */}
+              {/* Vertical label */}
               <div
                 className="absolute right-5 top-1/2 -translate-y-1/2"
                 style={{
