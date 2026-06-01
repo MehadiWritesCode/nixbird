@@ -19,9 +19,9 @@ type Product = Tables<"products">;
 export type Variant = {
   size: string;
   color: string;
-  color_hex: string;
+  color_hex: string | null;
   stock: number;
-  image_url: string;
+  image_url: string | null;
 };
 
 export type ProductFormData = {
