@@ -4,13 +4,14 @@
 import { Loader2 } from "lucide-react";
 import { SIZES } from "../../hooks/useProductForm";
 import Image from "next/image";
+import ColorInput from "./ColorInput";
 
 interface Variant {
   size: string;
   color: string;
-  color_hex: string;
+  color_hex: string | null;
   stock: number;
-  image_url: string;
+  image_url: string | null;
   index?: number;
 }
 
@@ -104,39 +105,14 @@ export default function SizeStock({
                       key={v.index}
                       className="grid grid-cols-[1fr_80px_44px_24px] gap-2 items-center"
                     >
-                      {/* Color name + hex picker */}
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={v.color}
-                          onChange={(e) =>
-                            updateVariant(v.index!, { color: e.target.value })
-                          }
-                          placeholder="e.g. Midnight Teal"
-                          className={inputCls + " flex-1 min-w-0"}
-                        />
-                        <div
-                          className="relative shrink-0"
-                          title={v.color_hex || "Pick color"}
-                        >
-                          <input
-                            type="color"
-                            value={v.color_hex || "#000000"}
-                            onChange={(e) =>
-                              updateVariant(v.index!, {
-                                color_hex: e.target.value,
-                              })
-                            }
-                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                          />
-                          <div
-                            className="w-8 h-8 border border-stone-200 shrink-0"
-                            style={{
-                              backgroundColor: v.color_hex || "#e5e7eb",
-                            }}
-                          />
-                        </div>
-                      </div>
+                      {/* Color name + hex — now using ColorInput */}
+                      <ColorInput
+                        color={v.color}
+                        color_hex={v.color_hex}
+                        onChange={(color, color_hex) =>
+                          updateVariant(v.index!, { color, color_hex })
+                        }
+                      />
 
                       {/* Stock */}
                       <input

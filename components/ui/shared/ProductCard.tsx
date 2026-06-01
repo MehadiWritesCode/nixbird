@@ -3,7 +3,7 @@
 import { useState, useId, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Plus } from "lucide-react";
+
 import { ROUTES } from "@/constants/routes";
 import { Product } from "@/types/product";
 import DrawerTransition from "@/components/ui/shared/DrawerTransition";
@@ -121,11 +121,32 @@ export default function ProductCard({ product }: { product: Product }) {
             <button
               onClick={openDrawer}
               style={{ WebkitTapHighlightColor: "transparent" }}
-              className="w-7 h-7 rounded-full border border-white/40 bg-white/20 backdrop-blur-md
-                         flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150"
-              aria-label="Quick add"
+              className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 shadow-sm"
+              aria-label="Quick add to bag"
             >
-              <Plus className="w-4 h-4 text-stone-900" strokeWidth={2} />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                {/* Handle */}
+                <path
+                  d="M5.5 6V4.5C5.5 3.12 6.62 2 8 2C9.38 2 10.5 3.12 10.5 4.5V6"
+                  stroke="#1c1917"
+                  strokeWidth="1.1"
+                  strokeLinecap="round"
+                />
+                {/* Bag body */}
+                <path
+                  d="M3 6H13L12.2 13H3.8L3 6Z"
+                  stroke="#1c1917"
+                  strokeWidth="1.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           </div>
         </div>

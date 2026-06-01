@@ -11,12 +11,6 @@ import { Product } from "@/types/product";
 
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL"];
 
-function resolveSwatchColor(color_hex: string | null, color: string): string {
-  if (color_hex) return color_hex;
-
-  return "";
-}
-
 export function getUniqueSizes(product: Product): string[] {
   const seen = new Set<string>();
   const sizes: string[] = [];

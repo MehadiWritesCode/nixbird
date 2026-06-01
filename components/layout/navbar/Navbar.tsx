@@ -12,15 +12,14 @@ import {
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth/hooks/useAuth";
 import {
-  IconShoppingCart,
-  IconShoppingCartFilled,
+  IconShoppingBag,
   IconHeart,
   IconHeartFilled,
   IconUser,
   IconSearch,
   IconX,
-  IconMenu2,
 } from "@tabler/icons-react";
+
 import { ROUTES } from "@/constants/routes";
 import { ROLES } from "@/constants/roles";
 import { useCartStore } from "@/store/cartStore";
@@ -297,9 +296,9 @@ export default function Navbar({ departments }: NavbarProps) {
                 aria-label="Cart"
               >
                 {isCart ? (
-                  <IconShoppingCartFilled size={22} />
+                  <IconShoppingBag size={22} stroke={2} />
                 ) : (
-                  <IconShoppingCart size={22} stroke={1.4} />
+                  <IconShoppingBag size={22} stroke={1.4} />
                 )}
                 {hydrated && cartCount > 0 && (
                   <span className={badgeClass}>{formatCount(cartCount)}</span>
@@ -337,7 +336,26 @@ export default function Navbar({ departments }: NavbarProps) {
               {mobileOpen ? (
                 <IconX size={22} stroke={1.5} />
               ) : (
-                <IconMenu2 size={22} stroke={1.5} />
+                <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                  <line
+                    x1="3"
+                    y1="8"
+                    x2="19"
+                    y2="8"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="3"
+                    y1="14"
+                    x2="14"
+                    y2="14"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
               )}
             </button>
           </div>
