@@ -13,7 +13,7 @@ import SimilarProducts from "@/components/product/ProductDetails/SimilarProducts
 import SimilarProductsSkeleton from "@/components/product/ui/SimilarProductSkeleton";
 import RecentlyViewed from "@/components/product/ProductDetails/RecentlyViewed";
 import ProductFloatingContact from "@/components/product/ui/ProductFloatingContact";
-import ScrollAnchor from "../../../../../../components/product/ProductDetails/ScrollAnchor";
+import ScrollAnchor from "@/components/product/ProductDetails/ScrollAnchor";
 
 type Props = {
   params: Promise<{
@@ -30,10 +30,12 @@ async function SimilarProductsSection({
   categorySlug,
   gender,
   productId,
+  currentPrice,
 }: {
   categorySlug: string;
   gender: string;
   productId: string;
+  currentPrice: number;
 }) {
   let similarProducts = null;
   try {
@@ -51,7 +53,9 @@ async function SimilarProductsSection({
   }
 
   if (!similarProducts?.length) return null;
-  return <SimilarProducts products={similarProducts} />;
+  return (
+    <SimilarProducts products={similarProducts} currentPrice={currentPrice} />
+  );
 }
 
 // ─── Static params ────────────────────────────────────────────────────────────
@@ -148,12 +152,11 @@ export default async function ProductPage({ params }: Props) {
           categorySlug={product.categories?.slug ?? ""}
           gender={gender}
           productId={product.id}
+          currentPrice={product.discount_price ?? product.price}
         />
       </Suspense>
 
-      <Suspense fallback={<SimilarProductsSkeleton />}>
-        <RecentlyViewed currentProductId={product.id} />
-      </Suspense>
+      <RecentlyViewed currentProductId={product.id} />
     </div>
   );
 }

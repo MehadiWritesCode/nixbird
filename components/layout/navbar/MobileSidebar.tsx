@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, ChevronLeft, LogIn, User } from "lucide-react";
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ROUTES } from "@/constants/routes";
 import { DepartmentWithCategories } from "@/app/(shop)/layout";
-import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 import DrawerTransition from "@/components/ui/shared/DrawerTransition";
 
 type NavLink = { label: string; href: string; active: boolean };
@@ -61,6 +60,7 @@ export default function MobileSidebar({
       zIndex={50}
       animationDuration={400}
       onBeforeOpen={handleBeforeOpen}
+      enableSwipeToClose
       drawerStyle={{
         fontFamily: "inherit",
         top: topOffset,
@@ -68,7 +68,7 @@ export default function MobileSidebar({
       }}
     >
       {({ handleClose }) => (
-        <SwipeWrapper onClose={handleClose}>
+        <>
           <nav
             className="flex-1 overflow-y-auto overscroll-contain"
             style={{ scrollbarWidth: "none" }}
@@ -245,36 +245,8 @@ export default function MobileSidebar({
               </button>
             )}
           </div>
-        </SwipeWrapper>
+        </>
       )}
     </DrawerTransition>
-  );
-}
-
-// ─── Swipe wrapper ────────────────────────────────────────────────────────────
-function SwipeWrapper({
-  children,
-  onClose,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
-  const drawerRef = useRef<HTMLDivElement>(null!);
-  const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
-    onClose,
-    direction: "left",
-    drawerRef,
-  });
-
-  return (
-    <div
-      ref={drawerRef}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      className="flex flex-col flex-1 min-h-0"
-    >
-      {children}
-    </div>
   );
 }

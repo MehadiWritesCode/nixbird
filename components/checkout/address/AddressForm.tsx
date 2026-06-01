@@ -51,7 +51,7 @@ export function AddressForm({
       "
     >
       {/* Header — full width, no border radius */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 sm:border-none sm:px-0 sm:pt-5 sm:pb-2">
+      <div className="flex items-center justify-between px-2 py-4 border-b border-zinc-100 sm:border-none sm:px-0 sm:pt-5 sm:pb-2">
         <p className="text-[10px] tracking-[0.2em] uppercase text-zinc-600 font-semibold flex items-center gap-2">
           <span className="w-5 h-5 rounded-full bg-zinc-900 flex items-center justify-center">
             <Plus className="w-2.5 h-2.5 text-white" strokeWidth={2.5} />

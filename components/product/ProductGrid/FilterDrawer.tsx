@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FilterPanel } from "./FilterPanel";
 import { FilterPanelProps } from "@/lib/utils/filter";
-import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 import DrawerTransition from "@/components/ui/shared/DrawerTransition";
 
 type Props = FilterPanelProps & {
@@ -45,16 +44,14 @@ export function FilterDrawer({
       width={isDesktop ? 360 : 300}
       zIndex={50}
       animationDuration={400}
+      enableSwipeToClose
       drawerStyle={{
         top: topOffset,
         height: `calc(100% - ${topOffset}px)`,
       }}
     >
       {({ handleClose }) => (
-        <SwipeWrapper
-          onClose={handleClose}
-          direction={isDesktop ? "right" : "left"}
-        >
+        <>
           {/* Header */}
           <div
             style={{
@@ -206,44 +203,8 @@ export function FilterDrawer({
               </button>
             )}
           </div>
-        </SwipeWrapper>
+        </>
       )}
     </DrawerTransition>
-  );
-}
-
-// ─── Swipe wrapper ────────────────────────────────────────────────────────────
-function SwipeWrapper({
-  children,
-  onClose,
-  direction,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-  direction: "left" | "right";
-}) {
-  const drawerRef = useRef<HTMLDivElement>(null!);
-
-  const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
-    onClose,
-    direction,
-    drawerRef,
-  });
-
-  return (
-    <div
-      ref={drawerRef}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
-      {children}
-    </div>
   );
 }

@@ -38,7 +38,7 @@ export function AddressSection({
   onSaveAddress,
 }: Props) {
   return (
-    <section className="px-5 sm:px-0 py-8 lg:py-0">
+    <section className="px-2 sm:px-0 py-8 lg:py-0">
       {/* Section header */}
       <div className="flex items-center justify-between mb-7">
         <div className="flex items-center gap-3">

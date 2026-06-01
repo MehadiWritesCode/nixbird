@@ -85,7 +85,7 @@ export function PaymentSection({
   ];
 
   return (
-    <section className="px-5 sm:px-0 py-7 sm:py-8 lg:py-0">
+    <section className="px-2 sm:px-0 py-7 sm:py-8 lg:py-0">
       {/* Section header */}
       <div className="flex items-center gap-3 mb-6">
         <div className="flex items-center justify-center w-6 h-6 rounded-full bg-zinc-900 text-white text-[9px] font-bold shrink-0 tracking-wide">

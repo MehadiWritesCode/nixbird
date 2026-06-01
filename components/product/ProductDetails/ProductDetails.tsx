@@ -132,14 +132,14 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
               getSizeStock={getSizeStock}
               getCartQty={getCartQty}
               onSelectSize={(size) => {
-                setSelectedSize(size);
+                setSelectedSize(size === "" ? null : size);
                 setSizeErrorMsg("");
               }}
               onSizeGuideOpen={() => setSizeGuideOpen(true)}
               selectedColor={selectedColor}
               colorsForSize={colorsForSize}
               onSelectColor={(color) => {
-                setSelectedColor(color);
+                setSelectedColor(color === "" ? null : color);
                 setSizeErrorMsg("");
               }}
               totalStock={totalStock}

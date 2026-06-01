@@ -66,7 +66,11 @@ export default function SizeSelector({
               <button
                 onClick={() => {
                   if (outOfStock) return;
-                  onSelect(size);
+                  if (selectedSize === size) {
+                    onSelect("");
+                  } else {
+                    onSelect(size);
+                  }
                 }}
                 disabled={outOfStock}
                 className={`relative min-w-[48px] h-12 px-3 border text-[12px] tracking-wide transition-all duration-150 ${

@@ -253,8 +253,9 @@ export default function CheckoutPage({ addresses, userId }: Props) {
         isPending ? "opacity-60 pointer-events-none select-none" : ""
       }`}
     >
+      {/* ── Header ── */}
       <header className="w-full border-b border-zinc-100">
-        <div className="max-w-5xl xl:max-w-6xl mx-auto px-5 sm:px-8 xl:px-12 py-5 sm:py-6 flex items-center justify-between">
+        <div className="max-w-6xl xl:max-w-7xl 2xl:max-w-[1440px] mx-auto px-2 sm:px-10 xl:px-16 2xl:px-24 py-5 sm:py-6 flex items-center justify-between">
           <BackLink />
           <div className="hidden sm:flex items-center gap-1 text-[9px] tracking-[0.2em] uppercase">
             <span className="text-zinc-900 font-semibold">Address</span>
@@ -272,9 +273,11 @@ export default function CheckoutPage({ addresses, userId }: Props) {
         </div>
       </header>
 
-      <main className="max-w-5xl xl:max-w-6xl mx-auto px-0 sm:px-8 xl:px-12 py-0 sm:py-12 pb-24 sm:pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_400px] gap-0 lg:gap-14 items-start">
-          <div className="divide-y divide-zinc-100 lg:divide-y-0 lg:flex lg:flex-col lg:gap-10">
+      {/* ── Main ── */}
+      <main className="max-w-6xl xl:max-w-7xl 2xl:max-w-[1440px] mx-auto px-0 sm:px-10 xl:px-16 2xl:px-24 py-0 sm:py-14 pb-24 sm:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_420px] 2xl:grid-cols-[1fr_480px] gap-0 lg:gap-16 xl:gap-20 2xl:gap-28 items-start">
+          {/* ── Left column ── */}
+          <div className="divide-y divide-zinc-100 lg:divide-y-0 lg:flex lg:flex-col lg:gap-10 xl:gap-14">
             <AddressSection
               addresses={addresses}
               selectedAddress={selectedAddress}
@@ -308,18 +311,21 @@ export default function CheckoutPage({ addresses, userId }: Props) {
             <NotesSection notes={notes} setNotes={setNotes} />
           </div>
 
-          <OrderSummary
-            items={items}
-            totalPrice={subtotal}
-            shipping={shipping}
-            discount={discount}
-            total={total}
-            error={error}
-            loading={isPending}
-            onPlaceOrder={handlePlaceOrder}
-            onOpenWhatsApp={handlePlaceOrder}
-            selectedDistrict={selectedAddressData?.district ?? ""}
-          />
+          {/* ── Right column — sticky sidebar ── */}
+          <div className="lg:sticky lg:top-8 xl:top-10">
+            <OrderSummary
+              items={items}
+              totalPrice={subtotal}
+              shipping={shipping}
+              discount={discount}
+              total={total}
+              error={error}
+              loading={isPending}
+              onPlaceOrder={handlePlaceOrder}
+              onOpenWhatsApp={handlePlaceOrder}
+              selectedDistrict={selectedAddressData?.district ?? ""}
+            />
+          </div>
         </div>
       </main>
     </div>

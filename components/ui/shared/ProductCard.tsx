@@ -24,7 +24,7 @@ function getUniqueColors(product: Product) {
 }
 
 function useDrawerConfig(): {
-  side: "right" | "bottom";
+  side: "right";
   width: number | string;
   height: number | string | undefined;
 } {
@@ -113,32 +113,61 @@ export default function ProductCard({ product }: { product: Product }) {
           <div
             className={[
               "absolute bottom-0 left-0 right-0 z-10",
-              "flex items-end justify-end px-3 pb-2.5 pt-8",
-              "bg-gradient-to-t from-black/20 to-transparent",
               "opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300",
             ].join(" ")}
           >
+            {/* Mobile: corner button */}
+            <div className="flex items-end justify-end px-3 pb-2.5 pt-8 bg-gradient-to-t from-black/20 to-transparent lg:hidden">
+              <button
+                onClick={openDrawer}
+                style={{ WebkitTapHighlightColor: "transparent" }}
+                className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 shadow-sm"
+                aria-label="Quick add to bag"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M5.5 6V4.5C5.5 3.12 6.62 2 8 2C9.38 2 10.5 3.12 10.5 4.5V6"
+                    stroke="#1c1917"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M3 6H13L12.2 13H3.8L3 6Z"
+                    stroke="#1c1917"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {/* Desktop: full width bottom bar */}
             <button
               onClick={openDrawer}
               style={{ WebkitTapHighlightColor: "transparent" }}
-              className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 shadow-sm"
+              className="hidden lg:flex w-full items-center justify-center gap-2 py-3.5 bg-white text-stone-900 text-[13px] tracking-[0.2em] uppercase transition-all duration-300 hover:bg-stone-100"
               aria-label="Quick add to bag"
             >
               <svg
-                width="16"
-                height="16"
+                width="19"
+                height="19"
                 viewBox="0 0 16 16"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                {/* Handle */}
                 <path
                   d="M5.5 6V4.5C5.5 3.12 6.62 2 8 2C9.38 2 10.5 3.12 10.5 4.5V6"
                   stroke="#1c1917"
                   strokeWidth="1.1"
                   strokeLinecap="round"
                 />
-                {/* Bag body */}
                 <path
                   d="M3 6H13L12.2 13H3.8L3 6Z"
                   stroke="#1c1917"
@@ -147,6 +176,7 @@ export default function ProductCard({ product }: { product: Product }) {
                   strokeLinejoin="round"
                 />
               </svg>
+              Quick Add
             </button>
           </div>
         </div>
@@ -208,12 +238,12 @@ export default function ProductCard({ product }: { product: Product }) {
         onClose={() => setDrawerOpen(false)}
         side={drawerConfig.side}
         width={drawerConfig.width}
-        height={drawerConfig.height}
         zIndex={50}
         backdropColor="rgba(0,0,0,0.35)"
         animationDuration={380}
         labelledById={titleId}
         drawerStyle={{ maxWidth: "100%" }}
+        enableSwipeToClose
       >
         {({ handleClose }) => (
           <ActionDrawerContent

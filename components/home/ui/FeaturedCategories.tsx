@@ -66,7 +66,7 @@ export default function FeaturedCategories() {
             <div
               key={cat.slug}
               className="relative overflow-hidden bg-stone-900 w-full"
-              style={{ height: "100vw" }}
+              style={{ aspectRatio: "4/5" }}
               onClick={() => setHovered(isOpen ? null : cat.slug)}
             >
               {/* Image */}

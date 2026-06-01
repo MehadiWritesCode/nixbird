@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRef, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X, ArrowRight, Heart } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 import DrawerTransition from "@/components/ui/shared/DrawerTransition";
 
 const CLOSE_ANIMATION_MS = 400;
@@ -54,9 +53,11 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
       width={drawerWidth}
       zIndex={50}
       animationDuration={CLOSE_ANIMATION_MS}
+      enableSwipeToClose
+      swipeThreshold={90}
     >
       {({ handleClose }) => (
-        <SwipeWrapper onClose={handleClose}>
+        <>
           {/* ── Header ── */}
           <div className="flex items-center justify-between px-6 py-3 border-b border-black/10 shrink-0">
             <h2
@@ -166,44 +167,9 @@ export default function WishlistDrawer({ open, onClose }: WishlistDrawerProps) {
               </div>
             </>
           )}
-        </SwipeWrapper>
+        </>
       )}
     </DrawerTransition>
-  );
-}
-
-// ─── Swipe wrapper ────────────────────────────────────────────────────────────
-function SwipeWrapper({
-  children,
-  onClose,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
-  const drawerRef = useRef<HTMLDivElement>(null!);
-
-  const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
-    onClose,
-    direction: "right",
-    threshold: 90,
-    drawerRef,
-  });
-
-  return (
-    <div
-      ref={drawerRef}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        flex: 1,
-        minHeight: 0,
-      }}
-    >
-      {children}
-    </div>
   );
 }
 

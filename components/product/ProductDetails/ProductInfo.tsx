@@ -185,9 +185,8 @@ export default function ProductInfo({
       {selectedSize && colorsForSize.length > 0 && (
         <div className="mb-5">
           <div className="flex items-center justify-between mb-3">
-            {/* Color label with swatch for selected color */}
             <p className="text-[10px] tracking-[0.14em] uppercase text-stone-500 flex items-center gap-1.5">
-              Color
+              Select Color
               {selectedColor && (
                 <span className="ml-2 text-stone-700 normal-case tracking-normal font-medium flex items-center gap-1.5">
                   —
@@ -212,37 +211,27 @@ export default function ProductInfo({
                 <button
                   key={variant.id}
                   type="button"
-                  onClick={() => !isOutOfStock && onSelectColor(variant.color)}
+                  onClick={() => {
+                    if (isOutOfStock) return;
+                    if (isSelected) {
+                      onSelectColor("");
+                    } else {
+                      onSelectColor(variant.color);
+                    }
+                  }}
                   disabled={isOutOfStock}
                   aria-pressed={isSelected}
                   aria-label={`${variant.color}${isOutOfStock ? " — out of stock" : ` — ${variant.stock} in stock`}`}
                   className={[
-                    "relative px-4 py-2 min-h-[44px] text-[11px] tracking-widest uppercase border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-1 flex items-center gap-2",
+                    "relative w-4 h-4 rounded-full border-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-1",
                     isSelected
-                      ? "bg-stone-800 text-white border-stone-800"
+                      ? "border-stone-800 scale-110"
                       : isOutOfStock
-                        ? "bg-stone-50 text-stone-300 border-stone-100 cursor-not-allowed line-through"
-                        : "bg-white text-stone-600 border-stone-200 hover:border-stone-400 active:bg-stone-50",
+                        ? "opacity-30 cursor-not-allowed"
+                        : "border-transparent hover:border-stone-400",
                   ].join(" ")}
-                >
-                  {/* Color swatch dot */}
-                  {variant.color_hex && (
-                    <span
-                      className={`w-3 h-3 rounded-full shrink-0 border ${
-                        isSelected ? "border-white/40" : "border-stone-300"
-                      } ${isOutOfStock ? "opacity-40" : ""}`}
-                      style={{ backgroundColor: variant.color_hex }}
-                    />
-                  )}
-
-                  {variant.color}
-
-                  {!isOutOfStock && (
-                    <span className="ml-0.5 text-[9px] opacity-50 normal-case">
-                      ({variant.stock})
-                    </span>
-                  )}
-                </button>
+                  style={{ backgroundColor: variant.color_hex ?? "#ccc" }}
+                />
               );
             })}
           </div>

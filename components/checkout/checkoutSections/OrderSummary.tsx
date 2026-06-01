@@ -14,6 +14,7 @@ type CartItem = {
   image: string;
   size: string;
   color: string;
+  color_hex?: string | null;
   quantity: number;
   price: number;
   maxQty: number;
@@ -52,7 +53,7 @@ export function OrderSummary({
       {/* ── ITEMS ─────────────────────────────────────────── */}
       <div className="border border-zinc-200">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 bg-zinc-50">
+        <div className="flex items-center justify-between px-2 py-3.5 border-b border-zinc-200 bg-zinc-50">
           <span className="text-[9px] tracking-[0.25em] uppercase font-bold text-zinc-900">
             Order Summary
           </span>
@@ -84,7 +85,7 @@ export function OrderSummary({
               </div>
 
               {/* Details */}
-              <div className="flex-1 min-w-0 px-4 py-3 flex flex-col justify-between">
+              <div className="flex-1 min-w-0 px-2 py-3 flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[12px] font-semibold text-zinc-900 tracking-wide leading-tight line-clamp-2 uppercase">
@@ -97,12 +98,12 @@ export function OrderSummary({
                       <span className="text-zinc-300 text-[10px]">/</span>
                       <div className="flex items-center gap-1">
                         <span
-                          className="inline-block w-2.5 h-2.5 border border-zinc-200 rounded-sm"
-                          style={{ backgroundColor: item.color.toLowerCase() }}
+                          className="inline-block w-2.5 h-2.5 border border-zinc-200 rounded-full"
+                          style={{
+                            backgroundColor:
+                              item.color_hex ?? item.color.toLowerCase(),
+                          }}
                         />
-                        <span className="text-[10px] text-zinc-500 tracking-widest uppercase">
-                          {item.color}
-                        </span>
                       </div>
                     </div>
                   </div>
@@ -161,7 +162,7 @@ export function OrderSummary({
       </div>
 
       {/* ── PRICING ───────────────────────────────────────── */}
-      <div className="px-5 py-4 space-y-3 border-x border-b border-zinc-200">
+      <div className="px-2 py-4 space-y-3 border-x border-b border-zinc-200">
         {/* Subtotal */}
         <div className="flex justify-between items-center">
           <span className="text-[11px] tracking-[0.1em] uppercase text-zinc-500 font-medium">
@@ -238,10 +239,7 @@ export function OrderSummary({
         </span>
         <div className="flex items-baseline gap-1">
           <span className="text-[13px] text-zinc-400 font-medium">৳</span>
-          <span
-            className="text-[36px] font-light leading-none tabular-nums text-zinc-900"
-            style={{ fontFamily: "var(--font-cormorant)" }}
-          >
+          <span className="text-[36px] font-light leading-none tabular-nums text-zinc-900">
             {total.toLocaleString()}
           </span>
         </div>

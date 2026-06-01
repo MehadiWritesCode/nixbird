@@ -9,15 +9,15 @@ import {
   CSSProperties,
 } from "react";
 import { AnimatePresence, motion, Variants } from "framer-motion";
+import { useSwipeToClose } from "@/hooks/useSwipetoClose";
 
-type DrawerSide = "left" | "right" | "top" | "bottom";
+type DrawerSide = "left" | "right";
 
 type DrawerTransitionProps = {
   open: boolean;
   onClose: () => void;
   side?: DrawerSide;
   width?: number | string;
-  height?: number | string;
   zIndex?: number;
   backdropColor?: string;
   animationDuration?: number;
@@ -25,6 +25,9 @@ type DrawerTransitionProps = {
   children: (args: { handleClose: () => void }) => ReactNode;
   drawerStyle?: CSSProperties;
   onBeforeOpen?: () => void;
+  enableSwipeToClose?: boolean;
+  swipeThreshold?: number;
+  swipeVelocityThreshold?: number;
 };
 
 const SIDE_POSITION: Record<DrawerSide, CSSProperties> = {
@@ -40,25 +43,11 @@ const SIDE_POSITION: Record<DrawerSide, CSSProperties> = {
     height: "100%",
     borderLeft: "1px solid rgba(0,0,0,0.07)",
   },
-  top: {
-    top: 0,
-    left: 0,
-    width: "100%",
-    borderBottom: "1px solid rgba(0,0,0,0.07)",
-  },
-  bottom: {
-    bottom: 0,
-    left: 0,
-    width: "100%",
-    borderTop: "1px solid rgba(0,0,0,0.07)",
-  },
 };
 
 const DRAWER_VARIANTS: Record<DrawerSide, Variants> = {
   left: { hidden: { x: "-100%" }, visible: { x: 0 } },
   right: { hidden: { x: "100%" }, visible: { x: 0 } },
-  top: { hidden: { y: "-100%" }, visible: { y: 0 } },
-  bottom: { hidden: { y: "100%" }, visible: { y: 0 } },
 };
 
 const BACKDROP_VARIANTS: Variants = {
@@ -84,7 +73,6 @@ export default function DrawerTransition({
   onClose,
   side = "left",
   width = 300,
-  height = "auto",
   zIndex = 50,
   backdropColor = "rgba(0,0,0,0.3)",
   animationDuration = 400,
@@ -92,11 +80,23 @@ export default function DrawerTransition({
   children,
   drawerStyle,
   onBeforeOpen,
+  enableSwipeToClose = false,
+  swipeThreshold = 80,
+  swipeVelocityThreshold = 0.4,
 }: DrawerTransitionProps) {
   const triggerRef = useRef<Element | null>(null);
   const scrollYRef = useRef(0);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   const handleClose = useCallback(() => onClose(), [onClose]);
+
+  const { onTouchStart, onTouchMove, onTouchEnd } = useSwipeToClose({
+    onClose: handleClose,
+    direction: side,
+    threshold: swipeThreshold,
+    velocityThreshold: swipeVelocityThreshold,
+    drawerRef,
+  });
 
   useEffect(() => {
     if (open) {
@@ -154,10 +154,9 @@ export default function DrawerTransition({
     }
   }, []);
 
-  const sizeStyle: CSSProperties =
-    side === "left" || side === "right"
-      ? { width: typeof width === "number" ? `${width}px` : width }
-      : { height: typeof height === "number" ? `${height}px` : height };
+  const sizeStyle: CSSProperties = {
+    width: typeof width === "number" ? `${width}px` : width,
+  };
 
   const durationInSeconds = animationDuration / 1000;
 
@@ -211,7 +210,20 @@ export default function DrawerTransition({
               ...drawerStyle,
             }}
           >
-            {children({ handleClose })}
+            <div
+              ref={drawerRef}
+              onTouchStart={enableSwipeToClose ? onTouchStart : undefined}
+              onTouchMove={enableSwipeToClose ? onTouchMove : undefined}
+              onTouchEnd={enableSwipeToClose ? onTouchEnd : undefined}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                flex: 1,
+                minHeight: 0,
+              }}
+            >
+              {children({ handleClose })}
+            </div>
           </motion.div>
         </>
       )}

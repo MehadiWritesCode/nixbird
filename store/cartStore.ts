@@ -18,8 +18,9 @@ export type CartItem = {
   image: string;
   size: string;
   color: string;
+  color_hex?: string | null;
   variantId: string;
-  department: string; // ✅ added — needed for ROUTES.product()
+  department: string; //
   gender: string;
   category: string;
   slug: string;

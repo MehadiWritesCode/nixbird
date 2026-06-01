@@ -17,7 +17,16 @@ type Props = {
 };
 
 function isKids(sizes: SizeRow[] | KidsSizeRow[]): sizes is KidsSizeRow[] {
-  return "age" in sizes[0];
+  return sizes.length > 0 && "age" in sizes[0];
+}
+
+function splitTip(tip: string): { label: string; desc: string } {
+  const separator = tip.indexOf(" — ");
+  if (separator === -1) return { label: tip, desc: "" };
+  return {
+    label: tip.slice(0, separator),
+    desc: tip.slice(separator + 3),
+  };
 }
 
 export default function SizeGuideDrawer({
@@ -29,7 +38,9 @@ export default function SizeGuideDrawer({
   const key = getSizeGuideKey(categorySlug);
   const guide = SIZE_GUIDES[key];
 
-  const kids = guide.sizes.length > 0 && isKids(guide.sizes);
+  if (!guide) return null;
+
+  const kids = isKids(guide.sizes);
   const sizeRows = guide.sizes as SizeRow[];
   const hasHip = !kids && !!sizeRows[0]?.hip;
   const hasLength = !kids && !!sizeRows[0]?.length;
@@ -53,6 +64,7 @@ export default function SizeGuideDrawer({
       zIndex={100}
       backdropColor="rgba(0,0,0,0.25)"
       animationDuration={300}
+      enableSwipeToClose
     >
       {({ handleClose }) => (
         <>
@@ -159,7 +171,7 @@ export default function SizeGuideDrawer({
               </p>
               <div className="flex flex-col gap-5">
                 {guide.howToMeasure.map((tip, i) => {
-                  const [label, desc] = tip.split(" — ");
+                  const { label, desc } = splitTip(tip);
                   return (
                     <div key={i} className="flex gap-4">
                       <div className="w-px bg-stone-200 shrink-0 ml-1.5 mt-1.5" />
@@ -167,9 +179,11 @@ export default function SizeGuideDrawer({
                         <p className="text-[12px] font-medium text-stone-800 mb-0.5">
                           {label}
                         </p>
-                        <p className="text-[12px] text-stone-400 leading-relaxed">
-                          {desc}
-                        </p>
+                        {desc && (
+                          <p className="text-[12px] text-stone-400 leading-relaxed">
+                            {desc}
+                          </p>
+                        )}
                       </div>
                     </div>
                   );
