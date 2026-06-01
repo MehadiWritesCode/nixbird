@@ -4,7 +4,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import ProductCard from "@/components/ui/shared/ProductCard";
 import { Product } from "@/types/product";
 
-const CARD_W = "clamp(160px, 22vw, 220px)";
+const CARD_W = "clamp(180px, 24vw, 260px)";
 const GAP = 12;
 
 type ProductScrollStripProps = {
@@ -84,9 +84,9 @@ export default function ProductScrollStrip({
   };
 
   return (
-    <section className="mt-10 pt-7 border-t border-stone-100 px-4 lg:px-16 xl:px-24">
+    <section className="mt-12 pt-8 border-t border-stone-100 px-4 lg:px-16 xl:px-24">
       <div className="flex items-center justify-between mb-5">
-        <p className="text-[12px] tracking-[0.22em] uppercase text-stone-600">
+        <p className="text-[11px] tracking-[0.25em] uppercase text-stone-400">
           {title}
         </p>
         {totalDots > 1 && (

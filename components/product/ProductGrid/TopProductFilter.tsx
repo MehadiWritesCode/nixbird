@@ -116,8 +116,8 @@ function SortDropdown({
           bg-transparent border-none cursor-pointer outline-none
           whitespace-nowrap select-none
           transition-all duration-150
-          hover:text-[#1A1916]
-          active:scale-[0.97] active:text-[#0D0C0A]
+          hover:text-black
+          active:scale-[0.97] active:text-black
         "
         style={{ WebkitTapHighlightColor: "transparent" }}
       >
@@ -132,7 +132,7 @@ function SortDropdown({
             flexShrink: 0,
             transition: "transform 0.2s cubic-bezier(0.34,1.2,0.64,1)",
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            color: "#9A9689",
+            color: "#555555",
           }}
         >
           <path
@@ -151,8 +151,8 @@ function SortDropdown({
           <div
             className="
               absolute top-[calc(100%+8px)] left-0
-              bg-[#FAFAF8] border border-[#ECEAE4] rounded-lg
-              z-50 shadow-[0_4px_20px_rgba(58,56,48,0.10)]
+              bg-white border border-[#E5E5E5] rounded-lg
+              z-50 shadow-[0_4px_20px_rgba(0,0,0,0.10)]
               min-w-[160px] p-1
               animate-in fade-in slide-in-from-top-1 duration-150
             "
@@ -172,23 +172,12 @@ function SortDropdown({
                   transition-all duration-150
                   ${
                     o.value === value
-                      ? "text-[#3A3830] font-medium bg-[#F0EDE6]"
-                      : "text-[#9A9689] font-normal bg-transparent hover:bg-[#F0EDE6] hover:text-[#3A3830] active:bg-[#E8E4DB] active:text-[#1A1916] active:scale-[0.98]"
+                      ? "text-[#111111] font-semibold bg-[#F5F5F5]"
+                      : "text-[#555555] font-normal bg-transparent hover:bg-[#F5F5F5] hover:text-[#111111] active:bg-[#EBEBEB] active:text-[#000000] active:scale-[0.98]"
                   }
                 `}
                 style={{ WebkitTapHighlightColor: "transparent" }}
               >
-                {/* Sliding left accent for non-active items on hover */}
-                {o.value !== value && (
-                  <span
-                    className="
-                      absolute left-0 top-1/2 -translate-y-1/2
-                      w-[2px] rounded-full bg-[#3A3830]
-                      transition-all duration-150
-                      h-0 group-hover:h-[50%]
-                    "
-                  />
-                )}
                 {o.label}
               </button>
             ))}
@@ -239,7 +228,6 @@ export default function TopProductFilter({
           "
           style={{ WebkitTapHighlightColor: "transparent" }}
         >
-          {/* Icon shifts down slightly on active (press feel) */}
           <span
             className="
               transition-transform duration-150
@@ -344,7 +332,6 @@ export default function TopProductFilter({
             >
               <XIcon />
             </span>
-            {/* Underline animates in on hover */}
             <span className="relative">
               Clear all
               <span
