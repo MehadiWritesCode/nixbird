@@ -7,6 +7,7 @@ export type ProductVariant = {
   id: string;
   size: string;
   color: string;
+  color_hex: string | null;
   stock: number;
   image_url: string | null;
 };
@@ -23,7 +24,7 @@ export type Product = Tables<"products"> & {
 // Select strings — keep in sync with Product type above
 const CATEGORY_SELECT = `categories(name, slug, gender, departments(slug))`;
 const CATEGORY_INNER_SELECT = `categories!inner(name, slug, gender, departments!inner(slug))`;
-const VARIANT_SELECT = `product_variants(id, size, color, stock, image_url)`;
+const VARIANT_SELECT = `product_variants(id, size, color, color_hex, stock, image_url)`;
 
 function escapeLike(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");

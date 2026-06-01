@@ -281,7 +281,7 @@ export default function ProductGrid({
       />
 
       {/* ── Product grid ── */}
-      <div className="px-1.5 md:px-0">
+      <div className=" md:px-0">
         {filteredProducts.length === 0 ? (
           <div className="py-28 text-center">
             <p
@@ -301,7 +301,7 @@ export default function ProductGrid({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-1.5 gap-y-[6px] p-1.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-[2px] gap-y-[6px]">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

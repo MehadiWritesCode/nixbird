@@ -13,7 +13,7 @@ type CategoryJoin =
 
 export type ProductVariant = Pick<
   VariantRow,
-  "id" | "size" | "color" | "stock" | "image_url"
+  "id" | "size" | "color" | "color_hex" | "stock" | "image_url"
 >;
 
 export type Product = Omit<ProductRow, "categories"> & {

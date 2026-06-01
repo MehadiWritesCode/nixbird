@@ -1,3 +1,4 @@
+// SizeStock.tsx
 "use client";
 
 import { Loader2 } from "lucide-react";
@@ -7,6 +8,7 @@ import Image from "next/image";
 interface Variant {
   size: string;
   color: string;
+  color_hex: string;
   stock: number;
   image_url: string;
   index?: number;
@@ -58,7 +60,11 @@ export default function SizeStock({
               key={size}
               type="button"
               onClick={() => toggleSize(size)}
-              className={`px-4 py-2 text-[11px] tracking-widest border transition-colors ${hasSize ? "bg-stone-800 text-white border-stone-800" : "bg-white text-stone-500 border-stone-200 hover:border-stone-400"}`}
+              className={`px-4 py-2 text-[11px] tracking-widest border transition-colors ${
+                hasSize
+                  ? "bg-stone-800 text-white border-stone-800"
+                  : "bg-white text-stone-500 border-stone-200 hover:border-stone-400"
+              }`}
             >
               {size}
             </button>
@@ -98,16 +104,41 @@ export default function SizeStock({
                       key={v.index}
                       className="grid grid-cols-[1fr_80px_44px_24px] gap-2 items-center"
                     >
-                      <input
-                        type="text"
-                        value={v.color}
-                        onChange={(e) =>
-                          updateVariant(v.index!, { color: e.target.value })
-                        }
-                        placeholder="e.g. Red"
-                        className={inputCls}
-                      />
+                      {/* Color name + hex picker */}
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={v.color}
+                          onChange={(e) =>
+                            updateVariant(v.index!, { color: e.target.value })
+                          }
+                          placeholder="e.g. Midnight Teal"
+                          className={inputCls + " flex-1 min-w-0"}
+                        />
+                        <div
+                          className="relative shrink-0"
+                          title={v.color_hex || "Pick color"}
+                        >
+                          <input
+                            type="color"
+                            value={v.color_hex || "#000000"}
+                            onChange={(e) =>
+                              updateVariant(v.index!, {
+                                color_hex: e.target.value,
+                              })
+                            }
+                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                          />
+                          <div
+                            className="w-8 h-8 border border-stone-200 shrink-0"
+                            style={{
+                              backgroundColor: v.color_hex || "#e5e7eb",
+                            }}
+                          />
+                        </div>
+                      </div>
 
+                      {/* Stock */}
                       <input
                         type="number"
                         value={v.stock}
@@ -123,6 +154,7 @@ export default function SizeStock({
                         className={inputCls + " text-center"}
                       />
 
+                      {/* Image */}
                       {v.image_url ? (
                         <div className="relative w-10 h-10 group">
                           <Image
@@ -169,6 +201,7 @@ export default function SizeStock({
                         </label>
                       )}
 
+                      {/* Remove */}
                       <button
                         type="button"
                         onClick={() => removeVariant(v.index!)}

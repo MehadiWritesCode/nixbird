@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 export type VariantInput = {
   size: string;
   color: string;
+  color_hex: string | null; //
   stock: number;
   image_url: string | null;
 };
@@ -114,6 +115,7 @@ export async function createProduct(
         product_id: product.id,
         size: v.size,
         color: v.color.trim(),
+        color_hex: v.color_hex || null, //
         stock: v.stock,
         image_url: v.image_url || null,
       })),
@@ -176,6 +178,7 @@ export async function updateProductWithVariants(
         product_id: id,
         size: v.size,
         color: v.color.trim(),
+        color_hex: v.color_hex || null, //
         stock: v.stock,
         image_url: v.image_url || null,
       })),

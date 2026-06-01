@@ -2,13 +2,21 @@ import { Product, ProductVariant } from "@/lib/queries/products";
 import ShareButton from "../ui/SharedButton";
 import SizeSelector from "./SizeSelector";
 import dynamic from "next/dynamic";
-const ReactMarkdown = dynamic(() => import("react-markdown"), { ssr: false });
 import {
   StockIndicator,
   ProductActions,
   DeliveryInfo,
   ProductAccordion,
 } from "./ProductInfoParts";
+
+const ReactMarkdown = dynamic(() => import("react-markdown"), {
+  ssr: false,
+  loading: () => (
+    <p className="text-[13px] text-stone-400 italic animate-pulse">
+      Loading details...
+    </p>
+  ),
+});
 
 type Props = {
   product: Product;
@@ -109,21 +117,30 @@ export default function ProductInfo({
     },
   ];
 
+  const categoryLabel =
+    category?.name?.trim() || category?.gender?.trim() || null;
+
+  // Find color_hex for the currently selected color
+  const selectedColorHex =
+    colorsForSize.find((v) => v.color === selectedColor)?.color_hex ?? null;
+
   return (
     <div className="pt-0 lg:pt-2">
-      <p className="text-[10px] tracking-[0.18em] uppercase text-[#c4a882] mb-2">
-        {category?.name ?? category?.gender ?? null}
-      </p>
+      {categoryLabel && (
+        <p className="text-[10px] tracking-[0.18em] uppercase text-[#c4a882] mb-2">
+          {categoryLabel}
+        </p>
+      )}
+
       <h1
-        className="text-[32px] lg:text-[38px] font-light text-stone-800 leading-tight mb-4 tracking-wide"
+        className="text-[28px] sm:text-[32px] lg:text-[38px] font-light text-stone-800 leading-tight mb-4 tracking-wide break-words hyphens-auto"
         style={{ fontFamily: "var(--font-cormorant)" }}
       >
         {product.name}
       </h1>
 
-      {/* Price + Share */}
-      <div className="flex items-center justify-between mb-5 pb-5 border-b border-stone-200">
-        <div className="flex items-center gap-3">
+      <div className="flex items-start justify-between gap-x-3 gap-y-2 flex-wrap mb-5 pb-5 border-b border-stone-200">
+        <div className="flex items-center flex-wrap gap-x-3 gap-y-1">
           {hasDiscount ? (
             <>
               <span className="text-[22px] font-medium text-stone-800">
@@ -132,9 +149,11 @@ export default function ProductInfo({
               <span className="text-[16px] text-stone-400 line-through">
                 ৳{product.price.toLocaleString()}
               </span>
-              <span className="text-[10px] tracking-[0.08em] uppercase bg-stone-800 text-white px-2 py-1">
-                -{discountPercent}%
-              </span>
+              {discountPercent != null && discountPercent > 0 && (
+                <span className="text-[10px] tracking-[0.08em] uppercase bg-stone-800 text-white px-2 py-1 whitespace-nowrap">
+                  -{discountPercent}%
+                </span>
+              )}
             </>
           ) : (
             <span className="text-[22px] font-medium text-stone-800">
@@ -142,12 +161,15 @@ export default function ProductInfo({
             </span>
           )}
         </div>
-        <ShareButton
-          title={product.name}
-          price={product.discount_price ?? product.price}
-          slug={product.slug}
-          canonicalUrl={canonicalUrl}
-        />
+
+        <div className="flex-shrink-0">
+          <ShareButton
+            title={product.name}
+            price={product.discount_price ?? product.price}
+            slug={product.slug}
+            canonicalUrl={canonicalUrl}
+          />
+        </div>
       </div>
 
       <SizeSelector
@@ -160,40 +182,63 @@ export default function ProductInfo({
         onSizeGuideOpen={onSizeGuideOpen}
       />
 
-      {/* Color selector — shown after a size is selected */}
       {selectedSize && colorsForSize.length > 0 && (
         <div className="mb-5">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-[10px] tracking-[0.14em] uppercase text-stone-500">
+            {/* Color label with swatch for selected color */}
+            <p className="text-[10px] tracking-[0.14em] uppercase text-stone-500 flex items-center gap-1.5">
               Color
               {selectedColor && (
-                <span className="ml-2 text-stone-700 normal-case tracking-normal">
-                  — {selectedColor}
+                <span className="ml-2 text-stone-700 normal-case tracking-normal font-medium flex items-center gap-1.5">
+                  —
+                  {selectedColorHex && (
+                    <span
+                      className="inline-block w-2.5 h-2.5 rounded-full border border-stone-300 shrink-0"
+                      style={{ backgroundColor: selectedColorHex }}
+                    />
+                  )}
+                  {selectedColor}
                 </span>
               )}
             </p>
           </div>
+
           <div className="flex flex-wrap gap-2">
             {colorsForSize.map((variant) => {
               const isSelected = selectedColor === variant.color;
               const isOutOfStock = variant.stock === 0;
+
               return (
                 <button
                   key={variant.id}
                   type="button"
                   onClick={() => !isOutOfStock && onSelectColor(variant.color)}
                   disabled={isOutOfStock}
-                  className={`relative px-4 py-2 text-[11px] tracking-widest border transition-colors ${
+                  aria-pressed={isSelected}
+                  aria-label={`${variant.color}${isOutOfStock ? " — out of stock" : ` — ${variant.stock} in stock`}`}
+                  className={[
+                    "relative px-4 py-2 min-h-[44px] text-[11px] tracking-widest uppercase border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-1 flex items-center gap-2",
                     isSelected
                       ? "bg-stone-800 text-white border-stone-800"
                       : isOutOfStock
                         ? "bg-stone-50 text-stone-300 border-stone-100 cursor-not-allowed line-through"
-                        : "bg-white text-stone-600 border-stone-200 hover:border-stone-400"
-                  }`}
+                        : "bg-white text-stone-600 border-stone-200 hover:border-stone-400 active:bg-stone-50",
+                  ].join(" ")}
                 >
+                  {/* Color swatch dot */}
+                  {variant.color_hex && (
+                    <span
+                      className={`w-3 h-3 rounded-full shrink-0 border ${
+                        isSelected ? "border-white/40" : "border-stone-300"
+                      } ${isOutOfStock ? "opacity-40" : ""}`}
+                      style={{ backgroundColor: variant.color_hex }}
+                    />
+                  )}
+
                   {variant.color}
+
                   {!isOutOfStock && (
-                    <span className="ml-1.5 text-[9px] opacity-50">
+                    <span className="ml-0.5 text-[9px] opacity-50 normal-case">
                       ({variant.stock})
                     </span>
                   )}

@@ -1,3 +1,5 @@
+// @/types/database.types.ts
+
 export type Json =
   | string
   | number
@@ -463,6 +465,7 @@ export type Database = {
       product_variants: {
         Row: {
           color: string;
+          color_hex: string | null;
           created_at: string | null;
           id: string;
           image_url: string | null;
@@ -472,6 +475,7 @@ export type Database = {
         };
         Insert: {
           color: string;
+          color_hex?: string | null;
           created_at?: string | null;
           id?: string;
           image_url?: string | null;
@@ -481,6 +485,7 @@ export type Database = {
         };
         Update: {
           color?: string;
+          color_hex?: string | null;
           created_at?: string | null;
           id?: string;
           image_url?: string | null;

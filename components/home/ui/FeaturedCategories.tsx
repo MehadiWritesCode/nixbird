@@ -151,7 +151,7 @@ export default function FeaturedCategories() {
           DESKTOP — full-bleed 4-column
       ══════════════════════════════════════ */}
       <section
-        className="hidden lg:grid grid-cols-4 w-full gap-[2px] bg-white pb-7"
+        className="hidden lg:grid grid-cols-4 w-full  bg-white pb-7"
         style={{ height: "75vh", minHeight: "520px", maxHeight: "780px" }}
       >
         {categories.map((cat) => {

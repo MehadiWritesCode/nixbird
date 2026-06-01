@@ -19,6 +19,7 @@ type Product = Tables<"products">;
 export type Variant = {
   size: string;
   color: string;
+  color_hex: string;
   stock: number;
   image_url: string;
 };
@@ -85,13 +86,13 @@ export function useProductForm(product?: Product) {
       });
   }, [isEdit, product?.category_id]);
 
-  // ── Edit mode: fetch variants ──
+  // ── Edit mode: fetch variants (color_hex সহ) ──
   useEffect(() => {
     if (!isEdit || !product?.id) return;
 
     supabase
       .from("product_variants")
-      .select("size, color, stock, image_url")
+      .select("size, color, color_hex, stock, image_url")
       .eq("product_id", product.id)
       .then(({ data, error }) => {
         if (error || !data) return;
@@ -100,6 +101,7 @@ export function useProductForm(product?: Product) {
           variants: data.map((v) => ({
             size: v.size,
             color: v.color,
+            color_hex: v.color_hex ?? "",
             stock: v.stock,
             image_url: v.image_url ?? "",
           })),
@@ -157,7 +159,7 @@ export function useProductForm(product?: Product) {
       ...prev,
       variants: [
         ...prev.variants,
-        { size, color: "", stock: 0, image_url: "" },
+        { size, color: "", color_hex: "", stock: 0, image_url: "" },
       ],
     }));
 
@@ -211,7 +213,6 @@ export function useProductForm(product?: Product) {
       return;
     }
 
-    // department_id is UI-only — not sent to DB (category already implies it)
     const payload: ProductPayload = {
       name: form.name.trim(),
       slug: form.slug.trim(),
@@ -227,6 +228,7 @@ export function useProductForm(product?: Product) {
     const variants: VariantInput[] = form.variants.map((v) => ({
       size: v.size,
       color: v.color.trim(),
+      color_hex: v.color_hex || null, // ✅ DB-তে পাঠাচ্ছি
       stock: v.stock,
       image_url: v.image_url || null,
     }));
