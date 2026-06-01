@@ -11,13 +11,12 @@ import {
 } from "framer-motion";
 import { useCartStore } from "@/store/cartStore";
 import type { CartItem } from "@/store/cartStore";
+import ChatWidget from "./ChatWidget";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const WHATSAPP_NUMBER =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "8801724953889";
-const MESSENGER_PAGE = "YOUR_PAGE";
-const EMAIL_ADDRESS = "nixbird.fashion@gmail.com";
 
 const BUTTON_SIZE = 52;
 const EDGE_MARGIN = 16;
@@ -58,8 +57,6 @@ function usePageContext(productData?: ProductContext): PageContext {
   if (pathname.includes("/wishlist")) return { type: "wishlist" };
   if (productData) return { type: "product", product: productData };
 
-  // Product page detected by segment count: /dept/gender/cat/slug = 4 segments
-  // Hide layout's generic button so ProductFloatingContact can take over
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length >= 4) return { type: "hidden" };
 
@@ -80,7 +77,6 @@ function buildWhatsAppUrl(
       message =
         "Hi Nixbird! 👋 I'd like to know more about your products and collections.";
       break;
-
     case "product":
       if (pageContext.product) {
         message =
@@ -95,7 +91,6 @@ function buildWhatsAppUrl(
         message = "Hi Nixbird! 👋 I'd like to know more about this product.";
       }
       break;
-
     case "cart":
       if (cartItems.length > 0) {
         const itemLines = cartItems
@@ -109,13 +104,11 @@ function buildWhatsAppUrl(
         message =
           `Hi Nixbird! 👋 I have some items in my cart and need help:\n\n` +
           `*My Cart:*\n${itemLines}\n\n` +
-          `*Total: ৳${cartTotal.toLocaleString()}*\n\n` +
-          `Could you assist me?`;
+          `*Total: ৳${cartTotal.toLocaleString()}*\n\nCould you assist me?`;
       } else {
         message = "Hi Nixbird! 👋 I need help with my cart. Can you assist me?";
       }
       break;
-
     case "checkout":
       if (cartItems.length > 0) {
         const itemLines = cartItems
@@ -129,19 +122,16 @@ function buildWhatsAppUrl(
         message =
           `Hi Nixbird! 👋 I need help completing my order:\n\n` +
           `*Order Items:*\n${itemLines}\n\n` +
-          `*Total: ৳${cartTotal.toLocaleString()}*\n\n` +
-          `Please help me with the checkout process.`;
+          `*Total: ৳${cartTotal.toLocaleString()}*\n\nPlease help me with the checkout process.`;
       } else {
         message =
           "Hi Nixbird! 👋 I need help completing my checkout. Can you assist me?";
       }
       break;
-
     case "wishlist":
       message =
         "Hi Nixbird! 👋 I have some items in my wishlist I'd like to ask about.";
       break;
-
     default:
       message = "Hi Nixbird! 👋 I need some help. Could you assist me?";
   }
@@ -174,8 +164,11 @@ interface FloatingContactProps {
 
 export default function FloatingContact({ product }: FloatingContactProps) {
   const [open, setOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [side, setSide] = useState<Side>("right");
   const [mounted, setMounted] = useState(false);
+
+  const [anchorPos, setAnchorPos] = useState({ x: 0, y: 0 });
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -192,12 +185,28 @@ export default function FloatingContact({ product }: FloatingContactProps) {
   const whatsappUrl = buildWhatsAppUrl(pageContext, items, totalPrice());
 
   useEffect(() => {
-    x.set(window.innerWidth - BUTTON_SIZE - EDGE_MARGIN);
-    y.set(window.innerHeight - BUTTON_SIZE - EDGE_MARGIN * 5);
+    const initX = window.innerWidth - BUTTON_SIZE - EDGE_MARGIN;
+    const initY = window.innerHeight - BUTTON_SIZE - EDGE_MARGIN * 5;
+    x.set(initX);
+    y.set(initY);
+    setAnchorPos({ x: initX, y: initY });
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const unsubX = x.on("change", (v) => setAnchorPos((p) => ({ ...p, x: v })));
+    const unsubY = y.on("change", (v) => setAnchorPos((p) => ({ ...p, y: v })));
+    return () => {
+      unsubX();
+      unsubY();
+    };
+  }, [x, y]);
+
+  useEffect(() => {
+    if (!open) setChatOpen(false);
+  }, [open]);
 
   const snapToEdge = useCallback(
     (currentX: number, currentY: number) => {
@@ -238,6 +247,7 @@ export default function FloatingContact({ product }: FloatingContactProps) {
         if (Math.sqrt(dx * dx + dy * dy) < DRAG_THRESHOLD) return;
         hasMoved.current = true;
         setOpen(false);
+        setChatOpen(false);
       }
       x.set(
         Math.min(
@@ -265,163 +275,197 @@ export default function FloatingContact({ product }: FloatingContactProps) {
     }
   }, [x, y, snapToEdge]);
 
-  // ── Hide on product pages (ProductFloatingContact takes over) ──────────────
   if (!mounted || pageContext.type === "hidden") return null;
 
   const isRight = side === "right";
-  const isBottom = y.get() > window.innerHeight / 2;
+  const isBottom = anchorPos.y > window.innerHeight / 2;
 
+  // ── Fan items ─────────────────────────────────────────────────────────────
   const fanItems = [
     {
+      key: "whatsapp",
       href: whatsappUrl,
       label: "WhatsApp",
       icon: <WhatsAppIcon />,
       offset: { x: isRight ? -64 : 64, y: 0 },
       delay: 0,
+      isChat: false,
     },
     {
-      href: `https://m.me/${MESSENGER_PAGE}`,
-      label: "Messenger",
-      icon: <MessengerIcon />,
+      key: "ai-chat",
+      href: null,
+      label: "AI Chat",
+      icon: <AIChatIcon />,
       offset: { x: isRight ? -44 : 44, y: isBottom ? -44 : 44 },
-      delay: 0.04,
-    },
-    {
-      href: `mailto:${EMAIL_ADDRESS}`,
-      label: "Email",
-      icon: <EmailIcon />,
-      offset: { x: 0, y: isBottom ? -64 : 64 },
-      delay: 0.08,
+      delay: 0.12,
+      isChat: true,
     },
   ];
 
+  // ── ChatWidget position ───────────────────────────────────────────────────
+  const CHAT_WIDTH = 340;
+  const CHAT_HEIGHT = 520;
+  const GAP = 12;
+
+  let chatLeft: number;
+  if (isRight) {
+    chatLeft = anchorPos.x - CHAT_WIDTH + BUTTON_SIZE;
+  } else {
+    chatLeft = anchorPos.x;
+  }
+  chatLeft = Math.max(
+    EDGE_MARGIN,
+    Math.min(chatLeft, window.innerWidth - CHAT_WIDTH - EDGE_MARGIN),
+  );
+
+  let chatTop: number;
+  if (isBottom) {
+    chatTop = anchorPos.y - CHAT_HEIGHT - GAP;
+  } else {
+    chatTop = anchorPos.y + BUTTON_SIZE + GAP;
+  }
+  chatTop = Math.max(
+    EDGE_MARGIN,
+    Math.min(chatTop, window.innerHeight - CHAT_HEIGHT - EDGE_MARGIN),
+  );
+
   return (
-    <motion.div
-      ref={containerRef}
-      style={{
-        position: "fixed",
-        left: x,
-        top: y,
-        width: BUTTON_SIZE,
-        height: BUTTON_SIZE,
-        zIndex: 9999,
-        touchAction: "none",
-        userSelect: "none",
-      }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-    >
+    <>
+      {/* ── ChatWidget ── */}
       <AnimatePresence>
-        {open &&
-          fanItems.map((item) => (
-            <motion.div
-              key={item.label}
-              initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
-              animate={{
-                x: item.offset.x,
-                y: item.offset.y,
-                opacity: 1,
-                scale: 1,
-              }}
-              exit={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
-              transition={{
-                type: "spring",
-                stiffness: 420,
-                damping: 28,
-                delay: item.delay,
-              }}
-              style={{
-                position: "absolute",
-                top: 4,
-                left: 4,
-                width: BUTTON_SIZE - 8,
-                height: BUTTON_SIZE - 8,
-                zIndex: 9,
-              }}
-            >
-              <Link
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={item.label}
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  background: "#fff",
-                  border: "1px solid #e4e4e4",
-                  boxShadow: "0 4px 16px rgba(0,0,0,0.10)",
-                  transition: "background 0.15s, border 0.15s, transform 0.15s",
-                  pointerEvents: "auto",
-                }}
-                onMouseEnter={(e) => {
-                  const el = e.currentTarget;
-                  el.style.background = "#111";
-                  el.style.border = "1px solid #111";
-                  el.style.transform = "scale(1.08)";
-                }}
-                onMouseLeave={(e) => {
-                  const el = e.currentTarget;
-                  el.style.background = "#fff";
-                  el.style.border = "1px solid #e4e4e4";
-                  el.style.transform = "scale(1)";
-                }}
-              >
-                {item.icon}
-              </Link>
-            </motion.div>
-          ))}
+        {chatOpen && (
+          <ChatWidget
+            onClose={() => {
+              setChatOpen(false);
+              setOpen(false);
+            }}
+            fixedTop={chatTop}
+            fixedLeft={chatLeft}
+          />
+        )}
       </AnimatePresence>
 
-      <motion.button
-        aria-label={open ? "Close contact menu" : "Open contact menu"}
-        whileTap={{ scale: 0.92 }}
+      {/* ── Draggable button container ── */}
+      <motion.div
+        ref={containerRef}
         style={{
-          position: "absolute",
-          inset: 0,
+          position: "fixed",
+          left: x,
+          top: y,
           width: BUTTON_SIZE,
           height: BUTTON_SIZE,
-          borderRadius: "50%",
-          border: "none",
-          background: "#fff",
-          boxShadow: "0 2px 20px rgba(0,0,0,0.13), 0 1px 4px rgba(0,0,0,0.07)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "grab",
-          outline: "none",
-          zIndex: 10,
+          zIndex: 9999,
+          touchAction: "none",
+          userSelect: "none",
         }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
       >
-        <motion.span
-          animate={{
-            opacity: open ? 0 : 1,
-            rotate: open ? 90 : 0,
-            scale: open ? 0.5 : 1,
-          }}
-          transition={{ duration: 0.18 }}
-          style={{ position: "absolute", display: "flex" }}
+        {/* Fan buttons */}
+        <AnimatePresence>
+          {open &&
+            fanItems.map((item) => (
+              <motion.div
+                key={item.key}
+                initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+                animate={{
+                  x: item.offset.x,
+                  y: item.offset.y,
+                  opacity: 1,
+                  scale: 1,
+                }}
+                exit={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 420,
+                  damping: 28,
+                  delay: item.delay,
+                }}
+                className="absolute top-1 left-1 z-[9]"
+                style={{ width: BUTTON_SIZE - 8, height: BUTTON_SIZE - 8 }}
+              >
+                {item.isChat ? (
+                  <button
+                    aria-label="AI Chat"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setChatOpen((prev) => !prev);
+                    }}
+                    className={`
+                      flex items-center justify-center w-full h-full rounded-full
+                      border shadow-[0_4px_16px_rgba(0,0,0,0.10)]
+                      cursor-pointer transition-all duration-150
+                      hover:scale-105
+                      ${
+                        chatOpen
+                          ? "bg-[#111] border-[#111]"
+                          : "bg-white border-[#e4e4e4] hover:bg-[#111] hover:border-[#111]"
+                      }
+                    `}
+                  >
+                    <AIChatIcon inverted={chatOpen} />
+                  </button>
+                ) : (
+                  <Link
+                    href={item.href!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={item.label}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    className="
+                      flex items-center justify-center w-full h-full rounded-full
+                      bg-white border border-[#e4e4e4]
+                      shadow-[0_4px_16px_rgba(0,0,0,0.10)]
+                      transition-all duration-150
+                      hover:bg-[#111] hover:border-[#111] hover:scale-105
+                    "
+                  >
+                    {item.icon}
+                  </Link>
+                )}
+              </motion.div>
+            ))}
+        </AnimatePresence>
+
+        {/* Main toggle button */}
+        <motion.button
+          aria-label={open ? "Close contact menu" : "Open contact menu"}
+          whileTap={{ scale: 0.92 }}
+          className="
+            absolute inset-0 rounded-full border-none bg-white
+            shadow-[0_2px_20px_rgba(0,0,0,0.13),0_1px_4px_rgba(0,0,0,0.07)]
+            flex items-center justify-center cursor-grab outline-none z-10
+          "
+          style={{ width: BUTTON_SIZE, height: BUTTON_SIZE }}
         >
-          <ChatIcon />
-        </motion.span>
-        <motion.span
-          animate={{
-            opacity: open ? 1 : 0,
-            rotate: open ? 0 : -90,
-            scale: open ? 1 : 0.5,
-          }}
-          transition={{ duration: 0.18 }}
-          style={{ position: "absolute", display: "flex" }}
-        >
-          <CloseIcon />
-        </motion.span>
-      </motion.button>
-    </motion.div>
+          <motion.span
+            animate={{
+              opacity: open ? 0 : 1,
+              rotate: open ? 90 : 0,
+              scale: open ? 0.5 : 1,
+            }}
+            transition={{ duration: 0.18 }}
+            className="absolute flex"
+          >
+            <ChatIcon />
+          </motion.span>
+          <motion.span
+            animate={{
+              opacity: open ? 1 : 0,
+              rotate: open ? 0 : -90,
+              scale: open ? 1 : 0.5,
+            }}
+            transition={{ duration: 0.18 }}
+            className="absolute flex"
+          >
+            <CloseIcon />
+          </motion.span>
+        </motion.button>
+      </motion.div>
+    </>
   );
 }
 
@@ -464,36 +508,30 @@ function CloseIcon() {
   );
 }
 
-function WhatsAppIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="#111">
-      <path d="M20.52 3.48A11.93 11.93 0 0 0 12 0C5.37 0 0 5.37 0 12c0 2.11.55 4.17 1.59 5.98L0 24l6.19-1.62A11.94 11.94 0 0 0 12 24c6.63 0 12-5.37 12-12 0-3.2-1.25-6.21-3.48-8.52zM12 22c-1.85 0-3.66-.5-5.23-1.43l-.37-.22-3.87 1.01 1.04-3.76-.24-.39A9.94 9.94 0 0 1 2 12C2 6.48 6.48 2 12 2c2.67 0 5.18 1.04 7.07 2.93A9.93 9.93 0 0 1 22 12c0 5.52-4.48 10-10 10zm5.44-7.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.6-.91-2.19-.24-.57-.48-.5-.67-.5-.17 0-.37-.02-.57-.02s-.52.07-.8.37c-.27.3-1.04 1.01-1.04 2.47s1.06 2.87 1.21 3.07c.15.2 2.09 3.19 5.06 4.47.71.3 1.26.48 1.69.62.71.22 1.36.19 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35z" />
-    </svg>
-  );
-}
-
-function MessengerIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="#111">
-      <path d="M12 0C5.37 0 0 5.02 0 11.21c0 3.53 1.74 6.68 4.47 8.75V24l4.09-2.25c1.09.3 2.25.46 3.44.46 6.63 0 12-5.02 12-11.21S18.63 0 12 0zm1.19 15.1l-3.05-3.26-5.96 3.26L10.5 8.6l3.13 3.26L19.5 8.6l-6.31 6.5z" />
-    </svg>
-  );
-}
-
-function EmailIcon() {
+function AIChatIcon({ inverted = false }: { inverted?: boolean }) {
+  const color = inverted ? "#fff" : "#111";
   return (
     <svg
       width="20"
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#111"
+      stroke={color}
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="M2 7l10 7 10-7" />
+      <path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10a9.96 9.96 0 0 1-5.23-1.48L3 22l1.52-3.74A9.95 9.95 0 0 1 2 12 10 10 0 0 1 12 2z" />
+      <path d="M8 10h.01M12 10h.01M16 10h.01" strokeWidth="2.2" />
+      <path d="M9 14s1 1.5 3 1.5 3-1.5 3-1.5" />
+    </svg>
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#111">
+      <path d="M20.52 3.48A11.93 11.93 0 0 0 12 0C5.37 0 0 5.37 0 12c0 2.11.55 4.17 1.59 5.98L0 24l6.19-1.62A11.94 11.94 0 0 0 12 24c6.63 0 12-5.37 12-12 0-3.2-1.25-6.21-3.48-8.52zM12 22c-1.85 0-3.66-.5-5.23-1.43l-.37-.22-3.87 1.01 1.04-3.76-.24-.39A9.94 9.94 0 0 1 2 12C2 6.48 6.48 2 12 2c2.67 0 5.18 1.04 7.07 2.93A9.93 9.93 0 0 1 22 12c0 5.52-4.48 10-10 10zm5.44-7.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.6-.91-2.19-.24-.57-.48-.5-.67-.5-.17 0-.37-.02-.57-.02s-.52.07-.8.37c-.27.3-1.04 1.01-1.04 2.47s1.06 2.87 1.21 3.07c.15.2 2.09 3.19 5.06 4.47.71.3 1.26.48 1.69.62.71.22 1.36.19 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35z" />
     </svg>
   );
 }
