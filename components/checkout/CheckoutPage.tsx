@@ -20,6 +20,7 @@ import { NotesSection } from "./checkoutSections/NotesSection";
 import { OrderSummary } from "./checkoutSections/OrderSummary";
 import { SuccessScreen } from "./ui/SuccessScreen";
 import CouponInput from "./checkoutSections/CouponInput";
+import { botError, botSuccess } from "../ui/shared/FloatingContact";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -179,6 +180,9 @@ export default function CheckoutPage({ addresses, userId }: Props) {
       setNewLocation(EMPTY_LOCATION);
       setFormErrors({});
       router.refresh();
+      botSuccess();
+    } else {
+      botError(); //
     }
 
     setAddressLoading(false);

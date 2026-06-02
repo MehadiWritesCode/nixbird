@@ -21,6 +21,8 @@ import {
   type Mood,
 } from "../floating-contact/types";
 import type { ProductContext } from "../floating-contact/types";
+
+export type { ProductContext };
 import {
   isMobile,
   getChatWidth,

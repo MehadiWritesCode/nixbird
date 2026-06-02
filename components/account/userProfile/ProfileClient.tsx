@@ -30,6 +30,7 @@ import {
 } from "@/lib/actions/userActions/userProfile";
 import MyCouponsSection from "../coupon/Coupons";
 import OrdersClient from "../userOrders/OrdersClient";
+import { botError, botSuccess } from "../../ui/shared/FloatingContact";
 
 type Props = {
   user: SupabaseUser;
@@ -104,10 +105,12 @@ export default function ProfileClient({
     if (!result.ok) {
       setSaveError(result.error);
       showToast(result.error, "error");
+      botError();
       return;
     }
     setSaved(true);
     showToast("Profile updated successfully");
+    botSuccess();
     setTimeout(() => setSaved(false), 2500);
   };
 
@@ -166,6 +169,7 @@ export default function ProfileClient({
     setAddressLoading(false);
     if (!result.ok) {
       showToast(result.error, "error");
+      botError();
       return;
     }
     const newAddress: UserAddress = {
@@ -185,6 +189,7 @@ export default function ProfileClient({
     setLocationForm(EMPTY_LOCATION);
     setAddressErrors({});
     showToast("Address saved");
+    botSuccess();
   };
 
   const handleDeleteConfirm = async () => {
@@ -196,10 +201,12 @@ export default function ProfileClient({
     setDeletingId(null);
     if (!result.ok) {
       showToast(result.error, "error");
+      botError();
       return;
     }
     setLocalAddresses((prev) => prev.filter((a) => a.id !== targetId));
     showToast("Address removed");
+    botSuccess();
   };
 
   const handleSetDefault = async (id: string) => {
@@ -217,6 +224,7 @@ export default function ProfileClient({
     const { error } = await supabase.auth.signOut();
     if (error) {
       showToast("Sign out failed. Please try again.", "error");
+      botError();
       return;
     }
     router.push("/");
