@@ -262,8 +262,8 @@ export default function FloatingContact({ product }: FloatingContactProps) {
   // ── Fan offsets ──────────────────────────────────────────────────
   const fanOffset = mobile
     ? {
-        wa: { x: isRight ? -58 : 58, y: 0 },
-        ai: { x: isRight ? -40 : 40, y: isBottom ? -40 : 40 },
+        wa: { x: isRight ? -44 : 44, y: isBottom ? -20 : 20 },
+        ai: { x: 0, y: isBottom ? -52 : 52 },
       }
     : {
         wa: { x: isRight ? -64 : 64, y: 0 },
