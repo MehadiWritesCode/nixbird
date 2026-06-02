@@ -357,6 +357,10 @@ export default function FloatingContact({ product }: FloatingContactProps) {
           zIndex: 9999,
           touchAction: "none",
           userSelect: "none",
+          // ── Hide floating button when chat is open ──
+          opacity: chatOpen ? 0 : 1,
+          pointerEvents: chatOpen ? "none" : "auto",
+          transition: "opacity 0.2s ease",
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -471,6 +475,7 @@ export default function FloatingContact({ product }: FloatingContactProps) {
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
+// Main floating button icon — clean chat bubble (user instantly understands "chat/help")
 function ChatIcon() {
   return (
     <svg
@@ -499,7 +504,7 @@ function CloseIcon() {
       viewBox="0 0 24 24"
       fill="none"
       stroke="#111"
-      strokeWidth="1.7"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -508,22 +513,28 @@ function CloseIcon() {
   );
 }
 
+// Fan button icon for AI Chat — sparkle, invertible
 function AIChatIcon({ inverted = false }: { inverted?: boolean }) {
-  const color = inverted ? "#fff" : "#111";
+  const fill = inverted ? "#fff" : "#111";
   return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10a9.96 9.96 0 0 1-5.23-1.48L3 22l1.52-3.74A9.95 9.95 0 0 1 2 12 10 10 0 0 1 12 2z" />
-      <path d="M8 10h.01M12 10h.01M16 10h.01" strokeWidth="2.2" />
-      <path d="M9 14s1 1.5 3 1.5 3-1.5 3-1.5" />
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      {/* Large sparkle */}
+      <path
+        d="M9 2l1.2 4.8L15 8l-4.8 1.2L9 14 7.8 9.2 3 8l4.8-1.2z"
+        fill={fill}
+      />
+      {/* Small sparkle — top right */}
+      <path
+        d="M18.5 2l.7 2.8 2.8.7-2.8.7-.7 2.8-.7-2.8-2.8-.7 2.8-.7z"
+        fill={fill}
+        opacity="0.55"
+      />
+      {/* Tiny sparkle — bottom right */}
+      <path
+        d="M19 15l.5 1.8 1.8.5-1.8.5-.5 1.8-.5-1.8-1.8-.5 1.8-.5z"
+        fill={fill}
+        opacity="0.35"
+      />
     </svg>
   );
 }

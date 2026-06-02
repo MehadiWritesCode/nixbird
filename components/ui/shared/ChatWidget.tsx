@@ -46,7 +46,9 @@ function MessageBubble({ message }: { message: Message }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className={`flex mb-[10px] items-end gap-2 ${isUser ? "justify-end" : "justify-start"}`}
+      className={`flex mb-[10px] items-end gap-2 ${
+        isUser ? "justify-end" : "justify-start"
+      }`}
     >
       {!isUser && (
         <div className="w-[26px] h-[26px] rounded-full bg-[#111] flex items-center justify-center shrink-0">
@@ -97,30 +99,65 @@ export default function ChatWidget({
   const [isLoading, setIsLoading] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(true);
 
+  // ── visualViewport state — keyboard tracking ──────────────────────────────
+  const [vpHeight, setVpHeight] = useState<number>(
+    typeof window !== "undefined"
+      ? (window.visualViewport?.height ?? window.innerHeight)
+      : 800,
+  );
+  const [vpOffsetTop, setVpOffsetTop] = useState<number>(
+    typeof window !== "undefined" ? (window.visualViewport?.offsetTop ?? 0) : 0,
+  );
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // ── Responsive dimensions ──────────────────────────────────────────────────
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 480;
-  const WIDGET_WIDTH = isMobile ? window.innerWidth - 24 : 360;
-  const WIDGET_HEIGHT = isMobile ? window.innerHeight * 0.75 : 580;
-  const EDGE_MARGIN = 12;
+  // ── Track visual viewport (handles keyboard open/close on mobile) ─────────
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
 
-  const clampedLeft =
+    const update = () => {
+      setVpHeight(vv.height);
+      setVpOffsetTop(vv.offsetTop);
+    };
+
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  // ── Dimensions ────────────────────────────────────────────────────────────
+  const EDGE_MARGIN = 12;
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 480;
+  const WIDGET_WIDTH = isMobile ? window.innerWidth - EDGE_MARGIN * 2 : 360;
+
+  // On mobile: fill the entire visible viewport height so keyboard never causes gap
+  const WIDGET_HEIGHT = isMobile ? vpHeight - EDGE_MARGIN * 2 : 580;
+
+  // On mobile: always pin to top of visual viewport (tracks keyboard movement)
+  const computedTop = isMobile
+    ? vpOffsetTop + EDGE_MARGIN
+    : Math.max(
+        EDGE_MARGIN,
+        Math.min(
+          fixedTop,
+          (window.innerHeight ?? 800) - WIDGET_HEIGHT - EDGE_MARGIN,
+        ),
+      );
+
+  const computedLeft =
     typeof window !== "undefined"
       ? Math.max(
           EDGE_MARGIN,
           Math.min(fixedLeft, window.innerWidth - WIDGET_WIDTH - EDGE_MARGIN),
         )
       : fixedLeft;
-  const clampedTop =
-    typeof window !== "undefined"
-      ? Math.max(
-          EDGE_MARGIN,
-          Math.min(fixedTop, window.innerHeight - WIDGET_HEIGHT - EDGE_MARGIN),
-        )
-      : fixedTop;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -208,8 +245,8 @@ export default function ChatWidget({
       transition={{ type: "spring", stiffness: 360, damping: 30 }}
       className="fixed flex flex-col overflow-hidden bg-white border border-[#e8e8e8] shadow-[0_4px_32px_rgba(0,0,0,0.12),0_1px_6px_rgba(0,0,0,0.06)] z-[10000] font-[Geist,Inter,sans-serif]"
       style={{
-        top: clampedTop,
-        left: clampedLeft,
+        top: computedTop,
+        left: computedLeft,
         width: WIDGET_WIDTH,
         height: WIDGET_HEIGHT,
       }}
