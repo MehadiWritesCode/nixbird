@@ -129,7 +129,7 @@ export default function FeaturedCategories() {
                     {(["men", "women"] as const).map((gender) => (
                       <Link
                         key={gender}
-                        href={`/shop/${cat.slug}/${gender}`}
+                        href={`/${cat.slug}/${gender}`}
                         onClick={(e) => e.stopPropagation()}
                         className="flex items-center justify-between border border-white/15 px-4 py-3.5 active:bg-white/8 transition-colors duration-200"
                       >
@@ -249,7 +249,7 @@ export default function FeaturedCategories() {
                     {(["men", "women"] as const).map((gender) => (
                       <Link
                         key={gender}
-                        href={`/shop/${cat.slug}/${gender}`}
+                        href={`/${cat.slug}/${gender}`}
                         className="group/g flex items-center justify-between border border-white/12 px-4 py-3.5 hover:bg-white/8 hover:border-white/25 transition-all duration-300"
                       >
                         <span className="text-[9px] tracking-[0.24em] uppercase text-white font-light">
