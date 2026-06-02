@@ -5,6 +5,7 @@ const FloatingContact = dynamic(
   () => import("@/components/ui/shared/FloatingContact"),
   { ssr: false },
 );
+
 const Analytics = dynamic(() => import("@/components/tracking/FGAnalytics"), {
   ssr: false,
 });
