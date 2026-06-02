@@ -20,7 +20,14 @@ const searchLimiter = new Ratelimit({
   limiter: Ratelimit.slidingWindow(30, "10 s"),
 });
 
+/** Chat limiter — AI chat endpoint */ //
+const chatLimiter = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.slidingWindow(5, "30 s"),
+});
+
 // ─── Route config ─────────────────────────────────────────────────────────────
+const CHAT_RATE_LIMITED_PATHS = ["/api/chat"];
 
 const STRICT_RATE_LIMITED_PATHS = [
   "/api/auth",
@@ -97,6 +104,17 @@ export async function proxy(request: NextRequest) {
   if (isSearchLimited) {
     const { success, limit, remaining, reset } = await searchLimiter.limit(
       `search:${ip}`,
+    );
+    if (!success) return rateLimitResponse(limit, remaining, reset);
+  }
+
+  // ── Chat rate limiting ──
+  const isChatLimited = CHAT_RATE_LIMITED_PATHS.some((path) =>
+    pathname.startsWith(path),
+  );
+  if (isChatLimited) {
+    const { success, limit, remaining, reset } = await chatLimiter.limit(
+      `chat:${ip}`,
     );
     if (!success) return rateLimitResponse(limit, remaining, reset);
   }

@@ -24,6 +24,8 @@ const QUICK_REPLIES = [
   "Delivery Information",
 ];
 
+const EDGE_MARGIN = 12;
+
 function TypingIndicator() {
   return (
     <div className="flex items-center gap-[5px] px-4 py-3">
@@ -99,65 +101,63 @@ export default function ChatWidget({
   const [isLoading, setIsLoading] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(true);
 
-  // ── visualViewport state — keyboard tracking ──────────────────────────────
-  const [vpHeight, setVpHeight] = useState<number>(
-    typeof window !== "undefined"
-      ? (window.visualViewport?.height ?? window.innerHeight)
-      : 800,
-  );
-  const [vpOffsetTop, setVpOffsetTop] = useState<number>(
-    typeof window !== "undefined" ? (window.visualViewport?.offsetTop ?? 0) : 0,
-  );
+  // Track whether backend is waiting for an order ID from guest user
+  const [awaitingOrderId, setAwaitingOrderId] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  // ── Viewport dimensions — SSR-safe ───────────────────────────────────────
+  const [vpHeight, setVpHeight] = useState(600);
+  const [vpOffsetTop, setVpOffsetTop] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+  const [innerWidth, setInnerWidth] = useState(400);
 
-  // ── Track visual viewport (handles keyboard open/close on mobile) ─────────
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-
-    const update = () => {
-      setVpHeight(vv.height);
-      setVpOffsetTop(vv.offsetTop);
+    const updateDimensions = () => {
+      const vv = window.visualViewport;
+      setVpHeight(vv?.height ?? window.innerHeight);
+      setVpOffsetTop(vv?.offsetTop ?? 0);
+      setIsMobile(window.innerWidth < 480);
+      setInnerWidth(window.innerWidth);
     };
 
-    update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
+    updateDimensions();
+
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", updateDimensions);
+    vv?.addEventListener("scroll", updateDimensions);
+    window.addEventListener("resize", updateDimensions);
+
     return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
+      vv?.removeEventListener("resize", updateDimensions);
+      vv?.removeEventListener("scroll", updateDimensions);
+      window.removeEventListener("resize", updateDimensions);
     };
   }, []);
 
   // ── Dimensions ────────────────────────────────────────────────────────────
-  const EDGE_MARGIN = 12;
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 480;
-  const WIDGET_WIDTH = isMobile ? window.innerWidth - EDGE_MARGIN * 2 : 360;
-
-  // On mobile: fill the entire visible viewport height so keyboard never causes gap
+  const WIDGET_WIDTH = isMobile ? innerWidth - EDGE_MARGIN * 2 : 360;
   const WIDGET_HEIGHT = isMobile ? vpHeight - EDGE_MARGIN * 2 : 580;
 
-  // On mobile: always pin to top of visual viewport (tracks keyboard movement)
   const computedTop = isMobile
     ? vpOffsetTop + EDGE_MARGIN
     : Math.max(
         EDGE_MARGIN,
-        Math.min(
-          fixedTop,
-          (window.innerHeight ?? 800) - WIDGET_HEIGHT - EDGE_MARGIN,
-        ),
+        Math.min(fixedTop, vpHeight - WIDGET_HEIGHT - EDGE_MARGIN),
       );
 
-  const computedLeft =
-    typeof window !== "undefined"
-      ? Math.max(
-          EDGE_MARGIN,
-          Math.min(fixedLeft, window.innerWidth - WIDGET_WIDTH - EDGE_MARGIN),
-        )
-      : fixedLeft;
+  const computedLeft = Math.max(
+    EDGE_MARGIN,
+    Math.min(fixedLeft, innerWidth - WIDGET_WIDTH - EDGE_MARGIN),
+  );
+
+  // ── Refs ──────────────────────────────────────────────────────────────────
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Cancel in-flight request on unmount
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -167,6 +167,7 @@ export default function ChatWidget({
     setTimeout(() => inputRef.current?.focus(), 200);
   }, []);
 
+  // ── Send message ──────────────────────────────────────────────────────────
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
@@ -182,24 +183,30 @@ export default function ChatWidget({
         timestamp: new Date(),
       };
 
+      const apiMessages = [...messages, userMsg]
+        .filter((m) => m.id !== "welcome")
+        .map(({ role, content }) => ({ role, content }));
+
       setMessages((prev) => [...prev, userMsg]);
       setIsLoading(true);
+      abortRef.current?.abort();
       abortRef.current = new AbortController();
 
       try {
-        const history = [...messages, userMsg]
-          .filter((m) => m.id !== "welcome")
-          .map(({ role, content }) => ({ role, content }));
-
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history }),
+          body: JSON.stringify({
+            messages: apiMessages,
+            awaitingOrderId,
+          }),
           signal: abortRef.current.signal,
         });
 
         if (!res.ok) throw new Error("API error");
         const data = await res.json();
+
+        setAwaitingOrderId(data.awaitingOrderId ?? false);
 
         setMessages((prev) => [
           ...prev,
@@ -212,13 +219,14 @@ export default function ChatWidget({
         ]);
       } catch (err: unknown) {
         if (err instanceof Error && err.name === "AbortError") return;
+        setAwaitingOrderId(false);
         setMessages((prev) => [
           ...prev,
           {
             id: (Date.now() + 1).toString(),
             role: "assistant",
             content:
-              "Experiencing an issue? Contact us by clicking the WhatsApp button below.",
+              "Experiencing an issue? Contact us on WhatsApp (01724953889).",
             timestamp: new Date(),
           },
         ]);
@@ -227,7 +235,7 @@ export default function ChatWidget({
         abortRef.current = null;
       }
     },
-    [messages, isLoading],
+    [isLoading, awaitingOrderId, messages],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -353,7 +361,7 @@ export default function ChatWidget({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask ..."
+          placeholder={awaitingOrderId ? "Enter your Order ID..." : "Ask ..."}
           disabled={isLoading}
           className="
             flex-1 px-[14px] py-[10px] border border-[#e4e4e4] bg-[#f8f8f8]
