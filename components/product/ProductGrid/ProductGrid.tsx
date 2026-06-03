@@ -255,9 +255,7 @@ export default function ProductGrid({
         Home
       </Link>
       <span className="text-[13px] text-gray-600">/</span>
-      <span className="text-[13px] tracking-wide text-gray-500 font-semibold">
-        Shop All
-      </span>
+      <span className="text-[13px] tracking-wide text-[#464C52]">Shop All</span>
     </nav>
   ) : (
     <nav

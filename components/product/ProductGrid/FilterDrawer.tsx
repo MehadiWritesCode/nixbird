@@ -41,7 +41,7 @@ export function FilterDrawer({
       open={open}
       onClose={onClose}
       side={isDesktop ? "right" : "left"}
-      width={isDesktop ? 360 : 300}
+      width={isDesktop ? 360 : "100%"}
       zIndex={50}
       animationDuration={400}
       enableSwipeToClose
@@ -53,9 +53,9 @@ export function FilterDrawer({
       {({ handleClose }) => (
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between  pl-5 pr-3 h-14 border-b border-black/[0.07] shrink-0">
-            <span className="text-[11px] tracking-[0.14em] uppercase font-medium text-[#1A1A18]">
-              Filters
+          <div className="flex items-center justify-between pl-5 pr-3 h-14 border-b border-black/[0.07] shrink-0">
+            <span className="text-[16px] text-black font-normal">
+              Filter & Sort
             </span>
             <button
               onClick={handleClose}
@@ -63,7 +63,7 @@ export function FilterDrawer({
               className="
                 w-8 h-8 flex items-center justify-center
                 bg-transparent border-none cursor-pointer
-                text-[#1A1A18] rounded
+                text-black rounded
                 hover:bg-black/5 active:bg-black/10
                 transition-colors duration-150
               "
@@ -86,44 +86,38 @@ export function FilterDrawer({
           </div>
 
           {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto px-5 py-5 [scrollbar-width:none]">
+          <div className="flex-1 overflow-y-auto px-5 py-2 [scrollbar-width:none]">
             <FilterPanel {...filterProps} />
           </div>
 
           {/* Footer */}
-          <div className="shrink-0 px-5 py-4 border-t border-black/[0.07] flex flex-col gap-2">
+          <div className="shrink-0 px-5 py-4 border-t border-black/[0.07] flex gap-3">
+            <button
+              onClick={() => filterProps.clearFilters()}
+              className="
+                flex-1 bg-transparent text-black
+                text-[12px] tracking-[0.08em] uppercase font-normal
+                py-[14px] border border-black/20
+                hover:bg-black/5
+                active:scale-[0.985]
+                transition-all duration-150
+              "
+            >
+              Clear All
+            </button>
             <button
               onClick={handleClose}
               className="
-                w-full bg-[#1A1A18] text-white
-                text-[12px] tracking-[0.1em] uppercase font-medium
+                flex-[2] bg-[#1A1A18] text-white
+                text-[12px] tracking-[0.08em] uppercase font-medium
                 py-[14px]
                 hover:bg-[#1A1A18]/85
                 active:scale-[0.985]
                 transition-all duration-150
               "
             >
-              Show {filteredCount} products
+              View {filteredCount} Items
             </button>
-
-            {filterProps.hasActiveFilters && (
-              <button
-                onClick={() => {
-                  filterProps.clearFilters();
-                  handleClose();
-                }}
-                className="
-                  w-full bg-transparent text-[#1A1A18]
-                  text-[11px] tracking-[0.1em] uppercase font-normal
-                  py-[10px] border border-black/15
-                  hover:bg-[#1A1A18] hover:text-white
-                  active:scale-[0.985]
-                  transition-all duration-150
-                "
-              >
-                Clear all filters
-              </button>
-            )}
           </div>
         </div>
       )}

@@ -21,7 +21,6 @@ interface Props {
   onFilterChange: (patch: Partial<Filters>) => void;
   onClearFilters: () => void;
   onFilterOpen: () => void;
-  // ✅ Added: needed to show correct category chips in active filter row
   gender: string;
   categorySlug?: string;
 }
@@ -115,12 +114,12 @@ function SortDropdown({
         onClick={() => setOpen((p) => !p)}
         className="
           flex items-center gap-1.5 h-full
-          text-[13px] text-[#3A3830] font-medium
+          text-[14px] text-[#464C52]  font-normal
           bg-transparent border-none cursor-pointer outline-none
           whitespace-nowrap select-none
           transition-all duration-150
-          hover:text-black
-          active:scale-[0.97] active:text-black
+          hover:text-black/60
+          active:scale-[0.97]
         "
         style={{ WebkitTapHighlightColor: "transparent" }}
       >
@@ -135,7 +134,7 @@ function SortDropdown({
             flexShrink: 0,
             transition: "transform 0.2s cubic-bezier(0.34,1.2,0.64,1)",
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            color: "#555555",
+            color: "#000000",
           }}
         >
           <path
@@ -168,15 +167,15 @@ function SortDropdown({
                   setOpen(false);
                 }}
                 className={`
-                  relative block w-full px-3 py-2 text-left text-[13px]
+                  relative block w-full px-3 py-2 text-left text-[14px]
                   rounded-md border-none cursor-pointer outline-none
                   whitespace-nowrap overflow-hidden
                   select-none
                   transition-all duration-150
                   ${
                     o.value === value
-                      ? "text-[#111111] font-semibold bg-[#F5F5F5]"
-                      : "text-[#555555] font-normal bg-transparent hover:bg-[#F5F5F5] hover:text-[#111111] active:bg-[#EBEBEB] active:text-[#000000] active:scale-[0.98]"
+                      ? "text-black font-medium bg-[#F5F5F5]"
+                      : "text-black/60 font-normal bg-transparent hover:bg-[#F5F5F5] hover:text-black active:bg-[#EBEBEB] active:scale-[0.98]"
                   }
                 `}
                 style={{ WebkitTapHighlightColor: "transparent" }}
@@ -219,44 +218,30 @@ export default function TopProductFilter({
   return (
     <div className="sticky top-0 z-30 bg-white">
       {/* ── Bar ── */}
-      <div className="flex items-center justify-between h-12 px-4">
+      <div className="flex items-center justify-between h-12 px-4 ">
         {/* Left: count + sort */}
         <div className="flex items-center gap-4">
-          <span className="text-[13px] text-[#9A9689] font-normal select-none whitespace-nowrap tabular-nums font-mono">
-            {shownCount.toLocaleString()} items
+          <span className="text-[14px] text-[#464C52] font-normal select-none whitespace-nowrap">
+            {shownCount.toLocaleString()} Items
           </span>
           <SortDropdown value={sort} onChange={onSortChange} />
         </div>
 
-        {/* Right: Filter button */}
+        {/* Right: Filter & Sort button */}
         <button
           onClick={onFilterOpen}
           className="
-            group flex items-center gap-2
-            text-[13px] text-[#3A3830] font-medium
+            flex items-center gap-1.5
+            text-[14px] text-[#464C52]  font-normal
             bg-transparent border-none cursor-pointer select-none outline-none
             transition-all duration-150
-            hover:text-[#1A1916]
-            active:scale-[0.95] active:text-[#0D0C0A]
+            hover:text-black/60
+            active:scale-[0.95]
           "
           style={{ WebkitTapHighlightColor: "transparent" }}
         >
-          <span
-            className="
-              transition-transform duration-150
-              group-active:translate-y-[1px]
-            "
-          >
-            <SlidersIcon />
-          </span>
-          <span
-            className="
-              transition-transform duration-150
-              group-active:translate-y-[1px]
-            "
-          >
-            Filter
-          </span>
+          <SlidersIcon />
+          <span>Filter & Sort</span>
           {hasActiveFilters && activeFilterCount > 0 && (
             <span
               className="
@@ -264,9 +249,6 @@ export default function TopProductFilter({
                 w-4 h-4 rounded-full
                 bg-[#3A3830] text-[#F7F6F3]
                 text-[9px] font-semibold leading-none flex-shrink-0
-                transition-transform duration-150
-                group-hover:scale-110
-                group-active:scale-95
               "
             >
               {activeFilterCount}
@@ -279,7 +261,6 @@ export default function TopProductFilter({
       {hasActiveFilters && (
         <div className="flex items-center gap-1.5 px-4 py-2.5 flex-wrap border-b border-[#ECEAE4]">
           {filters.categories.map((slug) => {
-            // ✅ Use visibleCategories so chips only show for current gender
             const cat = visibleCategories.find((c) => c.slug === slug);
             return cat ? (
               <ActiveChip
@@ -324,7 +305,6 @@ export default function TopProductFilter({
             />
           )}
 
-          {/* Clear all */}
           <button
             onClick={onClearFilters}
             className="
@@ -338,12 +318,7 @@ export default function TopProductFilter({
             "
             style={{ WebkitTapHighlightColor: "transparent" }}
           >
-            <span
-              className="
-                transition-transform duration-150
-                group-active:rotate-90
-              "
-            >
+            <span className="transition-transform duration-150 group-active:rotate-90">
               <XIcon />
             </span>
             <span className="relative">
