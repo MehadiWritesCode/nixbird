@@ -3,6 +3,7 @@ import {
   searchProducts,
   getProductsByDepartmentAndGender,
   getProductsByCategory,
+  getAllProductsPaginated,
 } from "@/lib/queries/products";
 import { Gender } from "@/lib/queries/categories";
 
@@ -53,7 +54,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   // ══════════════════════════════════════════════════════════════════════════
   // MODE 1 — Search
-  // Returns a plain Product[] array so clients can do Array.isArray() checks.
   // ══════════════════════════════════════════════════════════════════════════
   const rawQuery = searchParams.get("q") ?? "";
   const query = rawQuery.trim();
@@ -85,8 +85,31 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // MODE 2 — Paginated listing
-  // Returns { products, count, page, limit } — clients use .products field.
+  // MODE 2 — Shop All (no department/gender filter)
+  // ══════════════════════════════════════════════════════════════════════════
+  if (searchParams.get("all") === "true") {
+    try {
+      const result = await getAllProductsPaginated(page, limit);
+      return NextResponse.json(
+        { products: result.products, count: result.count, page, limit },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=60, stale-while-revalidate=600",
+          },
+        },
+      );
+    } catch (err) {
+      console.error("[GET /api/products] getAllProductsPaginated error:", err);
+      return errorResponse(
+        "An unexpected error occurred. Please try again later.",
+        "INTERNAL_ERROR",
+        500,
+      );
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MODE 3 — Paginated listing by department/gender
   // ══════════════════════════════════════════════════════════════════════════
   const department = searchParams.get("department")?.toLowerCase().trim() ?? "";
   const rawGender = searchParams.get("gender")?.toLowerCase().trim() ?? "";
@@ -100,7 +123,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // Safe cast — validated above
     const gender = rawGender as Gender;
 
     if (department && !SLUG_RE.test(department)) {

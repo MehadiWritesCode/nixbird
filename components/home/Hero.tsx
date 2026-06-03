@@ -3,7 +3,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { ROUTES } from "@/constants/routes";
 
 export default function Hero() {
   const leftRef = useRef<HTMLDivElement>(null);
@@ -111,9 +110,9 @@ export default function Hero() {
           Considered Menswear
         </p>
 
-        {/* CTA Button */}
+        {/* ✅ Now links to /shop — shows all departments */}
         <Link
-          href={ROUTES.department("clothing", "men")}
+          href="/shop"
           className="
             inline-flex items-center justify-center
             bg-white text-[#0c0c0c]

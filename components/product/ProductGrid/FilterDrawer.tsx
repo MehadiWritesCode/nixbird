@@ -51,54 +51,26 @@ export function FilterDrawer({
       }}
     >
       {({ handleClose }) => (
-        <>
+        <div className="flex flex-col h-full">
           {/* Header */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "0 20px",
-              height: 56,
-              borderBottom: "1px solid rgba(0,0,0,0.07)",
-              flexShrink: 0,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 11,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                fontWeight: 500,
-                color: "#1A1A18",
-              }}
-            >
+          <div className="flex items-center justify-between  pl-5 pr-3 h-14 border-b border-black/[0.07] shrink-0">
+            <span className="text-[11px] tracking-[0.14em] uppercase font-medium text-[#1A1A18]">
               Filters
             </span>
             <button
               onClick={handleClose}
               aria-label="Close filters"
-              style={{
-                width: 40,
-                height: 40,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                color: "#1A1A18",
-                borderRadius: 6,
-                transition: "background 150ms",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "rgba(0,0,0,0.05)")
-              }
-              onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
+              className="
+                w-8 h-8 flex items-center justify-center
+                bg-transparent border-none cursor-pointer
+                text-[#1A1A18] rounded
+                hover:bg-black/5 active:bg-black/10
+                transition-colors duration-150
+              "
             >
               <svg
-                width="18"
-                height="18"
+                width="16"
+                height="16"
                 viewBox="0 0 18 18"
                 fill="none"
                 aria-hidden
@@ -114,53 +86,22 @@ export function FilterDrawer({
           </div>
 
           {/* Scrollable content */}
-          <div
-            style={{
-              flex: 1,
-              overflowY: "auto",
-              padding: "20px",
-              scrollbarWidth: "none",
-            }}
-          >
+          <div className="flex-1 overflow-y-auto px-5 py-5 [scrollbar-width:none]">
             <FilterPanel {...filterProps} />
           </div>
 
           {/* Footer */}
-          <div
-            style={{
-              flexShrink: 0,
-              padding: "16px 20px",
-              borderTop: "1px solid rgba(0,0,0,0.07)",
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-            }}
-          >
+          <div className="shrink-0 px-5 py-4 border-t border-black/[0.07] flex flex-col gap-2">
             <button
               onClick={handleClose}
-              style={{
-                width: "100%",
-                background: "#1A1A18",
-                color: "#fff",
-                fontSize: 12,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                fontWeight: 500,
-                padding: "14px 0",
-                border: "none",
-                cursor: "pointer",
-                transition: "background 150ms, transform 100ms",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "rgba(26,26,24,0.85)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "#1A1A18")
-              }
-              onMouseDown={(e) =>
-                (e.currentTarget.style.transform = "scale(0.985)")
-              }
-              onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
+              className="
+                w-full bg-[#1A1A18] text-white
+                text-[12px] tracking-[0.1em] uppercase font-medium
+                py-[14px]
+                hover:bg-[#1A1A18]/85
+                active:scale-[0.985]
+                transition-all duration-150
+              "
             >
               Show {filteredCount} products
             </button>
@@ -171,39 +112,20 @@ export function FilterDrawer({
                   filterProps.clearFilters();
                   handleClose();
                 }}
-                style={{
-                  width: "100%",
-                  background: "none",
-                  color: "#1A1A18",
-                  fontSize: 11,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  fontWeight: 400,
-                  padding: "10px 0",
-                  border: "1px solid rgba(0,0,0,0.15)",
-                  cursor: "pointer",
-                  transition: "background 150ms, color 150ms, transform 100ms",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "#1A1A18";
-                  e.currentTarget.style.color = "#fff";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "none";
-                  e.currentTarget.style.color = "#1A1A18";
-                }}
-                onMouseDown={(e) =>
-                  (e.currentTarget.style.transform = "scale(0.985)")
-                }
-                onMouseUp={(e) =>
-                  (e.currentTarget.style.transform = "scale(1)")
-                }
+                className="
+                  w-full bg-transparent text-[#1A1A18]
+                  text-[11px] tracking-[0.1em] uppercase font-normal
+                  py-[10px] border border-black/15
+                  hover:bg-[#1A1A18] hover:text-white
+                  active:scale-[0.985]
+                  transition-all duration-150
+                "
               >
                 Clear all filters
               </button>
             )}
           </div>
-        </>
+        </div>
       )}
     </DrawerTransition>
   );

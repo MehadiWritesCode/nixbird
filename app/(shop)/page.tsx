@@ -2,6 +2,11 @@ export const revalidate = 3600;
 
 import { Suspense } from "react";
 import { getFeaturedProducts, getNewArrivals } from "@/lib/queries/products";
+import {
+  getDepartments,
+  getCategoriesByDepartmentAndGender,
+} from "@/lib/queries/categories";
+import { DepartmentWithCategories } from "@/app/(shop)/layout";
 import HeroSection from "@/components/home/Hero";
 import BrandStory from "@/components/home/ui/BrandStory";
 import TrustBar from "@/components/home/ui/TrustBar";
@@ -14,7 +19,6 @@ import ErrorBoundary from "@/components/home/ui/ErrorBoundary";
 import FeaturedCategories from "../../components/home/ui/FeaturedCategories";
 
 // ── Timeout helper ─────────────────────────────────────────────────────────────
-// Prevents infinite skeleton if DB or network is slow
 function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
   return Promise.race([
     promise,
@@ -27,38 +31,49 @@ function withTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
 // ── Async loader components ────────────────────────────────────────────────────
 
 async function NewArrivalsLoader() {
-  // throws on timeout — caught by ErrorBoundary
   const products = await withTimeout(getNewArrivals(8));
-
-  if (!products?.length) {
+  if (!products?.length)
     return (
       <ProductSectionEmpty message="No new arrivals yet. Check back soon!" />
     );
-  }
-
   return <NewArrivals products={products} />;
 }
 
 async function FeaturedProductsLoader() {
   const products = await withTimeout(getFeaturedProducts());
-
-  if (!products?.length) {
+  if (!products?.length)
     return (
       <ProductSectionEmpty message="No featured products at the moment." />
     );
-  }
-
   return <FeaturedProducts products={products} />;
 }
 
 // ── Page ───────────────────────────────────────────────────────────────────────
 
-export default function Home() {
+export default async function Home() {
+  // ✅ Fetch departments with categories for FeaturedCategories
+  // layout.tsx already does this for Navbar — we reuse the same pattern here.
+  // Next.js automatically deduplicates identical fetch/query calls within the
+  // same render pass, so there's no extra DB round-trip.
+  const departments = await getDepartments();
+  const departmentsWithCategories: DepartmentWithCategories[] =
+    await Promise.all(
+      departments.map(async (dept) => {
+        const [menCategories, womenCategories] = await Promise.all([
+          getCategoriesByDepartmentAndGender(dept.slug, "men"),
+          getCategoriesByDepartmentAndGender(dept.slug, "women"),
+        ]);
+        return { ...dept, menCategories, womenCategories };
+      }),
+    );
+
   return (
     <main>
-      {/* Hero renders immediately — no data dependency */}
       <HeroSection />
-      <FeaturedCategories />
+
+      {/* Dynamic — renders whatever departments exist in DB */}
+      <FeaturedCategories departments={departmentsWithCategories} />
+
       <div id="new-arrivals">
         <ErrorBoundary
           fallback={

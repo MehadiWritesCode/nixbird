@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
 import { SIZES } from "@/constants/sizes";
 import { PRICE_RANGES, FilterPanelProps, toggleItem } from "@/lib/utils/filter";
-
-// ── Filter Section ────────────────────────────────────────────────────────────
 
 function FilterSection({
   title,
@@ -19,41 +17,36 @@ function FilterSection({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="border-b border-black/10 pb-5 mb-5">
+    <div className="border-b border-black/10 mb-0">
       <button
         onClick={() => setOpen((p) => !p)}
         className="
-          w-full flex items-center justify-between mb-4
-          py-1 -mx-1 px-1 rounded
+          w-full flex items-center justify-between
+          py-3 rounded
           hover:bg-black/5
           active:bg-black/10
           transition-colors duration-100
         "
       >
-        <span className="text-[10px] tracking-[0.16em] uppercase text-black font-semibold">
-          {title}
-        </span>
+        <span className="text-[16px] text-black font-normal">{title}</span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-black transition-transform duration-200 ${
+          className={`w-4 h-4 text-black transition-transform duration-200 ${
             open ? "rotate-180" : ""
           }`}
-          strokeWidth={2}
+          strokeWidth={1.5}
         />
       </button>
 
-      {/* Smooth open/close with height animation */}
       <div
         className={`overflow-hidden transition-all duration-300 ease-in-out ${
-          open ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0 mb-0"
+          open ? "max-h-[800px] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
-        {children}
+        <div className="mt-1 pb-4">{children}</div>
       </div>
     </div>
   );
 }
-
-// ── Filter Checkbox ───────────────────────────────────────────────────────────
 
 function FilterCheckbox({
   label,
@@ -70,13 +63,12 @@ function FilterCheckbox({
       onClick={onChange}
       className="
         flex items-center gap-3 w-full text-left
-        py-2.5 px-2 -mx-2 rounded
+        py-2.5 rounded
         hover:bg-black/5
         active:bg-black/10
         transition-colors duration-100
       "
     >
-      {/* Checkbox box */}
       <div
         className={`
           w-4 h-4 border-[1px] flex items-center justify-center shrink-0
@@ -96,10 +88,8 @@ function FilterCheckbox({
           </svg>
         )}
       </div>
-
-      {/* Label */}
       <span
-        className={`text-[13px] leading-none ${
+        className={`text-[14px] leading-none ${
           checked ? "text-black font-semibold" : "text-black font-normal"
         }`}
       >
@@ -109,21 +99,54 @@ function FilterCheckbox({
   );
 }
 
-// ── Filter Panel ──────────────────────────────────────────────────────────────
-
-export function FilterPanel({
-  categories,
+function DeptAccordion({
+  deptName,
+  cats,
   filters,
-  hasActiveFilters,
   updateFilter,
-  clearFilters,
-}: FilterPanelProps) {
+}: {
+  deptName: string;
+  cats: { id: string; name: string; slug: string }[];
+  filters: { categories: string[] };
+  updateFilter: (patch: { categories: string[] }) => void;
+}) {
+  const hasActive = cats.some((c) => filters.categories.includes(c.slug));
+  const [open, setOpen] = useState(false);
+
   return (
-    <aside className="w-full">
-      {/* Category — open by default (most used) */}
-      <FilterSection title="Category" defaultOpen={true}>
-        <div className="flex flex-col gap-0.5">
-          {categories.map((cat) => (
+    <div className="border-b border-black/10">
+      <button
+        onClick={() => setOpen((p) => !p)}
+        className="
+          w-full flex items-center justify-between
+          py-3
+          hover:bg-black/5 active:bg-black/10
+          transition-colors duration-100
+        "
+      >
+        <span className="flex items-center gap-2 flex-1 min-w-0">
+          <span className="text-[15px] font-normal text-black truncate">
+            {deptName}
+          </span>
+          {hasActive && (
+            <span className="w-1.5 h-1.5 rounded-full bg-black shrink-0" />
+          )}
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-black shrink-0 ml-2 transition-transform duration-200 ${
+            open ? "rotate-180" : ""
+          }`}
+          strokeWidth={1.5}
+        />
+      </button>
+
+      <div
+        className={`overflow-hidden transition-all duration-200 ease-in-out ${
+          open ? "max-h-[400px] opacity-100" : "max-h-0 opacity-0"
+        }`}
+      >
+        <div className="pb-2 flex flex-col">
+          {cats.map((cat) => (
             <FilterCheckbox
               key={cat.id}
               label={cat.name}
@@ -136,9 +159,92 @@ export function FilterPanel({
             />
           ))}
         </div>
-      </FilterSection>
+      </div>
+    </div>
+  );
+}
 
-      {/* Size — open by default (second most used) */}
+export function FilterPanel({
+  categories,
+  filters,
+  hasActiveFilters,
+  updateFilter,
+  clearFilters,
+  gender,
+  categorySlug,
+}: FilterPanelProps) {
+  const isShopAll = gender === "all";
+
+  const visibleCategories = useMemo(
+    () =>
+      isShopAll
+        ? categories
+        : categories.filter((cat) => !cat.gender || cat.gender === gender),
+    [categories, gender, isShopAll],
+  );
+
+  const groupedCategories = useMemo(() => {
+    if (!isShopAll) return null;
+
+    const map: Record<string, { deptName: string; cats: typeof categories }> =
+      {};
+
+    for (const cat of categories) {
+      const deptSlug = cat.departments?.slug ?? "other";
+      const deptName = cat.departments?.name ?? "Other";
+
+      if (!map[deptSlug]) {
+        map[deptSlug] = { deptName, cats: [] };
+      }
+      map[deptSlug].cats.push(cat);
+    }
+
+    return Object.entries(map).map(([slug, { deptName, cats }]) => ({
+      slug,
+      deptName,
+      cats,
+    }));
+  }, [categories, isShopAll]);
+
+  const showCategorySection = !categorySlug;
+
+  return (
+    <aside className="w-full">
+      {showCategorySection && isShopAll && groupedCategories && (
+        <FilterSection title="Category" defaultOpen={false}>
+          <div className="flex flex-col">
+            {groupedCategories.map(({ slug, deptName, cats }) => (
+              <DeptAccordion
+                key={slug}
+                deptName={deptName}
+                cats={cats}
+                filters={filters}
+                updateFilter={updateFilter}
+              />
+            ))}
+          </div>
+        </FilterSection>
+      )}
+
+      {showCategorySection && !isShopAll && visibleCategories.length > 0 && (
+        <FilterSection title="Category" defaultOpen={false}>
+          <div className="flex flex-col gap-0.5">
+            {visibleCategories.map((cat) => (
+              <FilterCheckbox
+                key={cat.id}
+                label={cat.name}
+                checked={filters.categories.includes(cat.slug)}
+                onChange={() =>
+                  updateFilter({
+                    categories: toggleItem(filters.categories, cat.slug),
+                  })
+                }
+              />
+            ))}
+          </div>
+        </FilterSection>
+      )}
+
       <FilterSection title="Size" defaultOpen={true}>
         <div className="flex flex-wrap gap-2">
           {SIZES.map((size) => (
@@ -165,7 +271,6 @@ export function FilterPanel({
         </div>
       </FilterSection>
 
-      {/* Price — closed by default */}
       <FilterSection title="Price" defaultOpen={false}>
         <div className="flex flex-col gap-0.5">
           {PRICE_RANGES.map((range) => (
@@ -183,8 +288,7 @@ export function FilterPanel({
         </div>
       </FilterSection>
 
-      {/* Availability — closed by default */}
-      <FilterSection title="Availability" defaultOpen={false}>
+      <FilterSection title="Availability" defaultOpen={true}>
         <div className="flex flex-col gap-0.5">
           <FilterCheckbox
             label="In Stock"
@@ -203,7 +307,7 @@ export function FilterPanel({
         <button
           onClick={clearFilters}
           className="
-            mt-2 text-[11px] tracking-[0.12em] uppercase text-black
+            mt-4 text-[11px] tracking-[0.12em] uppercase text-black
             border-b-2 border-black pb-0.5
             hover:border-transparent hover:text-black/60
             active:scale-95 active:text-black/40

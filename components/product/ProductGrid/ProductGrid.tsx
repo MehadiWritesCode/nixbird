@@ -31,8 +31,8 @@ type Props = {
   categories: Category[];
   title: string;
   totalCount: number;
-  gender: string;
-  department: string;
+  gender: string; // "men" | "women" | "all"
+  department: string; // dept slug | "all"
   categorySlug?: string;
 };
 
@@ -65,17 +65,16 @@ export default function ProductGrid({
   const [loadedCount, setLoadedCount] = useState(initialProducts.length);
   const [isFetchingMore, startFetch] = useTransition();
   const [fetchError, setFetchError] = useState(false);
-  // ── Navbar offset for drawer positioning ──
   const [navbarOffset, setNavbarOffset] = useState(92);
+
+  const isShopAll = department === "all";
 
   useEffect(() => {
     const measure = () => {
       const navbar = document.querySelector(
         "nav[aria-label='Main navigation']",
       ) as HTMLElement | null;
-      if (navbar) {
-        setNavbarOffset(navbar.getBoundingClientRect().bottom);
-      }
+      if (navbar) setNavbarOffset(navbar.getBoundingClientRect().bottom);
     };
     measure();
     window.addEventListener("resize", measure);
@@ -83,12 +82,19 @@ export default function ProductGrid({
   }, []);
 
   const abortRef = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+    },
+    [],
+  );
 
   useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, []);
+    setFilters(DEFAULT_FILTERS);
+    setAllProducts(initialProducts);
+    setLoadedCount(initialProducts.length);
+    setFetchError(false);
+  }, [categorySlug, gender, department, initialProducts]);
 
   // ── Derived filter state ──
   const hasActiveFilters =
@@ -108,6 +114,9 @@ export default function ProductGrid({
   // ── Client-side filtering + sorting ──
   const filteredProducts = useMemo(() => {
     let result = [...allProducts];
+
+    if (categorySlug)
+      result = result.filter((p) => p.categories?.slug === categorySlug);
 
     if (filters.categories.length > 0)
       result = result.filter((p) =>
@@ -143,9 +152,9 @@ export default function ProductGrid({
       result.sort((a, b) => effectivePrice(b) - effectivePrice(a));
 
     return result;
-  }, [allProducts, filters, sort]);
+  }, [allProducts, filters, sort, categorySlug]);
 
-  // ── Infinite scroll — server pagination ──
+  // ── Infinite scroll ──
   const serverHasMore = loadedCount < totalCount;
 
   const loadMoreFromServer = useCallback(() => {
@@ -157,12 +166,18 @@ export default function ProductGrid({
 
     startFetch(async () => {
       const nextPage = Math.floor(loadedCount / PAGE_SIZE) + 1;
+
+      // ✅ /shop (all) uses different API param
       const params = new URLSearchParams({
-        department,
-        gender,
         page: String(nextPage),
         limit: String(PAGE_SIZE),
-        ...(categorySlug ? { category: categorySlug } : {}),
+        ...(isShopAll
+          ? { all: "true" }
+          : {
+              department,
+              gender,
+              ...(categorySlug ? { category: categorySlug } : {}),
+            }),
       });
 
       try {
@@ -181,7 +196,6 @@ export default function ProductGrid({
         }
 
         const data = (await res.json()) as ProductsApiResponse;
-
         if (!Array.isArray(data.products)) {
           console.error("[ProductGrid] Unexpected API response shape:", data);
           return;
@@ -189,19 +203,14 @@ export default function ProductGrid({
 
         setAllProducts((prev) => {
           const ids = new Set(prev.map((p) => p.id));
-          const incoming = data.products.filter((p) => {
-            if (ids.has(p.id)) {
-              if (process.env.NODE_ENV === "development")
-                console.warn(
-                  `[ProductGrid] Duplicate product id skipped: ${p.id}`,
-                );
-              return false;
-            }
-            return true;
-          });
-          return [...prev, ...incoming];
+          return [
+            ...prev,
+            ...data.products.filter((p) => {
+              if (ids.has(p.id)) return false;
+              return true;
+            }),
+          ];
         });
-
         setLoadedCount((prev) => prev + data.products.length);
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") return;
@@ -216,6 +225,7 @@ export default function ProductGrid({
     department,
     gender,
     categorySlug,
+    isShopAll,
   ]);
 
   const { ref: loaderRef, isIntersecting } = useIntersection({
@@ -228,44 +238,63 @@ export default function ProductGrid({
     loadMoreFromServer();
   }, [isIntersecting, loadMoreFromServer]);
 
-  // ── Helpers ──
   const updateFilter = (patch: Partial<Filters>) =>
     setFilters((prev) => ({ ...prev, ...patch }));
   const clearFilters = () => setFilters(DEFAULT_FILTERS);
+
+  // ── Breadcrumb ──
+  const breadcrumb = isShopAll ? (
+    <nav
+      aria-label="Breadcrumb"
+      className="px-4 lg:px-8 flex items-center gap-2 h-10 font-serif"
+    >
+      <Link
+        href="/"
+        className="text-[13px] tracking-wide text-gray-500 hover:text-black transition-colors duration-150"
+      >
+        Home
+      </Link>
+      <span className="text-[13px] text-gray-600">/</span>
+      <span className="text-[13px] tracking-wide text-gray-500 font-semibold">
+        Shop All
+      </span>
+    </nav>
+  ) : (
+    <nav
+      aria-label="Breadcrumb"
+      className="px-4 lg:px-8 flex items-center gap-2 h-10 font-serif"
+    >
+      <Link
+        href="/"
+        className="text-[13px] tracking-wide text-gray-500 hover:text-black transition-colors duration-150"
+      >
+        Home
+      </Link>
+      <span className="text-[13px] text-gray-600">/</span>
+      <Link
+        href={`/${department}/${gender}`}
+        className="text-[13px] tracking-wide text-gray-500 hover:text-black transition-colors duration-150"
+      >
+        {gender.charAt(0).toUpperCase() + gender.slice(1)}
+      </Link>
+      {categorySlug && (
+        <>
+          <span className="text-[13px] text-gray-600">/</span>
+          <span className="text-[13px] tracking-wide text-gray-500 font-semibold">
+            {title}
+          </span>
+        </>
+      )}
+    </nav>
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
 
   return (
     <div className="bg-white min-h-screen">
-      {/* ── Breadcrumb ── */}
-      <nav
-        aria-label="Breadcrumb"
-        className="px-4 lg:px-8 flex items-center gap-2 h-10 font-serif"
-      >
-        <Link
-          href="/"
-          className="text-[13px] tracking-wide text-gray-500 hover:text-black transition-colors duration-150"
-        >
-          Home
-        </Link>
-        <span className="text-[13px] text-gray-600">/</span>
-        <Link
-          href={`/${department}/${gender}`}
-          className="text-[13px] tracking-wide text-gray-500 hover:text-black transition-colors duration-150"
-        >
-          {gender.charAt(0).toUpperCase() + gender.slice(1)}
-        </Link>
-        {categorySlug && (
-          <>
-            <span className="text-[13px] text-gray-600">/</span>
-            <span className="text-[13px] tracking-wide text-gray-500 font-semibold">
-              {title}
-            </span>
-          </>
-        )}
-      </nav>
+      {breadcrumb}
 
-      {/* ── Top filter bar (sticky) ── */}
+      {/* Top filter bar */}
       <TopProductFilter
         categories={categories}
         filters={filters}
@@ -278,10 +307,12 @@ export default function ProductGrid({
         onFilterChange={updateFilter}
         onClearFilters={clearFilters}
         onFilterOpen={() => setFilterOpen(true)}
+        gender={gender}
+        categorySlug={categorySlug}
       />
 
-      {/* ── Product grid ── */}
-      <div className=" md:px-0">
+      {/* Product grid */}
+      <div className="md:px-0">
         {filteredProducts.length === 0 ? (
           <div className="py-28 text-center">
             <p
@@ -306,7 +337,6 @@ export default function ProductGrid({
               <ProductCard key={product.id} product={product} />
             ))}
 
-            {/* Infinite scroll sentinel */}
             {serverHasMore && (
               <div
                 ref={loaderRef}
@@ -340,7 +370,6 @@ export default function ProductGrid({
               </div>
             )}
 
-            {/* End of results */}
             {!serverHasMore &&
               !hasActiveFilters &&
               allProducts.length > PAGE_SIZE && (
@@ -354,6 +383,7 @@ export default function ProductGrid({
         )}
       </div>
 
+      {/* Filter Drawer */}
       <FilterDrawer
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
@@ -364,6 +394,8 @@ export default function ProductGrid({
         updateFilter={updateFilter}
         clearFilters={clearFilters}
         topOffset={navbarOffset}
+        gender={gender}
+        categorySlug={categorySlug}
       />
     </div>
   );

@@ -3,40 +3,35 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
+import { DepartmentWithCategories } from "@/app/(shop)/layout";
 
-const categories = [
-  {
-    slug: "clothing",
-    label: "Clothing",
-    sub: "Refined essentials",
-    roman: "I",
-    image: "/categories/clothing.jpg",
-  },
-  {
-    slug: "shoes",
-    label: "Shoes",
-    sub: "Step with intention",
-    roman: "II",
-    image: "/categories/shoes.jpg",
-  },
-  {
-    slug: "watches",
-    label: "Watches",
-    sub: "Measured precision",
-    roman: "III",
-    image: "/categories/watches.jpg",
-  },
-  {
-    slug: "perfume",
-    label: "Perfume",
-    sub: "Leave a trace",
-    roman: "IV",
-    image: "/categories/perfume.jpg",
-  },
-];
+// ✅ Default fallback images per department slug
+// Add/change these as you add real images
+const DEPT_IMAGES: Record<string, string> = {
+  clothing: "/categories/clothing.jpg",
+  shoes: "/categories/shoes.jpg",
+  watches: "/categories/watches.jpg",
+  perfume: "/categories/perfume.jpg",
+};
 
-export default function FeaturedCategories() {
+const DEPT_SUBTITLES: Record<string, string> = {
+  clothing: "Refined essentials",
+  shoes: "Step with intention",
+  watches: "Measured precision",
+  perfume: "Leave a trace",
+};
+
+// Roman numerals for up to 10 departments
+const ROMANS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+type Props = {
+  departments: DepartmentWithCategories[];
+};
+
+export default function FeaturedCategories({ departments }: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
+
+  if (!departments.length) return null;
 
   return (
     <>
@@ -57,22 +52,25 @@ export default function FeaturedCategories() {
       </div>
 
       {/* ══════════════════════════════════════
-          MOBILE — 1 after another (full width)
+          MOBILE — stacked full width
       ══════════════════════════════════════ */}
       <section className="lg:hidden flex flex-col gap-[2px] pb-5 bg-stone-200">
-        {categories.map((cat) => {
-          const isOpen = hovered === cat.slug;
+        {departments.map((dept, i) => {
+          const isOpen = hovered === dept.slug;
+          const image = DEPT_IMAGES[dept.slug] ?? "/categories/default.jpg";
+          const sub = DEPT_SUBTITLES[dept.slug] ?? dept.name;
+          const roman = ROMANS[i] ?? String(i + 1);
+
           return (
             <div
-              key={cat.slug}
+              key={dept.slug}
               className="relative overflow-hidden bg-stone-900 w-full"
               style={{ aspectRatio: "4/5" }}
-              onClick={() => setHovered(isOpen ? null : cat.slug)}
+              onClick={() => setHovered(isOpen ? null : dept.slug)}
             >
-              {/* Image */}
               <Image
-                src={cat.image}
-                alt={cat.label}
+                src={image}
+                alt={dept.name}
                 fill
                 sizes="100vw"
                 className="object-cover w-full h-full"
@@ -83,7 +81,6 @@ export default function FeaturedCategories() {
                 }}
               />
 
-              {/* Gradient */}
               <div
                 className="absolute inset-0"
                 style={{
@@ -92,9 +89,8 @@ export default function FeaturedCategories() {
                 }}
               />
 
-              {/* Roman */}
               <span className="absolute top-4 left-4 text-[7px] tracking-[0.3em] text-white/20 font-light">
-                {cat.roman}
+                {roman}
               </span>
 
               {/* Default state */}
@@ -108,10 +104,10 @@ export default function FeaturedCategories() {
                 }}
               >
                 <p className="text-[7px] tracking-[0.3em] uppercase text-white/35 font-light mb-2">
-                  {cat.sub}
+                  {sub}
                 </p>
                 <h3 className="text-[26px] font-light tracking-[0.01em] text-white leading-none">
-                  {cat.label}
+                  {dept.name}
                 </h3>
                 <div className="mt-3 h-px w-6 bg-white/25" />
                 <p className="text-[6px] tracking-[0.22em] uppercase text-white/15 font-light mt-3">
@@ -123,13 +119,13 @@ export default function FeaturedCategories() {
               {isOpen && (
                 <div className="gender-reveal absolute inset-0 flex flex-col justify-end px-5 pb-6">
                   <p className="text-[7px] tracking-[0.3em] uppercase text-white/35 font-light mb-5">
-                    {cat.label}
+                    {dept.name}
                   </p>
                   <div className="flex flex-col gap-2">
                     {(["men", "women"] as const).map((gender) => (
                       <Link
                         key={gender}
-                        href={`/${cat.slug}/${gender}`}
+                        href={`/${dept.slug}/${gender}`}
                         onClick={(e) => e.stopPropagation()}
                         className="flex items-center justify-between border border-white/15 px-4 py-3.5 active:bg-white/8 transition-colors duration-200"
                       >
@@ -148,25 +144,34 @@ export default function FeaturedCategories() {
       </section>
 
       {/* ══════════════════════════════════════
-          DESKTOP — full-bleed 4-column
+          DESKTOP — full-bleed equal columns
       ══════════════════════════════════════ */}
       <section
-        className="hidden lg:grid grid-cols-4 w-full bg-white pb-7"
-        style={{ height: "75vh", minHeight: "520px", maxHeight: "780px" }}
+        className="hidden lg:grid w-full bg-white pb-7"
+        style={{
+          // ✅ Columns adjust automatically to however many departments exist
+          gridTemplateColumns: `repeat(${departments.length}, 1fr)`,
+          height: "75vh",
+          minHeight: "520px",
+          maxHeight: "780px",
+        }}
       >
-        {categories.map((cat) => {
-          const isHovered = hovered === cat.slug;
+        {departments.map((dept, i) => {
+          const isHovered = hovered === dept.slug;
+          const image = DEPT_IMAGES[dept.slug] ?? "/categories/default.jpg";
+          const sub = DEPT_SUBTITLES[dept.slug] ?? dept.name;
+          const roman = ROMANS[i] ?? String(i + 1);
+
           return (
             <div
-              key={cat.slug}
+              key={dept.slug}
               className="relative overflow-hidden cursor-pointer group"
-              onMouseEnter={() => setHovered(cat.slug)}
+              onMouseEnter={() => setHovered(dept.slug)}
               onMouseLeave={() => setHovered(null)}
             >
-              {/* Image */}
               <Image
-                src={cat.image}
-                alt={cat.label}
+                src={image}
+                alt={dept.name}
                 fill
                 sizes="25vw"
                 className="object-cover w-full h-full"
@@ -180,7 +185,6 @@ export default function FeaturedCategories() {
                 }}
               />
 
-              {/* Gradient */}
               <div
                 className="absolute inset-0"
                 style={{
@@ -191,7 +195,6 @@ export default function FeaturedCategories() {
                 }}
               />
 
-              {/* Top fade */}
               <div
                 className="absolute inset-x-0 top-0 h-20 pointer-events-none"
                 style={{
@@ -200,9 +203,8 @@ export default function FeaturedCategories() {
                 }}
               />
 
-              {/* Roman */}
               <span className="absolute top-6 left-6 text-[7px] tracking-[0.32em] text-white/25 font-light">
-                {cat.roman}
+                {roman}
               </span>
 
               {/* Vertical label */}
@@ -216,7 +218,7 @@ export default function FeaturedCategories() {
                 }}
               >
                 <span className="text-[7px] tracking-[0.35em] uppercase text-white font-light">
-                  {cat.label}
+                  {dept.name}
                 </span>
               </div>
 
@@ -231,10 +233,10 @@ export default function FeaturedCategories() {
                 }}
               >
                 <p className="text-[7px] tracking-[0.32em] uppercase text-white/38 font-light mb-2.5">
-                  {cat.sub}
+                  {sub}
                 </p>
                 <h3 className="text-[24px] font-light tracking-[0.02em] text-white leading-none">
-                  {cat.label}
+                  {dept.name}
                 </h3>
                 <div className="mt-4 h-px w-7 bg-white/25" />
               </div>
@@ -243,13 +245,13 @@ export default function FeaturedCategories() {
               {isHovered && (
                 <div className="gender-reveal absolute bottom-0 left-0 right-0 p-8">
                   <p className="text-[7px] tracking-[0.32em] uppercase text-white/38 font-light mb-5">
-                    {cat.label}
+                    {dept.name}
                   </p>
                   <div className="flex flex-col gap-2">
                     {(["men", "women"] as const).map((gender) => (
                       <Link
                         key={gender}
-                        href={`/${cat.slug}/${gender}`}
+                        href={`/${dept.slug}/${gender}`}
                         className="group/g flex items-center justify-between border border-white/12 px-4 py-3.5 hover:bg-white/8 hover:border-white/25 transition-all duration-300"
                       >
                         <span className="text-[9px] tracking-[0.24em] uppercase text-white font-light">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Category } from "@/lib/queries/categories";
 import {
   Filters,
@@ -21,6 +21,9 @@ interface Props {
   onFilterChange: (patch: Partial<Filters>) => void;
   onClearFilters: () => void;
   onFilterOpen: () => void;
+  // ✅ Added: needed to show correct category chips in active filter row
+  gender: string;
+  categorySlug?: string;
 }
 
 function XIcon() {
@@ -200,8 +203,18 @@ export default function TopProductFilter({
   onFilterChange,
   onClearFilters,
   onFilterOpen,
+  gender,
+  categorySlug,
 }: Props) {
   const shownCount = hasActiveFilters ? filteredCount : totalCount;
+
+  const visibleCategories = useMemo(
+    () =>
+      gender === "all"
+        ? categories
+        : categories.filter((cat) => !cat.gender || cat.gender === gender),
+    [categories, gender],
+  );
 
   return (
     <div className="sticky top-0 z-30 bg-white">
@@ -266,7 +279,8 @@ export default function TopProductFilter({
       {hasActiveFilters && (
         <div className="flex items-center gap-1.5 px-4 py-2.5 flex-wrap border-b border-[#ECEAE4]">
           {filters.categories.map((slug) => {
-            const cat = categories.find((c) => c.slug === slug);
+            // ✅ Use visibleCategories so chips only show for current gender
+            const cat = visibleCategories.find((c) => c.slug === slug);
             return cat ? (
               <ActiveChip
                 key={slug}

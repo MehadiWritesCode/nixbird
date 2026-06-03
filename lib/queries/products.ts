@@ -15,15 +15,16 @@ export type ProductVariant = {
 export type Product = Tables<"products"> & {
   categories:
     | (Pick<Tables<"categories">, "name" | "slug" | "gender"> & {
-        departments: Pick<Tables<"departments">, "slug"> | null;
+        departments: Pick<Tables<"departments">, "slug" | "name"> | null;
       })
     | null;
   product_variants?: ProductVariant[];
 };
 
 // Select strings — keep in sync with Product type above
-const CATEGORY_SELECT = `categories(name, slug, gender, departments(slug))`;
-const CATEGORY_INNER_SELECT = `categories!inner(name, slug, gender, departments!inner(slug))`;
+
+const CATEGORY_SELECT = `categories(name, slug, gender, departments(slug, name))`;
+const CATEGORY_INNER_SELECT = `categories!inner(name, slug, gender, departments!inner(slug, name))`;
 const VARIANT_SELECT = `product_variants(id, size, color, color_hex, stock, image_url)`;
 
 function escapeLike(value: string): string {
@@ -246,4 +247,26 @@ export async function getSimilarProducts(
 
   if (error) return [];
   return data as unknown as Product[];
+}
+
+export async function getAllProductsPaginated(
+  page = 1,
+  limit = 20,
+): Promise<{ products: Product[]; count: number }> {
+  const supabase = await createClient();
+  const safePage = clamp(page, 1, MAX_PAGE);
+  const from = (safePage - 1) * limit;
+
+  const { data, error, count } = await supabase
+    .from("products")
+    .select(
+      `id, name, slug, price, discount_price, images, ${CATEGORY_SELECT}, ${VARIANT_SELECT}`,
+      { count: "exact" },
+    )
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .range(from, from + limit - 1);
+
+  if (error) return { products: [], count: 0 };
+  return { products: data as unknown as Product[], count: count ?? 0 };
 }

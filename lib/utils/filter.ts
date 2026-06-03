@@ -40,6 +40,8 @@ export type FilterPanelProps = {
   hasActiveFilters: boolean;
   updateFilter: (patch: Partial<Filters>) => void;
   clearFilters: () => void;
+  gender: string; // ✅ added
+  categorySlug?: string; // ✅ added
 };
 
 export function toggleItem<T>(arr: T[], item: T): T[] {
