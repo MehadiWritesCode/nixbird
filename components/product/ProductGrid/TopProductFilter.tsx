@@ -194,8 +194,6 @@ export default function TopProductFilter({
   categories,
   filters,
   sort,
-  totalCount,
-  filteredCount,
   hasActiveFilters,
   activeFilterCount,
   onSortChange,
@@ -203,10 +201,8 @@ export default function TopProductFilter({
   onClearFilters,
   onFilterOpen,
   gender,
-  categorySlug,
-}: Props) {
-  const shownCount = hasActiveFilters ? filteredCount : totalCount;
 
+}: Props) {
   const visibleCategories = useMemo(
     () =>
       gender === "all"
@@ -221,12 +217,6 @@ export default function TopProductFilter({
       <div className="flex items-center justify-between h-12 px-4 ">
         {/* Left: count + sort */}
         <div className="flex items-center gap-4">
-          <span
-            className="text-[14px] text-black
-          font-normal select-none whitespace-nowrap"
-          >
-            {shownCount.toLocaleString()} Items
-          </span>
           <SortDropdown value={sort} onChange={onSortChange} />
         </div>
 

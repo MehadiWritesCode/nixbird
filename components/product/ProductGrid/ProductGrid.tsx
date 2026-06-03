@@ -167,7 +167,7 @@ export default function ProductGrid({
     startFetch(async () => {
       const nextPage = Math.floor(loadedCount / PAGE_SIZE) + 1;
 
-      // ✅ /shop (all) uses different API param
+      // /shop (all) uses different API param
       const params = new URLSearchParams({
         page: String(nextPage),
         limit: String(PAGE_SIZE),
