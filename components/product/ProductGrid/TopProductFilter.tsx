@@ -221,7 +221,10 @@ export default function TopProductFilter({
       <div className="flex items-center justify-between h-12 px-4 ">
         {/* Left: count + sort */}
         <div className="flex items-center gap-4">
-          <span className="text-[14px] text-[#464C52] font-normal select-none whitespace-nowrap">
+          <span
+            className="text-[14px] text-black
+          font-normal select-none whitespace-nowrap"
+          >
             {shownCount.toLocaleString()} Items
           </span>
           <SortDropdown value={sort} onChange={onSortChange} />
@@ -232,7 +235,7 @@ export default function TopProductFilter({
           onClick={onFilterOpen}
           className="
             flex items-center gap-1.5
-            text-[14px] text-[#464C52]  font-normal
+            text-[14px] text-black font-normal
             bg-transparent border-none cursor-pointer select-none outline-none
             transition-all duration-150
             hover:text-black/60
