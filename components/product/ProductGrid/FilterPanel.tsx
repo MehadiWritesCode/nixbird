@@ -99,6 +99,36 @@ function FilterCheckbox({
   );
 }
 
+function GenderToggle({
+  gender,
+  onChange,
+}: {
+  gender: "men" | "women";
+  onChange: (g: "men" | "women") => void;
+}) {
+  return (
+    <div className="flex mb-2 border border-black/10">
+      {(["men", "women"] as const).map((g) => (
+        <button
+          key={g}
+          onClick={() => onChange(g)}
+          className={`
+            flex-1 py-[7px] text-[10px] tracking-[0.16em] uppercase font-semibold
+            cursor-pointer transition-all duration-150
+            ${
+              gender === g
+                ? "bg-[#1A1A18] text-white"
+                : "bg-transparent text-black/40 hover:text-black/70"
+            }
+          `}
+        >
+          {g}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function DeptAccordion({
   deptName,
   cats,
@@ -106,12 +136,23 @@ function DeptAccordion({
   updateFilter,
 }: {
   deptName: string;
-  cats: { id: string; name: string; slug: string }[];
+  cats: { id: string; name: string; slug: string; gender?: string | null }[];
   filters: { categories: string[] };
   updateFilter: (patch: { categories: string[] }) => void;
 }) {
   const hasActive = cats.some((c) => filters.categories.includes(c.slug));
   const [open, setOpen] = useState(false);
+  const [gender, setGender] = useState<"men" | "women">("men");
+
+  const menCats = cats.filter((c) => c.gender === "men");
+  const womenCats = cats.filter((c) => c.gender === "women");
+  const hasBothGenders = menCats.length > 0 && womenCats.length > 0;
+
+  const visibleCats = hasBothGenders
+    ? gender === "men"
+      ? menCats
+      : womenCats
+    : cats;
 
   return (
     <div className="border-b border-black/10">
@@ -142,22 +183,27 @@ function DeptAccordion({
 
       <div
         className={`overflow-hidden transition-all duration-200 ease-in-out ${
-          open ? "max-h-[400px] opacity-100" : "max-h-0 opacity-0"
+          open ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
-        <div className="pb-2 flex flex-col">
-          {cats.map((cat) => (
-            <FilterCheckbox
-              key={cat.id}
-              label={cat.name}
-              checked={filters.categories.includes(cat.slug)}
-              onChange={() =>
-                updateFilter({
-                  categories: toggleItem(filters.categories, cat.slug),
-                })
-              }
-            />
-          ))}
+        <div className="pb-2">
+          {hasBothGenders && (
+            <GenderToggle gender={gender} onChange={setGender} />
+          )}
+          <div className="flex flex-col">
+            {visibleCats.map((cat) => (
+              <FilterCheckbox
+                key={cat.id}
+                label={cat.name}
+                checked={filters.categories.includes(cat.slug)}
+                onChange={() =>
+                  updateFilter({
+                    categories: toggleItem(filters.categories, cat.slug),
+                  })
+                }
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -186,8 +232,13 @@ export function FilterPanel({
   const groupedCategories = useMemo(() => {
     if (!isShopAll) return null;
 
-    const map: Record<string, { deptName: string; cats: typeof categories }> =
-      {};
+    const map: Record<
+      string,
+      {
+        deptName: string;
+        cats: (typeof categories)[number][];
+      }
+    > = {};
 
     for (const cat of categories) {
       const deptSlug = cat.departments?.slug ?? "other";
