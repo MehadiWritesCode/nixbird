@@ -121,51 +121,81 @@ When in doubt, size up.
 8. Never re-introduce yourself if the conversation has already started. Do not say "Assalamu Alaikum" or repeat your intro on follow-up messages.
 `;
 
-// ── Keyword helpers ──────────────────────────────────────────────────────────
+// ── Intent detection via LLM ─────────────────────────────────────────────────
 
-function detectsOrderIntent(text: string): boolean {
-  const lower = text.toLowerCase();
-  const orderWords = ["order", "অর্ডার"];
-  const intentWords = [
-    "track",
-    "status",
-    "where",
-    "koi",
-    "kothay",
-    "kivabe",
-    "my",
-    "amar",
-    "আমার",
-    "latest",
-    "check",
-    "chekc",
-    "dekhi",
-    "janbo",
-    "tarck",
-    "trak",
-  ];
-
-  return (
-    (orderWords.some((w) => lower.includes(w)) &&
-      intentWords.some((w) => lower.includes(w))) ||
-    lower.includes("track") ||
-    lower.includes("tarck")
-  );
+async function detectsOrderIntent(text: string): Promise<boolean> {
+  const apiKey = process.env.GROQ_API_KEY!;
+  try {
+    const res = await fetch(GROQ_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        max_tokens: 5,
+        temperature: 0,
+        messages: [
+          {
+            role: "system",
+            content: `Reply only "yes" or "no". Is the user asking to TRACK or CHECK STATUS of an existing order? Say "no" if they are asking HOW to place an order, or anything else.`,
+          },
+          { role: "user", content: text },
+        ],
+      }),
+    });
+    const data = await res.json();
+    const reply = data.choices?.[0]?.message?.content?.toLowerCase() ?? "";
+    return reply.includes("yes");
+  } catch {
+    return false;
+  }
 }
 
-// Loose match for a plain order ID in the message (e.g. "NB-1234" or a UUID)
+// ── Order ID extractor ───────────────────────────────────────────────────────
+
 function extractOrderId(text: string): string | null {
-  // UUID format
+  // Full UUID
   const uuid = text.match(
     /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i,
   );
   if (uuid) return uuid[0];
 
-  // Prefixed format like NB-12345 or ORD-12345
+  // Prefixed format like NB-12345
   const prefixed = text.match(/\b[A-Z]{2,5}-\d{4,10}\b/i);
   if (prefixed) return prefixed[0];
 
+  // Bare alphanumeric, min 6 chars (e.g. 903BBDBE)
+  const bare = text.match(/\b[A-Z0-9]{6,}\b/i);
+  if (bare) return bare[0];
+
   return null;
+}
+
+// ── Give-up detector ─────────────────────────────────────────────────────────
+
+const GIVE_UP_WORDS = [
+  "thanks",
+  "thank you",
+  "ok",
+  "okay",
+  "stop",
+  "cancel",
+  "nvm",
+  "nevermind",
+  "sure",
+  "got it",
+  "alright",
+  "fine",
+  "ধন্যবাদ",
+  "বুঝেছি",
+  "ঠিক আছে",
+];
+
+function isGiveUp(text: string): boolean {
+  const lower = text.toLowerCase().trim();
+  return GIVE_UP_WORDS.some((w) => lower.includes(w));
 }
 
 // ── Format order reply ────────────────────────────────────────────────────────
@@ -176,7 +206,6 @@ type OrderWithTracking = Tables<"orders"> & {
 
 function formatOrderReply(order: OrderWithTracking): string {
   const events = order.order_tracking_events ?? [];
-
   const timeline =
     events.length > 0
       ? events
@@ -211,28 +240,41 @@ export async function POST(req: NextRequest) {
     const lastMessage = messages[messages.length - 1]?.content ?? "";
 
     // ── Case 1: Logged-in user asking about their order ──────────────────────
-    if (detectsOrderIntent(lastMessage) && user) {
-      const { data: order, error } = await getLatestOrder(user.id);
+    if (!awaitingOrderId && user) {
+      const isOrderIntent = await detectsOrderIntent(lastMessage);
+      if (isOrderIntent) {
+        const { data: order, error } = await getLatestOrder(user.id);
+        if (error || !order) {
+          return NextResponse.json({
+            reply:
+              "You don't have any orders yet. Start shopping at nixbird.com!",
+            awaitingOrderId: false,
+          });
+        }
+        return NextResponse.json({
+          reply: formatOrderReply(order),
+          awaitingOrderId: false,
+        });
+      }
+    }
 
-      if (error || !order) {
+    // ── Case 2: We're waiting for a guest order ID ───────────────────────────
+    if (awaitingOrderId) {
+      if (isGiveUp(lastMessage)) {
         return NextResponse.json({
           reply:
-            "You don't have any orders yet. Start shopping at nixbird.com!",
+            "No problem! Let me know if there's anything else I can help with.",
+          awaitingOrderId: false,
         });
       }
 
-      return NextResponse.json({ reply: formatOrderReply(order) });
-    }
-
-    // ── Case 2: Guest user — we're waiting for their order ID ────────────────
-    if (awaitingOrderId) {
       const orderId = extractOrderId(lastMessage);
 
       if (!orderId) {
         return NextResponse.json({
           reply:
-            "I couldn't find a valid Order ID in your message. Please send it in the format you received (e.g. NB-12345).",
-          awaitingOrderId: true, // keep waiting
+            "I couldn't find a valid Order ID in your message. Please send the full ID from your order confirmation.",
+          awaitingOrderId: true,
         });
       }
 
@@ -242,19 +284,26 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           reply:
             "No order found with that ID. Please double-check and try again, or contact us on WhatsApp (01724953889).",
+          awaitingOrderId: false,
         });
       }
 
-      return NextResponse.json({ reply: formatOrderReply(order) });
+      return NextResponse.json({
+        reply: formatOrderReply(order),
+        awaitingOrderId: false,
+      });
     }
 
     // ── Case 3: Guest user asking about their order — prompt for order ID ────
-    if (detectsOrderIntent(lastMessage) && !user) {
-      return NextResponse.json({
-        reply:
-          "Please share your Order ID and I'll look it up for you! (You can find it in your order confirmation message.)",
-        awaitingOrderId: true, // tell frontend to pass this flag next turn
-      });
+    if (!user) {
+      const isOrderIntent = await detectsOrderIntent(lastMessage);
+      if (isOrderIntent) {
+        return NextResponse.json({
+          reply:
+            "Please share your Order ID and I'll look it up for you! (You can find it in your order confirmation message.)",
+          awaitingOrderId: true,
+        });
+      }
     }
 
     // ── Case 4: Normal LLM conversation ──────────────────────────────────────
@@ -294,7 +343,7 @@ export async function POST(req: NextRequest) {
     const reply =
       data.choices?.[0]?.message?.content ?? "Sorry, I couldn't process that.";
 
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply, awaitingOrderId: false });
   } catch (err) {
     console.error("Chat route error:", err);
     return NextResponse.json(

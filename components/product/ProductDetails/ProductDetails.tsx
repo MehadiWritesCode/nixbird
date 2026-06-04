@@ -11,6 +11,7 @@ import SizeGuideDrawer from "../ui/SizeguideDrawer";
 import { useServerTrack } from "@/components/tracking/hooks/useServerTrack";
 import { useProductDetail } from "../hooks/useProductDetail";
 import ReviewSection from "./ReviewSection";
+import { ROUTES } from "@/constants/routes";
 
 type Props = {
   product: Product;
@@ -70,6 +71,9 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
     });
   }, [product.id, track]);
 
+  const departmentSlug = category?.departments?.slug ?? "clothing";
+  const gender = category?.gender ?? "";
+
   return (
     <>
       <SizeGuideDrawer
@@ -94,7 +98,28 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
       <div className="w-full bg-white">
         {/* Breadcrumb — has its own padding */}
         <div className="px-4 lg:px-16 xl:px-24 pt-8 pb-4">
-          <ProductBreadcrumb product={product} category={category} />
+          <ProductBreadcrumb
+            items={[
+              { label: "Home", href: ROUTES.home },
+              {
+                label: gender,
+                href: ROUTES.department(departmentSlug, gender),
+              },
+              ...(category
+                ? [
+                    {
+                      label: category.name,
+                      href: ROUTES.category(
+                        departmentSlug,
+                        gender,
+                        category.slug,
+                      ),
+                    },
+                  ]
+                : []),
+              { label: product.name },
+            ]}
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[480px_1fr] lg:gap-16 lg:px-16 xl:px-24 items-start">

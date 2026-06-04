@@ -35,7 +35,11 @@ export default function ProductScrollStrip({
     const visibleCards = Math.floor(el.clientWidth / (cardWidth + GAP));
     const total = Math.max(1, itemCount - visibleCards + 1);
     setTotalDots(total);
-    const current = Math.round(el.scrollLeft / (cardWidth + GAP));
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const isAtEnd = el.scrollLeft >= maxScroll - 4;
+    const current = isAtEnd
+      ? total - 1
+      : Math.round(el.scrollLeft / (cardWidth + GAP));
     setActiveIndex(Math.min(current, total - 1));
   }, [itemCount]);
 
@@ -90,18 +94,41 @@ export default function ProductScrollStrip({
           {title}
         </p>
         {totalDots > 1 && (
-          <div className="flex items-center gap-1.5">
-            {Array.from({ length: totalDots }).map((_, i) => (
-              <button
-                key={i}
-                onClick={() => scrollToIndex(i)}
-                className={`transition-all duration-300 rounded-full ${
-                  i === activeIndex
-                    ? "w-4 h-1.5 bg-stone-700"
-                    : "w-1.5 h-1.5 bg-stone-300 hover:bg-stone-400"
-                }`}
-              />
-            ))}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => scrollToIndex(activeIndex - 1)}
+              disabled={activeIndex === 0}
+              className="text-stone-900 disabled:opacity-20 hover:opacity-60 active:opacity-30 transition-opacity duration-150"
+              aria-label="Previous"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+              >
+                <path d="M10 3L5 8l5 5" />
+              </svg>
+            </button>
+            <button
+              onClick={() => scrollToIndex(activeIndex + 1)}
+              disabled={activeIndex === totalDots - 1}
+              className="text-stone-900 disabled:opacity-20 hover:opacity-60 active:opacity-30 transition-opacity duration-150"
+              aria-label="Next"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+              >
+                <path d="M6 3l5 5-5 5" />
+              </svg>
+            </button>
           </div>
         )}
       </div>

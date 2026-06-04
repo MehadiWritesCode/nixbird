@@ -98,110 +98,16 @@ const PRICE_RANGES = [
   { value: "2000-9999", label: "৳2000+" },
 ];
 
-function SortDropdown({
-  value,
-  onChange,
-}: {
-  value: SortOption;
-  onChange: (s: SortOption) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const current = SORT_OPTIONS.find((o) => o.value === value);
-
-  return (
-    <div className="relative h-full flex items-center">
-      <button
-        onClick={() => setOpen((p) => !p)}
-        className="
-          flex items-center gap-1.5 h-full
-          text-[14px] text-[#464C52]  font-normal
-          bg-transparent border-none cursor-pointer outline-none
-          whitespace-nowrap select-none
-          transition-all duration-150
-          hover:text-black/60
-          active:scale-[0.97]
-        "
-        style={{ WebkitTapHighlightColor: "transparent" }}
-      >
-        {current?.label ?? value}
-        <svg
-          width="9"
-          height="6"
-          viewBox="0 0 9 6"
-          fill="none"
-          aria-hidden
-          style={{
-            flexShrink: 0,
-            transition: "transform 0.2s cubic-bezier(0.34,1.2,0.64,1)",
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            color: "#000000",
-          }}
-        >
-          <path
-            d="M1 1L4.5 5L8 1"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
-
-      {open && (
-        <>
-          <div onClick={() => setOpen(false)} className="fixed inset-0 z-40" />
-          <div
-            className="
-              absolute top-[calc(100%+8px)] left-0
-              bg-white border border-[#E5E5E5] rounded-lg
-              z-50 shadow-[0_4px_20px_rgba(0,0,0,0.10)]
-              min-w-[160px] p-1
-              animate-in fade-in slide-in-from-top-1 duration-150
-            "
-          >
-            {SORT_OPTIONS.map((o) => (
-              <button
-                key={o.value}
-                onClick={() => {
-                  onChange(o.value as SortOption);
-                  setOpen(false);
-                }}
-                className={`
-                  relative block w-full px-3 py-2 text-left text-[14px]
-                  rounded-md border-none cursor-pointer outline-none
-                  whitespace-nowrap overflow-hidden
-                  select-none
-                  transition-all duration-150
-                  ${
-                    o.value === value
-                      ? "text-black font-medium bg-[#F5F5F5]"
-                      : "text-black/60 font-normal bg-transparent hover:bg-[#F5F5F5] hover:text-black active:bg-[#EBEBEB] active:scale-[0.98]"
-                  }
-                `}
-                style={{ WebkitTapHighlightColor: "transparent" }}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 export default function TopProductFilter({
   categories,
   filters,
-  sort,
   hasActiveFilters,
   activeFilterCount,
-  onSortChange,
+  filteredCount,
   onFilterChange,
   onClearFilters,
   onFilterOpen,
   gender,
-
 }: Props) {
   const visibleCategories = useMemo(
     () =>
@@ -216,9 +122,9 @@ export default function TopProductFilter({
       {/* ── Bar ── */}
       <div className="flex items-center justify-between h-12 px-4 ">
         {/* Left: count + sort */}
-        <div className="flex items-center gap-4">
-          <SortDropdown value={sort} onChange={onSortChange} />
-        </div>
+        <span className="text-[13px] text-black font-normal">
+          {filteredCount} items
+        </span>
 
         {/* Right: Filter & Sort button */}
         <button
