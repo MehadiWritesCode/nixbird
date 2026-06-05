@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FilterPanel } from "./FilterPanel";
 import { FilterPanelProps } from "@/lib/utils/filter";
 import DrawerTransition from "@/components/ui/shared/DrawerTransition";
+import Link from "next/link";
 
 type Props = FilterPanelProps & {
   open: boolean;

@@ -1,5 +1,3 @@
-// api/chat/route.ts
-
 import { NextRequest, NextResponse } from "next/server";
 import { getLatestOrder, getOrderById } from "@/lib/ai/tools/order";
 import { createClient } from "@/lib/supabase/server";
@@ -30,9 +28,14 @@ const SYSTEM_PROMPT = `You are Nix, the official AI assistant of Nixbird — a p
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  ABOUT THE WEBSITE & DEVELOPER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-- Designed and developed by Md. Mehadi Hasan — a talented Bangladeshi web developer.
-- Built with Next.js, Supabase, and Tailwind CSS.
-- Features: product browsing, cart, checkout, order tracking, user profiles, admin dashboard, AI chat, and more.
+Nixbird is a premium Bangladeshi fashion e-commerce platform built with Next.js, Supabase, and Tailwind CSS.
+
+Features include: product browsing, cart, checkout, order tracking, user profiles, admin dashboard, AI assistant, and more.
+
+The website was designed and developed by Md. Mehadi Hasan — a passionate CSE student from Jessore, Bangladesh, with a strong focus on modern web development.
+
+If anyone asks about the owner or developer, say:
+"Nixbird was built by Md. Mehadi Hasan, a CSE student from Jessore, Bangladesh. He designed and developed the entire platform — from the storefront to the admin dashboard — using Next.js, Supabase, and Tailwind CSS."
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  LOGIN & ACCOUNT ACCESS
@@ -53,7 +56,7 @@ Common issues:
 - Coming soon: Shoes, Watches, Perfume, Accessories
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📏 SIZE GUIDE (inches)
+ SIZE GUIDE (inches)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 | Size | Bust | Waist | Hip  |
 |------|------|-------|------|
@@ -121,10 +124,18 @@ When in doubt, size up.
 8. Never re-introduce yourself if the conversation has already started. Do not say "Assalamu Alaikum" or repeat your intro on follow-up messages.
 `;
 
-// ── Intent detection via LLM ─────────────────────────────────────────────────
+// ── Types ─────────────────────────────────────────────────────────────────────
 
-async function detectsOrderIntent(text: string): Promise<boolean> {
-  const apiKey = process.env.GROQ_API_KEY!;
+type OrderWithTracking = Tables<"orders"> & {
+  order_tracking_events: Tables<"order_tracking_events">[];
+};
+
+// ── Intent detection ──────────────────────────────────────────────────────────
+
+async function detectsOrderIntent(
+  text: string,
+  apiKey: string,
+): Promise<boolean> {
   try {
     const res = await fetch(GROQ_API_URL, {
       method: "POST",
@@ -153,7 +164,7 @@ async function detectsOrderIntent(text: string): Promise<boolean> {
   }
 }
 
-// ── Order ID extractor ───────────────────────────────────────────────────────
+// ── Order ID extractor ────────────────────────────────────────────────────────
 
 function extractOrderId(text: string): string | null {
   // Full UUID
@@ -166,28 +177,26 @@ function extractOrderId(text: string): string | null {
   const prefixed = text.match(/\b[A-Z]{2,5}-\d{4,10}\b/i);
   if (prefixed) return prefixed[0];
 
-  // Bare alphanumeric, min 6 chars (e.g. 903BBDBE)
-  const bare = text.match(/\b[A-Z0-9]{6,}\b/i);
+  // Hex-like bare string only (not pure alpha words)
+  const bare = text.match(
+    /\b(?=[A-F0-9]*[0-9])(?=[A-F0-9]*[A-F])[A-F0-9]{6,}\b/i,
+  );
   if (bare) return bare[0];
 
   return null;
 }
 
-// ── Give-up detector ─────────────────────────────────────────────────────────
+// ── Give-up detector ──────────────────────────────────────────────────────────
 
 const GIVE_UP_WORDS = [
   "thanks",
   "thank you",
-  "ok",
-  "okay",
   "stop",
   "cancel",
   "nvm",
   "nevermind",
-  "sure",
   "got it",
   "alright",
-  "fine",
   "ধন্যবাদ",
   "বুঝেছি",
   "ঠিক আছে",
@@ -199,10 +208,6 @@ function isGiveUp(text: string): boolean {
 }
 
 // ── Format order reply ────────────────────────────────────────────────────────
-
-type OrderWithTracking = Tables<"orders"> & {
-  order_tracking_events: Tables<"order_tracking_events">[];
-};
 
 function formatOrderReply(order: OrderWithTracking): string {
   const events = order.order_tracking_events ?? [];
@@ -222,6 +227,14 @@ function formatOrderReply(order: OrderWithTracking): string {
 // ── Route handler ─────────────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: "Server configuration error" },
+      { status: 500 },
+    );
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -237,28 +250,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const lastMessage = messages[messages.length - 1]?.content ?? "";
+    const lastMessage: string = messages[messages.length - 1]?.content ?? "";
 
-    // ── Case 1: Logged-in user asking about their order ──────────────────────
-    if (!awaitingOrderId && user) {
-      const isOrderIntent = await detectsOrderIntent(lastMessage);
-      if (isOrderIntent) {
-        const { data: order, error } = await getLatestOrder(user.id);
-        if (error || !order) {
-          return NextResponse.json({
-            reply:
-              "You don't have any orders yet. Start shopping at nixbird.com!",
-            awaitingOrderId: false,
-          });
-        }
-        return NextResponse.json({
-          reply: formatOrderReply(order),
-          awaitingOrderId: false,
-        });
-      }
-    }
-
-    // ── Case 2: We're waiting for a guest order ID ───────────────────────────
+    // ── Case 1: Awaiting order ID from guest ──────────────────────────────────
     if (awaitingOrderId) {
       if (isGiveUp(lastMessage)) {
         return NextResponse.json({
@@ -294,27 +288,35 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // ── Case 3: Guest user asking about their order — prompt for order ID ────
-    if (!user) {
-      const isOrderIntent = await detectsOrderIntent(lastMessage);
-      if (isOrderIntent) {
+    // ── Detect order intent once, reuse for both logged-in and guest ──────────
+    const isOrderIntent = await detectsOrderIntent(lastMessage, apiKey);
+
+    // ── Case 2: Logged-in user asking about their order ───────────────────────
+    if (user && isOrderIntent) {
+      const { data: order, error } = await getLatestOrder(user.id);
+      if (error || !order) {
         return NextResponse.json({
           reply:
-            "Please share your Order ID and I'll look it up for you! (You can find it in your order confirmation message.)",
-          awaitingOrderId: true,
+            "You don't have any orders yet. Start shopping at nixbird.com!",
+          awaitingOrderId: false,
         });
       }
+      return NextResponse.json({
+        reply: formatOrderReply(order),
+        awaitingOrderId: false,
+      });
+    }
+
+    // ── Case 3: Guest user asking about their order ───────────────────────────
+    if (!user && isOrderIntent) {
+      return NextResponse.json({
+        reply:
+          "Please share your Order ID and I'll look it up for you! (You can find it in your order confirmation message.)",
+        awaitingOrderId: true,
+      });
     }
 
     // ── Case 4: Normal LLM conversation ──────────────────────────────────────
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: "Server configuration error" },
-        { status: 500 },
-      );
-    }
-
     const response = await fetch(GROQ_API_URL, {
       method: "POST",
       headers: {

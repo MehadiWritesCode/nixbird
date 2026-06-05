@@ -6,6 +6,7 @@ import {
   StockIndicator,
   ProductActions,
   DeliveryInfo,
+  QuickActions,
   ProductAccordion,
 } from "./ProductInfoParts";
 
@@ -247,6 +248,7 @@ export default function ProductInfo({
         onBuyNow={onBuyNow}
         onToggleWishlist={onToggleWishlist}
       />
+      <QuickActions product={product} />
 
       <ProductAccordion
         items={accordions}

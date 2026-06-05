@@ -133,7 +133,7 @@ export default function AddCategoryForm({
               }}
               placeholder="Category name"
               maxLength={80}
-              className="border border-stone-200 px-3 py-2 text-[13px] outline-none focus:border-stone-400 bg-white"
+              className="border border-stone-200 px-3 py-2 text-[13px] outline-none text-stone-900 focus:border-stone-400 bg-white"
               autoFocus
             />
 
@@ -143,7 +143,7 @@ export default function AddCategoryForm({
               onChange={(e) => setSlug(e.target.value)}
               placeholder="slug"
               maxLength={80}
-              className="border border-stone-200 px-3 py-2 text-[13px] outline-none focus:border-stone-400 bg-white font-mono"
+              className="border border-stone-200 px-3 py-2 text-[13px] outline-none text-stone-900 focus:border-stone-400 bg-white font-mono"
             />
 
             {/* Department */}

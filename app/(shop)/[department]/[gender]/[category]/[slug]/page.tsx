@@ -9,11 +9,11 @@ import {
   getSimilarProducts,
 } from "@/lib/queries/products";
 import ProductDetail from "@/components/product/ProductDetails/ProductDetails";
-import SimilarProducts from "@/components/product/ProductDetails/SimilarProducts";
+import SimilarProducts from "@/components/product/ProductDetails/bottom/SimilarProducts";
 import SimilarProductsSkeleton from "@/components/product/ui/SimilarProductSkeleton";
-import RecentlyViewed from "@/components/product/ProductDetails/RecentlyViewed";
+import RecentlyViewed from "@/components/product/ProductDetails/bottom/RecentlyViewed";
 import ProductFloatingContact from "@/components/product/ui/ProductFloatingContact";
-import ScrollAnchor from "@/components/product/ProductDetails/ScrollAnchor";
+import ScrollAnchor from "@/components/product/ProductDetails/bottom/ScrollAnchor";
 
 type Props = {
   params: Promise<{

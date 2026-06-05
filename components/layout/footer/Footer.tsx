@@ -129,14 +129,14 @@ export default function Footer() {
 
             {/* Newsletter */}
             <div>
-              <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block mb-1.5">
+              <span className="text-[10px] tracking-[0.3em] text-white/50 uppercase block mb-1.5">
                 Inner Circle
               </span>
-              <p className="text-xs text-white/40 font-light mb-4">
+              <p className="text-xs text-white/70 font-light mb-4">
                 New arrivals. Early access. Nothing more.
               </p>
               <NewsletterForm />
-              <p className="mt-3 text-white/20 text-[10px] font-light leading-relaxed">
+              <p className="mt-3 text-white/70 text-[10px] font-light leading-relaxed">
                 By joining, you agree to our{" "}
                 <Link
                   href="/privacy"
@@ -161,7 +161,7 @@ export default function Footer() {
             <div className="grid grid-cols-3 gap-6 sm:gap-8">
               {navLinks.map((col) => (
                 <div key={col.heading}>
-                  <p className="text-[10px] tracking-[0.25em] text-white/30 uppercase mb-3 sm:mb-4">
+                  <p className="text-[10px] tracking-[0.25em] text-white/50 uppercase mb-3 sm:mb-4">
                     {col.heading}
                   </p>
                   <ul className="flex flex-col gap-2 sm:gap-2.5 list-none m-0 p-0">
@@ -169,7 +169,7 @@ export default function Footer() {
                       <li key={link.label}>
                         <Link
                           href={link.href}
-                          className="text-white/45 text-[11px] sm:text-xs font-light leading-none hover:text-white active:text-white/50 transition-colors duration-150"
+                          className="text-white/70 text-[11px] sm:text-xs font-light leading-none hover:text-white active:text-white/50 transition-colors duration-150"
                         >
                           {link.label}
                         </Link>
@@ -189,14 +189,14 @@ export default function Footer() {
           <div className="flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
             {/* Copyright + Legal */}
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
-              <span className="text-white/20 text-[10px] tracking-widest uppercase">
+              <span className="text-white/70 text-[10px] tracking-widest uppercase">
                 © {new Date().getFullYear()} Nixbird
               </span>
               {legalLinks.map((link) => (
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="text-white/20 text-[10px] tracking-wider uppercase hover:text-white/50 active:text-white/30 transition-colors duration-150"
+                  className="text-white/70 text-[10px] tracking-wider uppercase hover:text-white/50 active:text-white/30 transition-colors duration-150"
                 >
                   {link.label}
                 </Link>
@@ -213,7 +213,7 @@ export default function Footer() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={s.label}
-                      className="text-white/30 hover:text-white/70 active:text-white/40 transition-colors duration-150 block"
+                      className="text-white/70 hover:text-white/70 active:text-white/40 transition-colors duration-150 block"
                     >
                       {s.icon}
                     </a>

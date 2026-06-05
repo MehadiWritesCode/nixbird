@@ -73,18 +73,6 @@ export default function MobileSidebar({
             className="flex-1 overflow-y-auto overscroll-contain"
             style={{ scrollbarWidth: "none" }}
           >
-            {/* Home */}
-            <div className="border-b border-black/[0.07]">
-              <Link
-                href={ROUTES.home}
-                onClick={handleClose}
-                aria-current={pathname === ROUTES.home ? "page" : undefined}
-                className="flex items-center justify-between px-5 py-[18px] text-[14px] text-[#1A1A18] no-underline"
-              >
-                Home
-              </Link>
-            </div>
-
             {/* Department accordions */}
             {departments.map((dept) => {
               const isOpen = !!openDepts[dept.slug];
@@ -221,11 +209,21 @@ export default function MobileSidebar({
             })}
           </nav>
 
-          <div className="px-5 py-2 ">
+          <div className="px-5 py-2">
+            <Link
+              href="/outfit-builder"
+              onClick={handleClose}
+              className="flex items-center justify-center w-full border border-black py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
+            >
+              Outfit Builder
+            </Link>
+          </div>
+
+          <div className="px-5 py-2">
             <Link
               href="/compare"
               onClick={handleClose}
-              className="flex items-center justify-center w-full border border-black py-3 text-[13px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
+              className="flex items-center justify-center w-full border border-black py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
             >
               Compare Products
             </Link>

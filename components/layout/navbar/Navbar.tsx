@@ -231,6 +231,27 @@ export default function Navbar({ departments }: NavbarProps) {
                 </li>
               );
             })}
+
+            <li>
+              <Link
+                href="/outfit-builder"
+                className="text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
+              >
+                Outfit Builder
+                <span className="absolute -bottom-0.5 left-0 h-px bg-black transition-all duration-300 w-0 group-hover:w-full" />
+              </Link>
+            </li>
+
+            {/* Compare */}
+            <li>
+              <Link
+                href="/compare"
+                className="text-[14px] font-normal tracking-normal normal-case transition-colors relative group text-black hover:text-stone-400"
+              >
+                Compare
+                <span className="absolute -bottom-0.5 left-0 h-px bg-black transition-all duration-300 w-0 group-hover:w-full" />
+              </Link>
+            </li>
           </ul>
 
           {/* Action Icons */}

@@ -103,7 +103,7 @@ function CategoryRow({ cat, ...props }: SharedProps & { cat: AdminCategory }) {
   const { editingId, editName, editSlug, setEditName, setEditSlug } = props;
   const isEditing = editingId === cat.id;
   const inputCls =
-    "border border-stone-200 px-2 py-1.5 outline-none focus:border-stone-400 bg-white w-full";
+    "border border-stone-200 text-stone-900 px-2 py-1.5 outline-none focus:border-stone-400 bg-white w-full";
 
   return (
     <tr className="border-b border-stone-50 hover:bg-stone-50 transition-colors">
@@ -159,7 +159,7 @@ function CategoryCard({ cat, ...props }: SharedProps & { cat: AdminCategory }) {
   const { editingId, editName, editSlug, setEditName, setEditSlug } = props;
   const isEditing = editingId === cat.id;
   const inputCls =
-    "border border-stone-200 px-2 py-1.5 text-[13px] outline-none focus:border-stone-400 bg-white w-full";
+    "border border-stone-200 px-2 py-1.5 text-stone-900 text-[13px] outline-none focus:border-stone-400 bg-white w-full";
 
   return (
     <div className="bg-white border border-stone-200 p-4">

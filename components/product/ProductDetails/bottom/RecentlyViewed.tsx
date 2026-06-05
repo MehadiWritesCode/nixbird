@@ -2,7 +2,7 @@
 
 import { useEffect, useState, startTransition } from "react";
 import { Product } from "@/types/product";
-import { parseRecentlyViewed } from "../../../lib/validator/product/recentlyViewed";
+import { parseRecentlyViewed } from "../../../../lib/validator/product/recentlyViewed";
 import ProductScrollStrip from "./ProductScrollTrip";
 
 const LS_KEY = "nixbird_recently_viewed";

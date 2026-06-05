@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart, RotateCcw, Truck, ArrowRight, ChevronDown } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 // ─── StockIndicator ───────────────────────────────────────────────
 export function StockIndicator({ totalStock }: { totalStock: number }) {
@@ -38,7 +39,6 @@ export function ProductActions({
 }: ProductActionsProps) {
   return (
     <div className="flex gap-2 mb-6">
-      {/* Add to Cart */}
       <button
         onClick={onAddToCart}
         disabled={totalStock === 0}
@@ -49,15 +49,10 @@ export function ProductActions({
           py-4
           border border-stone-800
           disabled:opacity-40 disabled:cursor-not-allowed
-          /* hover */
           hover:bg-stone-50
-          /* active / tap feedback */
           active:scale-[0.97] active:bg-stone-100
-          /* transition */
           transition-all duration-150 ease-out
-          /* iOS tap highlight off */
           [-webkit-tap-highlight-color:transparent]
-          /* touch-action for snappier response */
           touch-action-manipulation
           select-none
         "
@@ -69,7 +64,6 @@ export function ProductActions({
         Add to Cart
       </button>
 
-      {/* Buy Now */}
       <button
         onClick={onBuyNow}
         disabled={totalStock === 0}
@@ -79,11 +73,8 @@ export function ProductActions({
           text-[12px] tracking-[0.14em] uppercase
           py-4
           disabled:opacity-40 disabled:cursor-not-allowed
-          /* hover */
           hover:bg-black
-          /* active / tap feedback */
           active:scale-[0.97] active:bg-stone-950
-          /* transition */
           transition-all duration-150 ease-out
           [-webkit-tap-highlight-color:transparent]
           select-none
@@ -96,7 +87,6 @@ export function ProductActions({
         Buy Now
       </button>
 
-      {/* Wishlist */}
       <button
         onClick={onToggleWishlist}
         aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
@@ -107,11 +97,8 @@ export function ProductActions({
           flex items-center justify-center
           bg-white shrink-0
           overflow-hidden
-          /* hover */
           hover:border-stone-400
-          /* active / tap feedback */
           active:scale-[0.92] active:bg-stone-100
-          /* transition */
           transition-all duration-150 ease-out
           [-webkit-tap-highlight-color:transparent]
           select-none
@@ -136,21 +123,90 @@ export function ProductActions({
   );
 }
 
+// ─── QuickActions ─────────────────────────────────────────────────
+type QuickActionsProps = {
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    price: number;
+    discount_price: number | null;
+    images: string[] | null;
+  };
+};
+
+export function QuickActions({ product }: QuickActionsProps) {
+  const router = useRouter();
+
+  const handleOutfitBuilder = () => {
+    localStorage.setItem(
+      "outfit_builder_pending",
+      JSON.stringify({
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        price: product.price,
+        discount_price: product.discount_price,
+        images: product.images,
+        categories: null,
+      }),
+    );
+    router.push("/outfit-builder");
+  };
+
+  const handleCompare = () => {
+    const existing = JSON.parse(
+      localStorage.getItem("compare_products") ?? "[]",
+    );
+    const alreadyAdded = existing.some(
+      (p: { id: string }) => p.id === product.id,
+    );
+    if (!alreadyAdded && existing.length < 4) {
+      localStorage.setItem(
+        "compare_products",
+        JSON.stringify([
+          ...existing,
+          {
+            id: product.id,
+            name: product.name,
+            slug: product.slug,
+            price: product.price,
+            discount_price: product.discount_price,
+            images: product.images,
+          },
+        ]),
+      );
+    }
+    router.push("/compare");
+  };
+
+  return (
+    <div className="flex gap-3 mb-6">
+      <button
+        onClick={handleOutfitBuilder}
+        className="text-[10px] tracking-[0.14em] uppercase text-stone-700 hover:text-stone-900 border border-stone-300 hover:border-stone-500 px-3 py-1.5 transition-colors duration-150 select-none"
+        style={{ touchAction: "manipulation" }}
+      >
+        Outfit Builder
+      </button>
+
+      <button
+        onClick={handleCompare}
+        className="text-[10px] tracking-[0.14em] uppercase text-stone-700 hover:text-stone-900 border border-stone-300 hover:border-stone-500 px-3 py-1.5 transition-colors duration-150 select-none"
+        style={{ touchAction: "manipulation" }}
+      >
+        Compare
+      </button>
+    </div>
+  );
+}
+
 // ─── DeliveryInfo ─────────────────────────────────────────────────
 export function DeliveryInfo() {
   const rows = [
-    {
-      icon: Truck,
-      text: "Free delivery on orders over ৳2,000",
-    },
-    {
-      icon: ArrowRight,
-      text: "Delivered within 3–5 business days",
-    },
-    {
-      icon: RotateCcw,
-      text: "Easy 7-day returns",
-    },
+    { icon: Truck, text: "Free delivery on orders over ৳2,000" },
+    { icon: ArrowRight, text: "Delivered within 3–5 business days" },
+    { icon: RotateCcw, text: "Easy 7-day returns" },
   ];
 
   return (
@@ -196,11 +252,8 @@ export function ProductAccordion({
               w-full flex items-center justify-between
               py-4
               text-[11px] tracking-[0.12em] uppercase text-stone-700
-              /* hover */
               hover:text-stone-900
-              /* active / tap feedback */
               active:text-stone-900 active:bg-stone-50
-              /* transition */
               transition-all duration-150 ease-out
               [-webkit-tap-highlight-color:transparent]
               select-none
@@ -222,7 +275,6 @@ export function ProductAccordion({
             />
           </button>
 
-          {/* Smooth expand/collapse */}
           <div
             className={`
               overflow-hidden
