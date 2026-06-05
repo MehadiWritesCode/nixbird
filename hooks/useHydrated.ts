@@ -1,3 +1,4 @@
+// @/hooks/useHydrated.tsx
 import { useState, useEffect } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
