@@ -337,8 +337,6 @@ export default function ProductGrid({
 
       {/* Filter Drawer */}
       <FilterDrawer
-        sort={sort}
-        onSortChange={setSort}
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         categories={categories}
