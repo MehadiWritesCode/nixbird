@@ -213,7 +213,7 @@ export default function MobileSidebar({
             <Link
               href="/outfit-builder"
               onClick={handleClose}
-              className="flex items-center justify-center w-full border border-black py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
+              className="flex items-center justify-center w-full border border-black/50 py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
             >
               Outfit Builder
             </Link>
@@ -223,7 +223,7 @@ export default function MobileSidebar({
             <Link
               href="/compare"
               onClick={handleClose}
-              className="flex items-center justify-center w-full border border-black py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
+              className="flex items-center justify-center w-full border border-black/50 py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
             >
               Compare Products
             </Link>
