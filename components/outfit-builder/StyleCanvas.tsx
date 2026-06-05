@@ -137,9 +137,15 @@ export function StyleCanvas({
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    // Canvas এর existing item drag হলে ignore — duplicate হবে না
     const isCanvasItem = e.dataTransfer.getData("canvas-item");
-    if (isCanvasItem || !dragProductRef.current || !canvasRef.current) return;
+    const isSidebarProduct = e.dataTransfer.getData("sidebar-product");
+    if (
+      isCanvasItem ||
+      !isSidebarProduct ||
+      !dragProductRef.current ||
+      !canvasRef.current
+    )
+      return;
 
     const rect = canvasRef.current.getBoundingClientRect();
     const x = Math.max(
@@ -403,7 +409,6 @@ function CanvasCard({
       }}
       draggable
       onDragStart={(e) => {
-        // Canvas item হিসেবে flag করো — sidebar drop এ duplicate হবে না
         e.dataTransfer.setData("canvas-item", item.uid);
         e.stopPropagation();
       }}

@@ -34,8 +34,6 @@ export function OutfitBuilderClient() {
   const nameInputRef = useRef<HTMLInputElement>(null);
   const dragProductRef = useRef<OutfitProduct | null>(null);
 
-  // ── Search ──────────────────────────────────────────────────────────────────
-
   const handleSearch = useCallback(async (query: string) => {
     if (!query.trim()) {
       setSearchResults([]);
@@ -46,8 +44,6 @@ export function OutfitBuilderClient() {
     setSearchResults(results);
     setIsSearching(false);
   }, []);
-
-  // ── Canvas operations ───────────────────────────────────────────────────────
 
   const addItem = useCallback(
     (product: OutfitProduct, x: number, y: number) => {
@@ -65,7 +61,6 @@ export function OutfitBuilderClient() {
 
   useEffect(() => {
     setSavedOutfits(loadOutfits());
-
     const pending = localStorage.getItem("outfit_builder_pending");
     if (pending) {
       try {
@@ -129,8 +124,6 @@ export function OutfitBuilderClient() {
     setSelectedId(null);
   };
 
-  // ── Save flow ───────────────────────────────────────────────────────────────
-
   const openSaveModal = () => {
     if (items.length === 0) return;
     setOutfitName(`Outfit ${savedOutfits.length + 1}`);
@@ -169,7 +162,7 @@ export function OutfitBuilderClient() {
         <div className="flex items-center gap-3">
           <BackLink fallbackHref="/" label="back" />
           {items.length > 0 && (
-            <span className="text-[9px] text-black/30">
+            <span className="text-[9px] text-black/40">
               {items.length} item{items.length !== 1 ? "s" : ""}
             </span>
           )}
@@ -178,7 +171,7 @@ export function OutfitBuilderClient() {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             onClick={() => setDrawerOpen((o) => !o)}
-            className="relative flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 border border-black/12 text-[9px] tracking-[0.1em] uppercase text-black/50 hover:text-black hover:border-black/30 transition-colors"
+            className="relative flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 border border-black/15 text-[9px] tracking-[0.1em] uppercase text-black/55 hover:text-black hover:border-black/40 transition-colors"
           >
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
               <rect
@@ -225,7 +218,7 @@ export function OutfitBuilderClient() {
           {items.length > 0 && (
             <button
               onClick={handleClear}
-              className="px-2 sm:px-2.5 py-1.5 border border-black/12 text-[9px] tracking-[0.1em] uppercase text-black/40 hover:text-black hover:border-black/30 transition-colors"
+              className="px-2 sm:px-2.5 py-1.5 border border-black/15 text-[9px] tracking-[0.1em] uppercase text-black/50 hover:text-black hover:border-black/40 transition-colors"
             >
               Clear
             </button>
@@ -241,10 +234,10 @@ export function OutfitBuilderClient() {
         </div>
       </header>
 
-      {/* ── Main: sidebar + canvas ── */}
+      {/* ── Main ── */}
       <div className="flex flex-1 overflow-hidden relative">
-        {/* Sidebar — hidden on mobile, visible on md+ */}
-        <div className="hidden md:block w-[200px] shrink-0">
+        {/* Sidebar */}
+        <div className="hidden md:block w-[320px] shrink-0">
           <ProductSidebar
             products={searchResults}
             isSearching={isSearching}
@@ -252,11 +245,13 @@ export function OutfitBuilderClient() {
             onDragStart={(p) => {
               dragProductRef.current = p;
             }}
+            onDragEnd={() => {
+              dragProductRef.current = null;
+            }}
             onTapAdd={handleTapAdd}
           />
         </div>
 
-        {/* Canvas */}
         <StyleCanvas
           items={items}
           selectedId={selectedId}
@@ -268,7 +263,7 @@ export function OutfitBuilderClient() {
           dragProductRef={dragProductRef}
         />
 
-        {/* ── Saved Outfits Drawer ── */}
+        {/* Saved Outfits Drawer */}
         {drawerOpen && (
           <>
             <div
@@ -282,7 +277,7 @@ export function OutfitBuilderClient() {
                 </span>
                 <button
                   onClick={() => setDrawerOpen(false)}
-                  className="text-black/30 hover:text-black transition-colors"
+                  className="text-black/40 hover:text-black transition-colors"
                 >
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                     <path
@@ -296,7 +291,7 @@ export function OutfitBuilderClient() {
               </div>
               <div className="flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {savedOutfits.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full gap-2 text-black/20">
+                  <div className="flex flex-col items-center justify-center h-full gap-2 text-black/35">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                       <path
                         d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
@@ -352,7 +347,7 @@ export function OutfitBuilderClient() {
               </h2>
               <button
                 onClick={() => setSaveModalOpen(false)}
-                className="text-black/30 hover:text-black transition-colors"
+                className="text-black/40 hover:text-black transition-colors"
               >
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                   <path
@@ -382,14 +377,14 @@ export function OutfitBuilderClient() {
                 </div>
               ))}
               {items.length > 5 && (
-                <div className="w-10 h-12 bg-black/[0.04] flex items-center justify-center text-[9px] text-black/40">
+                <div className="w-10 h-12 bg-black/[0.04] flex items-center justify-center text-[9px] text-black/50">
                   +{items.length - 5}
                 </div>
               )}
             </div>
 
             <div className="mb-1">
-              <label className="block text-[9px] tracking-[0.12em] uppercase text-black/40 mb-1.5">
+              <label className="block text-[9px] tracking-[0.12em] uppercase text-black/50 mb-1.5">
                 Outfit Name
               </label>
               <input
@@ -405,21 +400,21 @@ export function OutfitBuilderClient() {
                 }}
                 placeholder="e.g. Summer Casual"
                 maxLength={48}
-                className="w-full border border-black/15 focus:border-black/50 px-3 py-2.5 text-[13px] text-black placeholder:text-black/25 outline-none transition-colors"
+                className="w-full border border-black/15 focus:border-black/50 px-3 py-2.5 text-[13px] text-black placeholder:text-black/35 outline-none transition-colors"
               />
               {saveError && (
                 <p className="mt-1 text-[9px] text-red-500">{saveError}</p>
               )}
             </div>
 
-            <p className="text-[9px] text-black/25 mb-5">
+            <p className="text-[9px] text-black/40 mb-5">
               {items.length} item{items.length !== 1 ? "s" : ""} will be saved
             </p>
 
             <div className="flex gap-2">
               <button
                 onClick={() => setSaveModalOpen(false)}
-                className="flex-1 py-2.5 border border-black/12 text-[10px] tracking-[0.08em] uppercase text-black/40 hover:text-black hover:border-black/30 transition-colors"
+                className="flex-1 py-2.5 border border-black/15 text-[10px] tracking-[0.08em] uppercase text-black/50 hover:text-black hover:border-black/40 transition-colors"
               >
                 Cancel
               </button>
@@ -473,12 +468,12 @@ function MobileProductPicker({
       {open && (
         <div className="fixed inset-0 z-50 flex flex-col bg-white">
           <div className="flex items-center justify-between px-4 py-3 border-b border-black/[0.08]">
-            <span className="text-[10px] tracking-[0.16em] uppercase font-semibold">
+            <span className="text-[10px] tracking-[0.16em] uppercase font-semibold text-black">
               Products
             </span>
             <button
               onClick={() => setOpen(false)}
-              className="text-black/40 hover:text-black transition-colors p-1"
+              className="text-black/50 hover:text-black transition-colors p-1"
             >
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <path
@@ -492,9 +487,9 @@ function MobileProductPicker({
           </div>
 
           <div className="px-3 py-2 border-b border-black/[0.06]">
-            <div className="flex items-center border border-black/12 focus-within:border-black/40 transition-colors bg-white">
+            <div className="flex items-center border border-black/15 focus-within:border-black/40 transition-colors bg-white">
               <svg
-                className="w-3.5 h-3.5 ml-3 text-black/25 shrink-0"
+                className="w-3.5 h-3.5 ml-3 text-black/35 shrink-0"
                 viewBox="0 0 16 16"
                 fill="none"
               >
@@ -519,7 +514,7 @@ function MobileProductPicker({
                   onSearch(e.target.value);
                 }}
                 placeholder="Search products…"
-                className="flex-1 px-2 py-2.5 text-[13px] text-black placeholder:text-black/25 bg-transparent outline-none"
+                className="flex-1 px-2 py-2.5 text-[13px] text-black placeholder:text-black/35 bg-transparent outline-none"
               />
               {query && (
                 <button
@@ -527,7 +522,7 @@ function MobileProductPicker({
                     setQuery("");
                     onSearch("");
                   }}
-                  className="mr-2 text-black/25 hover:text-black"
+                  className="mr-2 text-black/35 hover:text-black"
                 >
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                     <path
@@ -544,17 +539,17 @@ function MobileProductPicker({
 
           <div className="flex-1 overflow-y-auto p-3 grid grid-cols-3 gap-2 content-start">
             {isSearching && (
-              <p className="col-span-3 text-center text-[11px] text-black/25 py-8">
+              <p className="col-span-3 text-center text-[11px] text-black/40 py-8">
                 Searching…
               </p>
             )}
             {!isSearching && !query.trim() && (
-              <p className="col-span-3 text-center text-[11px] text-black/25 py-8">
+              <p className="col-span-3 text-center text-[11px] text-black/40 py-8">
                 Search to find products
               </p>
             )}
             {!isSearching && query.trim() && products.length === 0 && (
-              <p className="col-span-3 text-center text-[11px] text-black/25 py-8">
+              <p className="col-span-3 text-center text-[11px] text-black/40 py-8">
                 No products found
               </p>
             )}
@@ -568,7 +563,7 @@ function MobileProductPicker({
                       onTapAdd(p);
                       setOpen(false);
                     }}
-                    className="flex flex-col items-center gap-1 p-1.5 border border-black/[0.06] active:bg-black/[0.03] transition-colors text-left"
+                    className="flex flex-col items-center gap-1 p-1.5 border border-black/[0.08] active:bg-black/[0.03] transition-colors text-left"
                   >
                     <div className="w-full aspect-[3/4] bg-[#F5F5F5] overflow-hidden">
                       {p.images?.[0] ? (
@@ -633,7 +628,7 @@ function SavedOutfitRow({
         <p className="text-[11px] font-medium text-black leading-tight truncate">
           {outfit.name}
         </p>
-        <p className="text-[9px] text-black/30 mt-0.5">
+        <p className="text-[9px] text-black/45 mt-0.5">
           {outfit.items.length} item{outfit.items.length !== 1 ? "s" : ""} ·{" "}
           {formatDate(outfit.createdAt)}
         </p>
@@ -641,7 +636,7 @@ function SavedOutfitRow({
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={() => onLoad(outfit)}
-          className="w-7 h-7 flex items-center justify-center border border-black/12 text-black/40 hover:border-black/40 hover:text-black transition-colors"
+          className="w-7 h-7 flex items-center justify-center border border-black/15 text-black/50 hover:border-black/40 hover:text-black transition-colors"
         >
           <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
             <path
@@ -655,7 +650,7 @@ function SavedOutfitRow({
         </button>
         <button
           onClick={() => onDelete(outfit.id)}
-          className="w-7 h-7 flex items-center justify-center border border-black/12 text-black/40 hover:border-red-400 hover:text-red-400 transition-colors"
+          className="w-7 h-7 flex items-center justify-center border border-black/15 text-black/50 hover:border-red-400 hover:text-red-400 transition-colors"
         >
           <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
             <path
