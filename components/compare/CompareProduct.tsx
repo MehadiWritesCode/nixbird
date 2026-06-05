@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { BackLink } from "@/components/ui/shared/BackLink";
 import type { SearchProduct, FullProduct } from "./types";
-import { getTotalStock } from "./helpers";
 import { SearchBox } from "./SearchBox";
 import { ProductCard } from "./ProductCard";
 import { CompareMetrics } from "./CompareMetrics";
+import { enrichProduct } from "./actions";
 
 export default function CompareClient() {
   const [productA, setProductA] = useState<FullProduct | null>(null);
@@ -14,12 +14,12 @@ export default function CompareClient() {
 
   const bothSelected = productA && productB;
 
-  function handleSelectA(p: SearchProduct) {
-    setProductA({ ...p, total_stock: getTotalStock(p) });
+  async function handleSelectA(p: SearchProduct) {
+    setProductA(await enrichProduct(p));
   }
 
-  function handleSelectB(p: SearchProduct) {
-    setProductB({ ...p, total_stock: getTotalStock(p) });
+  async function handleSelectB(p: SearchProduct) {
+    setProductB(await enrichProduct(p));
   }
 
   return (
@@ -27,25 +27,16 @@ export default function CompareClient() {
       {/* ── Header ── */}
       <div className="sticky top-0 z-10 bg-white border-b border-black/[0.07] px-4 sm:px-6 h-12 sm:h-14 flex items-center justify-between">
         <BackLink label="back" fallbackHref="/" />
-
         <div className="flex flex-col items-center leading-none">
-          <span
-            className="text-[15px] sm:text-[17px] font-light tracking-[0.22em] uppercase text-black"
-            style={{ fontFamily: "var(--font-cormorant)" }}
-          >
-            Nixbird
-          </span>
-          <span className="text-[8px] tracking-[0.3em] uppercase text-black/35 font-medium mt-0.5">
+          <span className="text-[15px] sm:text-[17px] font-light tracking-[0.22em] uppercase text-black">
             Compare
           </span>
         </div>
-
         <div className="w-12" />
       </div>
 
       {/* ── Body ── */}
       <div className="px-0 sm:px-5 pt-4 sm:pt-6 pb-10 max-w-3xl mx-auto">
-        {/* Tagline */}
         {!productA && !productB && (
           <p className="text-center text-[10px] tracking-[0.16em] uppercase text-black/30 mb-4 px-3 sm:px-0">
             Side by side. Pick with confidence.
@@ -86,16 +77,15 @@ export default function CompareClient() {
         {/* Comparison */}
         {bothSelected && (
           <div className="border-y sm:border border-black/[0.08]">
-            {/* Product cards */}
             <div className="grid grid-cols-2 border-b border-black/[0.08]">
               <ProductCard product={productA} borderRight />
               <ProductCard product={productB} />
             </div>
-
-            {/* Metric rows */}
-            <CompareMetrics a={productA} b={productB} />
-
-            {/* Footer */}
+            <CompareMetrics
+              key={`${productA.id}-${productB.id}`}
+              a={productA}
+              b={productB}
+            />
             <div className="px-4 py-3 bg-[#FAFAFA] flex items-center justify-center">
               <span className="text-[9px] tracking-[0.16em] uppercase text-black/25 font-medium">
                 Nixbird · Compare
