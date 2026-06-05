@@ -4,6 +4,8 @@ import { useState, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
 import { SIZES } from "@/constants/sizes";
 import { PRICE_RANGES, FilterPanelProps, toggleItem } from "@/lib/utils/filter";
+import { SORT_OPTIONS } from "@/lib/utils/filter";
+// Sort options
 
 function FilterSection({
   title,
@@ -22,13 +24,13 @@ function FilterSection({
         onClick={() => setOpen((p) => !p)}
         className="
           w-full flex items-center justify-between
-          py-3 rounded
+          py-[18px] rounded
           hover:bg-black/5
           active:bg-black/10
           transition-colors duration-100
         "
       >
-        <span className="text-[16px] text-black font-normal">{title}</span>
+        <span className="text-[15px] text-black font-normal">{title}</span>
         <ChevronDown
           className={`w-4 h-4 text-black transition-transform duration-200 ${
             open ? "rotate-180" : ""
@@ -87,6 +89,48 @@ function FilterCheckbox({
             />
           </svg>
         )}
+      </div>
+      <span
+        className={`text-[14px] leading-none ${
+          checked ? "text-black font-semibold" : "text-black font-normal"
+        }`}
+      >
+        {label}
+      </span>
+    </button>
+  );
+}
+
+// Radio-style checkbox (single select) for Sort
+function FilterRadio({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onChange}
+      className="
+        flex items-center gap-3 w-full text-left
+        py-2.5 rounded
+        hover:bg-black/5
+        active:bg-black/10
+        transition-colors duration-100
+      "
+    >
+      <div
+        className={`
+          w-4 h-4 rounded-full border-[1px] flex items-center justify-center shrink-0
+          transition-all duration-150
+          ${checked ? "border-black" : "border-black bg-white"}
+        `}
+      >
+        {checked && <div className="w-2 h-2 rounded-full bg-black" />}
       </div>
       <span
         className={`text-[14px] leading-none ${
@@ -261,6 +305,24 @@ export function FilterPanel({
 
   return (
     <aside className="w-full">
+      {/* Sort — সবার উপরে, বাকিদের মতো accordion */}
+      <FilterSection title="Sort By" defaultOpen={false}>
+        <div className="flex flex-col gap-0.5">
+          {SORT_OPTIONS.map((option) => (
+            <FilterRadio
+              key={option.value}
+              label={option.label}
+              checked={filters.sort === option.value}
+              onChange={() =>
+                updateFilter({
+                  sort: filters.sort === option.value ? null : option.value,
+                })
+              }
+            />
+          ))}
+        </div>
+      </FilterSection>
+
       {showCategorySection && isShopAll && groupedCategories && (
         <FilterSection title="Category" defaultOpen={false}>
           <div className="flex flex-col">
@@ -296,7 +358,7 @@ export function FilterPanel({
         </FilterSection>
       )}
 
-      <FilterSection title="Size" defaultOpen={true}>
+      <FilterSection title="Size" defaultOpen={false}>
         <div className="flex flex-wrap gap-2">
           {SIZES.map((size) => (
             <button
@@ -339,7 +401,7 @@ export function FilterPanel({
         </div>
       </FilterSection>
 
-      <FilterSection title="Availability" defaultOpen={true}>
+      <FilterSection title="Availability" defaultOpen={false}>
         <div className="flex flex-col gap-0.5">
           <FilterCheckbox
             label="In Stock"

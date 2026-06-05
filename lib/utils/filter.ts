@@ -24,6 +24,7 @@ export type Filters = {
   price: string | null;
   inStock: boolean;
   onSale: boolean;
+  sort: SortOption | null;
 };
 
 export const DEFAULT_FILTERS: Filters = {
@@ -32,6 +33,7 @@ export const DEFAULT_FILTERS: Filters = {
   price: null,
   inStock: false,
   onSale: false,
+  sort: null,
 };
 
 export type FilterPanelProps = {
@@ -97,6 +99,16 @@ export function buildActiveTags(
             key: "onSale",
             label: "On Sale",
             onRemove: () => updateFilter({ onSale: false }),
+          },
+        ]
+      : []),
+    ...(filters.sort
+      ? [
+          {
+            key: "sort",
+            label:
+              SORT_OPTIONS.find((o) => o.value === filters.sort)?.label ?? "",
+            onRemove: () => updateFilter({ sort: null }),
           },
         ]
       : []),
