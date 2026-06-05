@@ -46,7 +46,6 @@ const badgeClass =
 
 const NAV_LINKS = [
   { label: "New Arrivals", href: "#new-arrivals", active: true },
-  { label: "About", href: "/about", active: true },
 ];
 
 const MOBILE_NAV_HEIGHT = 56;

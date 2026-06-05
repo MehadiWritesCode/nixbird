@@ -221,8 +221,18 @@ export default function MobileSidebar({
             })}
           </nav>
 
+          <div className="px-5 py-2 ">
+            <Link
+              href="/compare"
+              onClick={handleClose}
+              className="flex items-center justify-center w-full border border-black py-3 text-[13px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
+            >
+              Compare Products
+            </Link>
+          </div>
+
           {/* Account — pinned bottom */}
-          <div className="shrink-0 p-5 border-t border-black/[0.07] bg-white">
+          <div className="shrink-0 px-5 pb-5 pt-1   bg-white">
             {loading ? (
               <div className="w-full h-[50px] bg-[#F2F0EC] rounded" />
             ) : (
