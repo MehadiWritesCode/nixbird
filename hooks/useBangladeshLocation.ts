@@ -1,9 +1,6 @@
 // @/hooks/useBangladeshLocation.ts
 import { useState, useEffect } from "react";
 
-// ─────────────────────────────────────────
-// Raw JSON types (matching actual file structure)
-// ─────────────────────────────────────────
 type RawDivision = {
   id: string;
   name: string;
