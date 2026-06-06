@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { Category } from "@/lib/queries/categories";
 import {
   Filters,
@@ -13,6 +13,7 @@ interface Props {
   categories: Category[];
   filters: Filters;
   sort: SortOption;
+  navbarOffset?: number;
   totalCount: number;
   filteredCount: number;
   hasActiveFilters: boolean;
@@ -108,6 +109,7 @@ export default function TopProductFilter({
   onClearFilters,
   onFilterOpen,
   gender,
+  navbarOffset = 64,
 }: Props) {
   const visibleCategories = useMemo(
     () =>
@@ -118,7 +120,10 @@ export default function TopProductFilter({
   );
 
   return (
-    <div className="sticky top-0 z-30 bg-white">
+    <div
+      className="sticky z-30 bg-white border-b border-black/[0.06]"
+      style={{ top: navbarOffset }}
+    >
       {/* ── Bar ── */}
       <div className="flex items-center justify-between h-12 px-4 ">
         {/* Left: count + sort */}

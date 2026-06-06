@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { FilterPanel } from "./FilterPanel";
 import { FilterPanelProps } from "@/lib/utils/filter";
 import DrawerTransition from "@/components/ui/shared/DrawerTransition";
-import Link from "next/link";
 
 type Props = FilterPanelProps & {
   open: boolean;
@@ -32,10 +31,39 @@ export function FilterDrawer({
   open,
   onClose,
   filteredCount,
-  topOffset = 0,
+  topOffset,
   ...filterProps
 }: Props) {
   const isDesktop = useIsDesktop();
+
+  const [resolvedOffset, setResolvedOffset] = useState(() => {
+    if (topOffset !== undefined) return topOffset;
+    if (typeof window === "undefined") return 92;
+    const val = getComputedStyle(document.documentElement)
+      .getPropertyValue("--navbar-bottom")
+      .trim();
+    return val ? parseFloat(val) : 92;
+  });
+
+  useEffect(() => {
+    if (topOffset !== undefined) {
+      setResolvedOffset(topOffset);
+      return;
+    }
+    const read = () => {
+      const val = getComputedStyle(document.documentElement)
+        .getPropertyValue("--navbar-bottom")
+        .trim();
+      if (val) setResolvedOffset(parseFloat(val));
+    };
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      window.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+    };
+  }, [topOffset]);
 
   return (
     <DrawerTransition
@@ -47,8 +75,8 @@ export function FilterDrawer({
       animationDuration={400}
       enableSwipeToClose
       drawerStyle={{
-        top: topOffset,
-        height: `calc(100% - ${topOffset}px)`,
+        top: resolvedOffset,
+        height: `calc(100% - ${resolvedOffset}px)`,
       }}
     >
       {({ handleClose }) => (

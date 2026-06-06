@@ -65,15 +65,19 @@ export default function ProductGrid({
   const isShopAll = department === "all";
 
   useEffect(() => {
-    const measure = () => {
-      const navbar = document.querySelector(
-        "nav[aria-label='Main navigation']",
-      ) as HTMLElement | null;
-      if (navbar) setNavbarOffset(navbar.getBoundingClientRect().bottom);
+    const read = () => {
+      const val = getComputedStyle(document.documentElement)
+        .getPropertyValue("--navbar-bottom")
+        .trim();
+      if (val) setNavbarOffset(parseFloat(val));
     };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      window.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+    };
   }, []);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -86,6 +90,7 @@ export default function ProductGrid({
 
   useEffect(() => {
     setFilters(DEFAULT_FILTERS);
+    setSort("newest");
     setAllProducts(initialProducts);
     setLoadedCount(initialProducts.length);
     setFetchError(false);
@@ -139,10 +144,19 @@ export default function ProductGrid({
         (p) => p.discount_price !== null && p.discount_price < p.price,
       );
 
-    if (sort === "price-asc")
+    // ── Sort — filters.sort (drawer) takes priority over top bar sort ──
+    const activeSort: SortOption = filters.sort ?? sort;
+
+    if (activeSort === "price-asc")
       result.sort((a, b) => effectivePrice(a) - effectivePrice(b));
-    if (sort === "price-desc")
+    else if (activeSort === "price-desc")
       result.sort((a, b) => effectivePrice(b) - effectivePrice(a));
+    else if (activeSort === "newest")
+      result.sort((a, b) => {
+        const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return bTime - aTime;
+      });
 
     return result;
   }, [allProducts, filters, sort, categorySlug]);
@@ -222,9 +236,19 @@ export default function ProductGrid({
     loadMoreFromServer();
   }, [isIntersecting, loadMoreFromServer]);
 
-  const updateFilter = (patch: Partial<Filters>) =>
+  // ── updateFilter: sort change হলে local sort state-ও sync হবে ──
+  const updateFilter = (patch: Partial<Filters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
-  const clearFilters = () => setFilters(DEFAULT_FILTERS);
+    if (patch.sort !== undefined && patch.sort !== null) {
+      setSort(patch.sort);
+    }
+  };
+
+  // ── clearFilters: sort-ও reset ──
+  const clearFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+    setSort("newest");
+  };
 
   return (
     <div className="bg-white min-h-screen">
@@ -252,10 +276,14 @@ export default function ProductGrid({
         filters={filters}
         sort={sort}
         totalCount={totalCount}
+        navbarOffset={navbarOffset}
         filteredCount={filteredProducts.length}
         hasActiveFilters={hasActiveFilters}
         activeFilterCount={activeFilterCount}
-        onSortChange={setSort}
+        onSortChange={(newSort) => {
+          setSort(newSort);
+          setFilters((prev) => ({ ...prev, sort: newSort }));
+        }}
         onFilterChange={updateFilter}
         onClearFilters={clearFilters}
         onFilterOpen={() => setFilterOpen(true)}

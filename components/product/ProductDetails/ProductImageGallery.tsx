@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 type Props = {
   images: string[];
@@ -36,6 +37,23 @@ export default function ProductImageGallery({
 }: Props) {
   const thumbsRef = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
+  const prevIndexRef = useRef(selectedImage);
+  const [direction, setDirection] = useState(0); // 1 = next, -1 = prev
+
+  // direction track
+  useEffect(() => {
+    const prev = prevIndexRef.current;
+    const curr = selectedImage;
+    const n = images.length;
+    if (prev === curr) return;
+
+    // circular direction detection
+    if (curr === 0 && prev === n - 1) setDirection(1);
+    else if (curr === n - 1 && prev === 0) setDirection(-1);
+    else setDirection(curr > prev ? 1 : -1);
+
+    prevIndexRef.current = curr;
+  }, [selectedImage, images.length]);
 
   useEffect(() => {
     const container = thumbsRef.current;
@@ -44,7 +62,6 @@ export default function ProductImageGallery({
     );
     if (!container || !el) return;
 
-    // page scroll না করে শুধু thumbnail container scroll করো
     const containerTop = container.scrollTop;
     const containerBottom = containerTop + container.clientHeight;
     const elTop = el.offsetTop;
@@ -69,6 +86,21 @@ export default function ProductImageGallery({
     [onDotClick, pauseAutoPlay, resumeAutoPlay],
   );
 
+  const variants = {
+    enter: (dir: number) => ({
+      x: dir > 0 ? "100%" : "-100%",
+      opacity: 0,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+    },
+    exit: (dir: number) => ({
+      x: dir > 0 ? "-100%" : "100%",
+      opacity: 0,
+    }),
+  };
+
   // ── Empty state ──────────────────────────────────────────────
   if (images.length === 0) {
     return (
@@ -86,42 +118,39 @@ export default function ProductImageGallery({
   // ── MOBILE ───────────────────────────────────────────────────
   const Mobile = (
     <div className="lg:hidden relative w-full">
-      <div className="relative w-full aspect-[3/4] overflow-hidden bg-neutral-50 select-none">
-        <div
-          ref={sliderRef}
-          className="absolute inset-0"
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={onTouchEnd}
-          onClick={onZoomOpen}
-        >
-          <div
-            className="flex h-full will-change-transform"
-            style={{
-              width: `${images.length * 100}%`,
-              transform: `translateX(${(selectedImage / images.length) * -100}%)`,
-              transition: "transform 0.46s cubic-bezier(0.16, 1, 0.3, 1)",
+      <div
+        ref={sliderRef}
+        className="relative w-full aspect-[3/4] overflow-hidden bg-neutral-50 select-none cursor-pointer"
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onClick={onZoomOpen}
+      >
+        <AnimatePresence initial={false} custom={direction} mode="popLayout">
+          <motion.div
+            key={selectedImage}
+            custom={direction}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{
+              x: { type: "spring", stiffness: 300, damping: 30 },
+              opacity: { duration: 0.15 },
             }}
+            className="absolute inset-0"
           >
-            {images.map((img, i) => (
-              <div
-                key={i}
-                className="relative h-full"
-                style={{ width: `${100 / images.length}%` }}
-              >
-                <Image
-                  src={img}
-                  alt={`${productName} — view ${i + 1}`}
-                  fill
-                  className="object-cover object-top"
-                  priority={i === 0}
-                  sizes="100vw"
-                  draggable={false}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+            <Image
+              src={images[selectedImage]}
+              alt={`${productName} — view ${selectedImage + 1}`}
+              fill
+              className="object-cover object-top"
+              priority={selectedImage === 0}
+              sizes="100vw"
+              draggable={false}
+            />
+          </motion.div>
+        </AnimatePresence>
 
         {images.length > 1 && (
           <div className="absolute top-3 right-3 z-20 pointer-events-none">
@@ -253,27 +282,31 @@ export default function ProductImageGallery({
           style={{ height: 640 }}
           onClick={onZoomOpen}
         >
-          {images.map((img, i) => (
-            <div
-              key={i}
-              className="absolute inset-0"
-              style={{
-                opacity: i === selectedImage ? 1 : 0,
-                zIndex: i === selectedImage ? 10 : 0,
-                transition: "opacity 0.55s ease",
+          <AnimatePresence initial={false} custom={direction} mode="popLayout">
+            <motion.div
+              key={selectedImage}
+              custom={direction}
+              variants={variants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{
+                x: { type: "spring", stiffness: 300, damping: 30 },
+                opacity: { duration: 0.15 },
               }}
+              className="absolute inset-0"
             >
               <Image
-                src={img}
-                alt={`${productName} — ${i + 1}`}
+                src={images[selectedImage]}
+                alt={`${productName} — ${selectedImage + 1}`}
                 fill
                 className="object-cover object-top"
-                priority={i === 0}
+                priority={selectedImage === 0}
                 sizes="(max-width: 1400px) 55vw, 700px"
                 draggable={false}
               />
-            </div>
-          ))}
+            </motion.div>
+          </AnimatePresence>
 
           <div
             className="absolute top-3 left-3 z-20 select-none"

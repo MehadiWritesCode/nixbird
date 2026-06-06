@@ -73,7 +73,12 @@ export default function Navbar({ departments }: NavbarProps) {
   useEffect(() => {
     const measure = () => {
       if (navRef.current) {
-        setDrawerTopOffset(navRef.current.getBoundingClientRect().bottom);
+        const bottom = navRef.current.getBoundingClientRect().bottom;
+        setDrawerTopOffset(bottom);
+        document.documentElement.style.setProperty(
+          "--navbar-bottom",
+          `${bottom}px`,
+        );
       }
     };
     measure();
@@ -193,7 +198,6 @@ export default function Navbar({ departments }: NavbarProps) {
               width={50}
               height={30}
               priority
-              style={{ width: "50px", height: "auto" }}
             />
           </Link>
 

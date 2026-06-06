@@ -48,6 +48,8 @@ export default function ProductCard({ product }: { product: Product }) {
   const titleId = useId();
   const drawerConfig = useDrawerConfig();
 
+  const isOutOfStock = !product.product_variants?.some((v) => v.stock > 0);
+
   const category = product.categories;
   const departmentSlug = category?.departments?.slug ?? "clothing";
   const gender = category?.gender || "men";
@@ -87,8 +89,13 @@ export default function ProductCard({ product }: { product: Product }) {
               fill
               className={[
                 "object-cover transition-opacity duration-500",
-                product.images[1] ? "group-hover:opacity-0" : "",
-              ].join(" ")}
+                isOutOfStock ? "opacity-60" : "",
+                !isOutOfStock && product.images[1]
+                  ? "group-hover:opacity-0"
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             />
           ) : (
@@ -99,7 +106,7 @@ export default function ProductCard({ product }: { product: Product }) {
             </div>
           )}
 
-          {product.images?.[1] && (
+          {!isOutOfStock && product.images?.[1] && (
             <Image
               src={product.images[1]}
               alt={`${product.name} alternate view`}
@@ -109,24 +116,65 @@ export default function ProductCard({ product }: { product: Product }) {
             />
           )}
 
-          {/* Quick-add button */}
-          <div
-            className={[
-              "absolute bottom-0 left-0 right-0 z-10",
-              "opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300",
-            ].join(" ")}
-          >
-            {/* Mobile: corner button */}
-            <div className="flex items-end justify-end px-3 pb-2.5 pt-8 bg-gradient-to-t from-black/20 to-transparent lg:hidden">
+          {/* Stock out overlay */}
+          {isOutOfStock && (
+            <div className="absolute inset-0 z-10 flex items-end justify-start p-2.5 bg-white/20 backdrop-blur-[1.5px]">
+              <span className="text-[9px] tracking-[0.18em] uppercase text-stone-500 bg-white/90 px-2.5 py-1 leading-none">
+                Out of Stock
+              </span>
+            </div>
+          )}
+
+          {/* Quick-add button — only when in stock */}
+          {!isOutOfStock && (
+            <div
+              className={[
+                "absolute bottom-0 left-0 right-0 z-10",
+                "opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300",
+              ].join(" ")}
+            >
+              {/* Mobile: corner button */}
+              <div className="flex items-end justify-end px-3 pb-2.5 pt-8 bg-gradient-to-t from-black/20 to-transparent lg:hidden">
+                <button
+                  onClick={openDrawer}
+                  style={{ WebkitTapHighlightColor: "transparent" }}
+                  className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 shadow-sm"
+                  aria-label="Quick add to bag"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M5.5 6V4.5C5.5 3.12 6.62 2 8 2C9.38 2 10.5 3.12 10.5 4.5V6"
+                      stroke="#1c1917"
+                      strokeWidth="1.1"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M3 6H13L12.2 13H3.8L3 6Z"
+                      stroke="#1c1917"
+                      strokeWidth="1.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Desktop: full width bottom bar */}
               <button
                 onClick={openDrawer}
                 style={{ WebkitTapHighlightColor: "transparent" }}
-                className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 shadow-sm"
+                className="hidden lg:flex w-full items-center justify-center gap-2 py-3.5 bg-white text-stone-900 text-[13px] tracking-[0.2em] uppercase transition-all duration-300 hover:bg-stone-100"
                 aria-label="Quick add to bag"
               >
                 <svg
-                  width="16"
-                  height="16"
+                  width="19"
+                  height="19"
                   viewBox="0 0 16 16"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
@@ -145,51 +193,33 @@ export default function ProductCard({ product }: { product: Product }) {
                     strokeLinejoin="round"
                   />
                 </svg>
+                Quick Add
               </button>
             </div>
-
-            {/* Desktop: full width bottom bar */}
-            <button
-              onClick={openDrawer}
-              style={{ WebkitTapHighlightColor: "transparent" }}
-              className="hidden lg:flex w-full items-center justify-center gap-2 py-3.5 bg-white text-stone-900 text-[13px] tracking-[0.2em] uppercase transition-all duration-300 hover:bg-stone-100"
-              aria-label="Quick add to bag"
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 16 16"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M5.5 6V4.5C5.5 3.12 6.62 2 8 2C9.38 2 10.5 3.12 10.5 4.5V6"
-                  stroke="#1c1917"
-                  strokeWidth="1.1"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M3 6H13L12.2 13H3.8L3 6Z"
-                  stroke="#1c1917"
-                  strokeWidth="1.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Quick Add
-            </button>
-          </div>
+          )}
         </div>
 
         {/* Product info */}
         <div className="pt-3 pb-4 space-y-1 px-2">
-          <p className="text-[13px] text-stone-800 tracking-wide group-hover:text-stone-400 transition-colors duration-200 line-clamp-1 leading-snug">
+          <p
+            className={[
+              "text-[13px] tracking-wide transition-colors duration-200 line-clamp-1 leading-snug",
+              isOutOfStock
+                ? "text-stone-400"
+                : "text-stone-800 group-hover:text-stone-400",
+            ].join(" ")}
+          >
             {product.name}
           </p>
           <div className="flex items-center gap-1.5 pt-0.5">
             {hasDiscount ? (
               <>
-                <span className="text-[13px] font-medium text-stone-800">
+                <span
+                  className={[
+                    "text-[13px] font-medium",
+                    isOutOfStock ? "text-stone-400" : "text-stone-800",
+                  ].join(" ")}
+                >
                   ৳{product.discount_price!.toLocaleString()}
                 </span>
                 <span className="text-[11px] text-stone-400 line-through">
@@ -197,7 +227,12 @@ export default function ProductCard({ product }: { product: Product }) {
                 </span>
               </>
             ) : (
-              <span className="text-[13px] font-medium text-stone-800">
+              <span
+                className={[
+                  "text-[13px] font-medium",
+                  isOutOfStock ? "text-stone-400" : "text-stone-800",
+                ].join(" ")}
+              >
                 ৳{product.price.toLocaleString()}
               </span>
             )}
@@ -211,14 +246,24 @@ export default function ProductCard({ product }: { product: Product }) {
                   <span
                     key={color}
                     title={color}
-                    className="w-3 h-3 rounded-full border border-black/10 shrink-0"
+                    className={[
+                      "w-3 h-3 rounded-full border shrink-0",
+                      isOutOfStock
+                        ? "border-black/5 opacity-40"
+                        : "border-black/10",
+                    ].join(" ")}
                     style={{ backgroundColor: color_hex }}
                   />
                 ) : (
                   <span
                     key={color}
                     title={color}
-                    className="w-3 h-3 rounded-full border border-black/20 bg-stone-200 shrink-0"
+                    className={[
+                      "w-3 h-3 rounded-full border bg-stone-200 shrink-0",
+                      isOutOfStock
+                        ? "border-black/10 opacity-40"
+                        : "border-black/20",
+                    ].join(" ")}
                   />
                 ),
               )}
