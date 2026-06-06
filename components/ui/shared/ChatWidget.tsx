@@ -18,6 +18,16 @@ interface ChatWidgetProps {
   fixedLeft: number;
 }
 
+// ─── Configuration (move to .env later) ───────────────────────────────────
+const CONFIG = {
+  WHATSAPP_NUMBER: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "01724953889",
+  COMPANY_NAME: "NIXBIRD",
+  MAX_MESSAGE_LENGTH: 5000,
+  MAX_LOCAL_STORAGE_MB: 1,
+  MESSAGE_RETRY_DELAY: 1000,
+  MESSAGE_TIMEOUT: 10000,
+};
+
 const QUICK_REPLIES = [
   "Browse Products",
   "Track Order",
@@ -27,7 +37,6 @@ const QUICK_REPLIES = [
 
 const EDGE_MARGIN = 12;
 
-// ── Welcome message (outside component to avoid re-creation) ─────────────────
 const welcomeMsg: Message = {
   id: "welcome",
   role: "assistant",
@@ -35,9 +44,70 @@ const welcomeMsg: Message = {
   timestamp: new Date(),
 };
 
+// ─── Utility Functions ─────────────────────────────────────────────────────
+
+/**
+ * Sanitize user input to prevent XSS
+ */
+function sanitizeInput(text: string): string {
+  return text
+    .trim()
+    .slice(0, CONFIG.MAX_MESSAGE_LENGTH)
+    .replace(/<[^>]*>/g, "") // Remove HTML tags
+    .replace(/javascript:/gi, "") // Remove javascript: protocol
+    .replace(/on\w+\s*=/gi, ""); // Remove event handlers
+}
+
+/**
+ * Escape HTML entities to prevent XSS in display
+ */
+function escapeHtml(text: string): string {
+  const map: { [key: string]: string } = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;",
+  };
+  return text.replace(/[&<>"']/g, (char) => map[char]);
+}
+
+/**
+ * Check if localStorage data exceeds size limit
+ */
+function checkAndTrimLocalStorage(): void {
+  try {
+    const data = localStorage.getItem("nix_chat");
+    if (!data) return;
+
+    const sizeInBytes = new Blob([data]).size;
+    const sizeInMB = sizeInBytes / (1024 * 1024);
+
+    if (sizeInMB > CONFIG.MAX_LOCAL_STORAGE_MB) {
+      const parsed = JSON.parse(data);
+      // Keep only last 50 messages
+      const trimmed = parsed.slice(-50);
+      localStorage.setItem("nix_chat", JSON.stringify(trimmed));
+    }
+  } catch (err) {
+    console.error("[Chat Widget] localStorage check failed:", err);
+  }
+}
+
+/**
+ * Detect if error is rate limiting (429)
+ */
+function isRateLimitError(status: number): boolean {
+  return status === 429;
+}
+
 function TypingIndicator() {
   return (
-    <div className="flex items-center gap-[5px] px-4 py-3">
+    <div
+      className="flex items-center gap-[5px] px-4 py-3"
+      role="status"
+      aria-label="Loading"
+    >
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
@@ -60,9 +130,14 @@ function MessageBubble({ message }: { message: Message }) {
       className={`flex mb-[10px] items-end gap-2 ${
         isUser ? "justify-end" : "justify-start"
       }`}
+      role="article"
+      aria-label={`${isUser ? "Your" : "Assistant"} message`}
     >
       {!isUser && (
-        <div className="w-[26px] h-[26px] rounded-full bg-[#111] flex items-center justify-center shrink-0">
+        <div
+          className="w-[26px] h-[26px] rounded-full bg-[#111] flex items-center justify-center shrink-0"
+          aria-hidden="true"
+        >
           <svg
             width="12"
             height="12"
@@ -98,9 +173,9 @@ export default function ChatWidget({
   fixedTop,
   fixedLeft,
 }: ChatWidgetProps) {
-  // ── Load from localStorage on first render ────────────────────────────────
   const [messages, setMessages] = useState<Message[]>(() => {
     if (typeof window === "undefined") return [welcomeMsg];
+    checkAndTrimLocalStorage();
     const saved = localStorage.getItem("nix_chat");
     return saved ? JSON.parse(saved) : [welcomeMsg];
   });
@@ -110,26 +185,44 @@ export default function ChatWidget({
   const [showQuickReplies, setShowQuickReplies] = useState(
     () => messages.length <= 1,
   );
-
-  // Track whether backend is waiting for an order ID from guest user
   const [awaitingOrderId, setAwaitingOrderId] = useState(false);
+  const [awaitingSizeInfo, setAwaitingSizeInfo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState<number | null>(
+    null,
+  );
+  const [pendingRetryMessage, setPendingRetryMessage] = useState<string | null>(
+    null,
+  );
 
-  // ── Persist to localStorage on every message change ───────────────────────
   useEffect(() => {
     if (messages.length > 1) {
-      localStorage.setItem("nix_chat", JSON.stringify(messages));
+      try {
+        localStorage.setItem("nix_chat", JSON.stringify(messages));
+        checkAndTrimLocalStorage();
+      } catch (err) {
+        console.error("[Chat Widget] Failed to save messages:", err);
+      }
     }
   }, [messages]);
 
-  // ── Clear chat ────────────────────────────────────────────────────────────
   const clearChat = () => {
-    localStorage.removeItem("nix_chat");
+    try {
+      localStorage.removeItem("nix_chat");
+    } catch (err) {
+      console.error("[Chat Widget] Failed to clear localStorage:", err);
+    }
     setMessages([welcomeMsg]);
     setShowQuickReplies(true);
     setAwaitingOrderId(false);
+    setAwaitingSizeInfo(false);
+    setError(null);
+    setRetryCount(0);
+    setRateLimitRetryAfter(null);
+    setPendingRetryMessage(null);
   };
 
-  // ── Viewport dimensions — SSR-safe ───────────────────────────────────────
   const [vpHeight, setVpHeight] = useState(600);
   const [vpOffsetTop, setVpOffsetTop] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -170,7 +263,6 @@ export default function ChatWidget({
     };
   }, []);
 
-  // ── Dimensions ────────────────────────────────────────────────────────────
   const WIDGET_WIDTH = isMobile ? innerWidth - EDGE_MARGIN * 2 : 360;
   const WIDGET_HEIGHT = isMobile ? vpHeight - EDGE_MARGIN * 2 : 580;
 
@@ -186,12 +278,10 @@ export default function ChatWidget({
     Math.min(fixedLeft, innerWidth - WIDGET_WIDTH - EDGE_MARGIN),
   );
 
-  // ── Refs ──────────────────────────────────────────────────────────────────
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Cancel in-flight request on unmount
   useEffect(() => {
     return () => abortRef.current?.abort();
   }, []);
@@ -204,12 +294,32 @@ export default function ChatWidget({
     setTimeout(() => inputRef.current?.focus(), 200);
   }, []);
 
-  // ── Send message ──────────────────────────────────────────────────────────
+  // ── Placeholder text based on current awaiting state ─────────────────────
+  const inputPlaceholder = awaitingOrderId
+    ? "Enter your Order ID..."
+    : awaitingSizeInfo
+      ? "e.g. 175cm, 70kg, regular fit..."
+      : "Ask ...";
+
+  // ── Retry Effect ───────────────────────────────────────────────────────
   const sendMessage = useCallback(
     async (text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed || isLoading) return;
+      const trimmed = sanitizeInput(text);
 
+      // Validation
+      if (!trimmed) {
+        setError("Message cannot be empty");
+        return;
+      }
+
+      if (trimmed.length > CONFIG.MAX_MESSAGE_LENGTH) {
+        setError(`Message exceeds ${CONFIG.MAX_MESSAGE_LENGTH} characters`);
+        return;
+      }
+
+      if (isLoading) return;
+
+      setError(null);
       setShowQuickReplies(false);
       setInput("");
 
@@ -229,6 +339,11 @@ export default function ChatWidget({
       abortRef.current?.abort();
       abortRef.current = new AbortController();
 
+      // Timeout handler
+      const timeoutId = setTimeout(() => {
+        abortRef.current?.abort();
+      }, CONFIG.MESSAGE_TIMEOUT);
+
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -236,43 +351,104 @@ export default function ChatWidget({
           body: JSON.stringify({
             messages: apiMessages,
             awaitingOrderId,
+            awaitingSizeInfo,
           }),
           signal: abortRef.current.signal,
         });
 
-        if (!res.ok) throw new Error("API error");
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+
+          // Handle rate limiting
+          if (isRateLimitError(res.status)) {
+            const retryAfter = res.headers.get("Retry-After");
+            const retryAfterSeconds = retryAfter ? parseInt(retryAfter) : 60;
+            setRateLimitRetryAfter(retryAfterSeconds);
+
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: (Date.now() + 1).toString(),
+                role: "assistant",
+                content: `Please wait ${retryAfterSeconds} second${retryAfterSeconds > 1 ? "s" : ""} before sending another message. You've exceeded the message limit.`,
+                timestamp: new Date(),
+              },
+            ]);
+            setRetryCount(0);
+            return;
+          }
+
+          throw new Error(errorData?.error || `API error: ${res.status}`);
+        }
+
         const data = await res.json();
 
+        // Validate API response
+        if (!data.reply || typeof data.reply !== "string") {
+          throw new Error("Invalid response from server");
+        }
+
         setAwaitingOrderId(data.awaitingOrderId ?? false);
+        setAwaitingSizeInfo(data.awaitingSizeInfo ?? false);
+        setRetryCount(0);
 
         setMessages((prev) => [
           ...prev,
           {
             id: (Date.now() + 1).toString(),
             role: "assistant",
-            content: data.reply,
+            content: escapeHtml(data.reply),
             timestamp: new Date(),
           },
         ]);
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === "AbortError") return;
+        clearTimeout(timeoutId);
+
+        if (err instanceof Error && err.name === "AbortError") {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: (Date.now() + 1).toString(),
+              role: "assistant",
+              content: "Request timeout. Please try again.",
+              timestamp: new Date(),
+            },
+          ]);
+          return;
+        }
+
+        const errorMessage =
+          err instanceof Error ? err.message : "Unknown error occurred";
+        console.error("[Chat Widget] Error:", errorMessage);
+
         setAwaitingOrderId(false);
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: (Date.now() + 1).toString(),
-            role: "assistant",
-            content:
-              "Experiencing an issue? Contact us on WhatsApp (01724953889).",
-            timestamp: new Date(),
-          },
-        ]);
+        setAwaitingSizeInfo(false);
+
+        //  Fixed: Use state instead of direct function call
+        if (retryCount < 2) {
+          setRetryCount(retryCount + 1);
+          setError(`Retrying... (Attempt ${retryCount + 1}/2)`);
+          setPendingRetryMessage(text); // Trigger retry effect
+        } else {
+          setError(null);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: (Date.now() + 1).toString(),
+              role: "assistant",
+              content: `Sorry, I'm experiencing connection issues. Please try again or contact us on WhatsApp (${CONFIG.WHATSAPP_NUMBER}).`,
+              timestamp: new Date(),
+            },
+          ]);
+          setRetryCount(0);
+        }
       } finally {
+        clearTimeout(timeoutId);
         setIsLoading(false);
         abortRef.current = null;
       }
     },
-    [isLoading, awaitingOrderId, messages],
+    [isLoading, awaitingOrderId, awaitingSizeInfo, messages, retryCount],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -295,6 +471,8 @@ export default function ChatWidget({
         width: WIDGET_WIDTH,
         height: WIDGET_HEIGHT,
       }}
+      role="complementary"
+      aria-label="Chat widget"
     >
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="px-[18px] py-4 bg-[#0a0a0a] flex items-center justify-between shrink-0 border-b border-[#1a1a1a]">
@@ -302,10 +480,11 @@ export default function ChatWidget({
           <div className="w-[38px] h-[38px] rounded-full bg-white flex items-center justify-center shrink-0">
             <Image
               src="/logo.png"
-              alt="Nixbird"
+              alt={`${CONFIG.COMPANY_NAME} logo`}
               width={38}
               height={38}
               className="rounded-full object-cover"
+              priority
             />
           </div>
           <div>
@@ -313,30 +492,33 @@ export default function ChatWidget({
               Nix
             </p>
             <p className="text-[#666] text-[11px] m-0 flex items-center gap-[5px] tracking-[0.03em]">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
-              NIXBIRD ASSISTANT
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"
+                aria-hidden="true"
+              />
+              {CONFIG.COMPANY_NAME} ASSISTANT
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Three-dot menu */}
           <div className="relative" ref={menuRef}>
             <button
               onClick={() => setShowMenu((v) => !v)}
               aria-label="Menu"
+              aria-expanded={showMenu}
               className="
-        bg-transparent border border-[#2a2a2a] rounded-full w-[30px] h-[30px]
-        flex items-center justify-center cursor-pointer text-stone-400
-        transition-all duration-150
-        hover:border-white hover:text-white
-      "
+                bg-transparent border border-[#2a2a2a] rounded-full w-[30px] h-[30px]
+                flex items-center justify-center cursor-pointer text-stone-400
+                transition-all duration-150 hover:border-white hover:text-white
+              "
             >
               <svg
                 width="13"
                 height="13"
                 viewBox="0 0 24 24"
                 fill="currentColor"
+                aria-hidden="true"
               >
                 <circle cx="5" cy="12" r="2" />
                 <circle cx="12" cy="12" r="2" />
@@ -344,88 +526,95 @@ export default function ChatWidget({
               </svg>
             </button>
 
-            {/* Dropdown */}
-            {showMenu && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                transition={{ duration: 0.12 }}
-                className="absolute right-0 top-[36px] w-[160px] bg-[#111] border border-[#2a2a2a] shadow-[0_8px_24px_rgba(0,0,0,0.4)] z-50 overflow-hidden"
-                style={{ borderRadius: "10px" }}
-              >
-                <button
-                  onClick={() => {
-                    clearChat();
-                    setShowMenu(false);
-                  }}
-                  className="
-            w-full px-4 py-[10px] text-left text-[12.5px] text-[#ccc]
-            flex items-center gap-[10px] cursor-pointer bg-transparent border-none
-            font-[inherit] tracking-[0.02em]
-            hover:bg-[#1e1e1e] hover:text-white transition-colors duration-100
-          "
+            <AnimatePresence>
+              {showMenu && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                  transition={{ duration: 0.12 }}
+                  className="absolute right-0 top-[36px] w-[160px] bg-[#111] border border-[#2a2a2a] shadow-[0_8px_24px_rgba(0,0,0,0.4)] z-50 overflow-hidden"
+                  style={{ borderRadius: "10px" }}
+                  role="menu"
                 >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <button
+                    onClick={() => {
+                      clearChat();
+                      setShowMenu(false);
+                    }}
+                    className="
+                      w-full px-4 py-[10px] text-left text-[12.5px] text-[#ccc]
+                      flex items-center gap-[10px] cursor-pointer bg-transparent border-none
+                      font-[inherit] tracking-[0.02em]
+                      hover:bg-[#1e1e1e] hover:text-white transition-colors duration-100
+                    "
+                    role="menuitem"
                   >
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14H6L5 6" />
-                    <path d="M10 11v6M14 11v6" />
-                    <path d="M9 6V4h6v2" />
-                  </svg>
-                  Clear Chat
-                </button>
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6l-1 14H6L5 6" />
+                      <path d="M10 11v6M14 11v6" />
+                      <path d="M9 6V4h6v2" />
+                    </svg>
+                    Clear Chat
+                  </button>
 
-                <div className="h-[1px] bg-[#2a2a2a] mx-3" />
+                  <div
+                    className="h-[1px] bg-[#2a2a2a] mx-3"
+                    aria-hidden="true"
+                  />
 
-                <Link
-                  href="https://wa.me/8801724953889"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setShowMenu(false)}
-                  className="
-            w-full px-4 py-[10px] text-left text-[12.5px] text-[#ccc]
-            flex items-center gap-[10px] cursor-pointer no-underline
-            font-[inherit] tracking-[0.02em]
-            hover:bg-[#1e1e1e] hover:text-white transition-colors duration-100
-          "
-                >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <Link
+                    href={`https://wa.me/${CONFIG.WHATSAPP_NUMBER}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setShowMenu(false)}
+                    className="
+                      w-full px-4 py-[10px] text-left text-[12.5px] text-[#ccc]
+                      flex items-center gap-[10px] cursor-pointer no-underline
+                      font-[inherit] tracking-[0.02em]
+                      hover:bg-[#1e1e1e] hover:text-white transition-colors duration-100
+                    "
+                    role="menuitem"
                   >
-                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-                  </svg>
-                  Contact Us
-                </Link>
-              </motion.div>
-            )}
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                    </svg>
+                    Contact Us
+                  </Link>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {/* Close button */}
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label="Close chat"
             className="
-      bg-transparent border border-[#2a2a2a] rounded-full w-[30px] h-[30px]
-      flex items-center justify-center cursor-pointer text-stone-300
-      transition-all duration-150
-      hover:border-white hover:text-white
-    "
+              bg-transparent border border-[#2a2a2a] rounded-full w-[30px] h-[30px]
+              flex items-center justify-center cursor-pointer text-stone-300
+              transition-all duration-150 hover:border-white hover:text-white
+            "
           >
             <svg
               width="12"
@@ -435,6 +624,7 @@ export default function ChatWidget({
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
+              aria-hidden="true"
             >
               <path d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -460,6 +650,31 @@ export default function ChatWidget({
           </motion.div>
         )}
 
+        {/* ── Error Display ────────────────────────────────────────────────── */}
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-[11px] text-[#d32f2f] bg-[#ffebee] px-3 py-2 rounded-lg mb-2"
+            role="alert"
+          >
+            {error}
+          </motion.div>
+        )}
+
+        {/* ── Rate Limit Warning ────────────────────────────────────────────── */}
+        {rateLimitRetryAfter && (
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-[11px] text-[#f57c00] bg-[#fff3e0] px-3 py-2 rounded-lg mb-2"
+            role="alert"
+          >
+            Please wait {rateLimitRetryAfter} second
+            {rateLimitRetryAfter > 1 ? "s" : ""} before sending another message
+          </motion.div>
+        )}
+
         <AnimatePresence>
           {showQuickReplies && !isLoading && (
             <motion.div
@@ -467,6 +682,8 @@ export default function ChatWidget({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className="flex flex-wrap gap-[6px] py-[6px] pb-[10px]"
+              role="group"
+              aria-label="Quick replies"
             >
               {QUICK_REPLIES.map((qr) => (
                 <button
@@ -497,25 +714,26 @@ export default function ChatWidget({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={awaitingOrderId ? "Enter your Order ID..." : "Ask ..."}
-          disabled={isLoading}
+          placeholder={inputPlaceholder}
+          disabled={isLoading || rateLimitRetryAfter !== null}
+          maxLength={CONFIG.MAX_MESSAGE_LENGTH}
+          aria-label="Message input"
           className="
             flex-1 px-[14px] py-[10px] border border-[#e4e4e4] bg-[#f8f8f8]
             text-[13px] text-[#111] outline-none font-[inherit]
             tracking-[0.01em] transition-[border-color] duration-150
-            focus:border-[#111]
-            disabled:opacity-60
+            focus:border-[#111] disabled:opacity-60
           "
         />
         <button
           onClick={() => sendMessage(input)}
-          disabled={!input.trim() || isLoading}
-          aria-label="Send"
+          disabled={!input.trim() || isLoading || rateLimitRetryAfter !== null}
+          aria-label="Send message"
           className={`
             w-[38px] h-[38px] border-none flex items-center justify-center
             shrink-0 transition-all duration-150 hover:scale-105
             ${
-              input.trim() && !isLoading
+              input.trim() && !isLoading && !rateLimitRetryAfter
                 ? "bg-[#111] cursor-pointer"
                 : "bg-[#ebebeb] cursor-not-allowed"
             }
@@ -526,10 +744,15 @@ export default function ChatWidget({
             height="15"
             viewBox="0 0 24 24"
             fill="none"
-            stroke={input.trim() && !isLoading ? "#fff" : "#bbb"}
+            stroke={
+              input.trim() && !isLoading && !rateLimitRetryAfter
+                ? "#fff"
+                : "#bbb"
+            }
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
+            aria-hidden="true"
           >
             <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" />
           </svg>

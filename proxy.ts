@@ -20,10 +20,16 @@ const searchLimiter = new Ratelimit({
   limiter: Ratelimit.slidingWindow(30, "10 s"),
 });
 
-/** Chat limiter — AI chat endpoint */ //
-const chatLimiter = new Ratelimit({
+/** Chat limiter — authenticated users */
+const chatLimiterAuth = new Ratelimit({
   redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(5, "30 s"),
+  limiter: Ratelimit.slidingWindow(20, "60 s"), // 20 messages per minute
+});
+
+/** Chat limiter — guest/anonymous users */
+const chatLimiterGuest = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.slidingWindow(5, "60 s"), // 5 messages per minute
 });
 
 // ─── Route config ─────────────────────────────────────────────────────────────
@@ -75,6 +81,28 @@ function rateLimitResponse(limit: number, remaining: number, reset: number) {
   );
 }
 
+function chatRateLimitResponse(
+  limit: number,
+  remaining: number,
+  reset: number,
+) {
+  return NextResponse.json(
+    {
+      error: "Too many messages. Please wait before sending another.",
+      retryAfter: Math.ceil((reset - Date.now()) / 1000),
+    },
+    {
+      status: 429,
+      headers: {
+        "X-RateLimit-Limit": String(limit),
+        "X-RateLimit-Remaining": String(remaining),
+        "X-RateLimit-Reset": String(reset),
+        "Retry-After": String(Math.ceil((reset - Date.now()) / 1000)),
+      },
+    },
+  );
+}
+
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
 export async function proxy(request: NextRequest) {
@@ -84,39 +112,6 @@ export async function proxy(request: NextRequest) {
   const fraud = await isFraudIP(ip);
   if (fraud) {
     return new NextResponse("Access Denied", { status: 403 });
-  }
-
-  // ── Strict rate limiting ──
-  const isStrictLimited = STRICT_RATE_LIMITED_PATHS.some((path) =>
-    pathname.startsWith(path),
-  );
-  if (isStrictLimited) {
-    const { success, limit, remaining, reset } = await strictLimiter.limit(
-      `strict:${ip}:${pathname}`,
-    );
-    if (!success) return rateLimitResponse(limit, remaining, reset);
-  }
-
-  // ── Relaxed rate limiting (search / products) ──
-  const isSearchLimited = SEARCH_RATE_LIMITED_PATHS.some((path) =>
-    pathname.startsWith(path),
-  );
-  if (isSearchLimited) {
-    const { success, limit, remaining, reset } = await searchLimiter.limit(
-      `search:${ip}`,
-    );
-    if (!success) return rateLimitResponse(limit, remaining, reset);
-  }
-
-  // ── Chat rate limiting ──
-  const isChatLimited = CHAT_RATE_LIMITED_PATHS.some((path) =>
-    pathname.startsWith(path),
-  );
-  if (isChatLimited) {
-    const { success, limit, remaining, reset } = await chatLimiter.limit(
-      `chat:${ip}`,
-    );
-    if (!success) return rateLimitResponse(limit, remaining, reset);
   }
 
   // ── Session refresh ──
@@ -142,6 +137,43 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // ── Chat rate limiting (user-based) ──
+  const isChatLimited = CHAT_RATE_LIMITED_PATHS.some((path) =>
+    pathname.startsWith(path),
+  );
+  if (isChatLimited) {
+    const limiter = user ? chatLimiterAuth : chatLimiterGuest;
+    const identifier = user?.id || ip;
+
+    const { success, limit, remaining, reset } = await limiter.limit(
+      `chat:${identifier}`,
+    );
+
+    if (!success) return chatRateLimitResponse(limit, remaining, reset);
+  }
+
+  // ── Strict rate limiting ──
+  const isStrictLimited = STRICT_RATE_LIMITED_PATHS.some((path) =>
+    pathname.startsWith(path),
+  );
+  if (isStrictLimited) {
+    const { success, limit, remaining, reset } = await strictLimiter.limit(
+      `strict:${ip}:${pathname}`,
+    );
+    if (!success) return rateLimitResponse(limit, remaining, reset);
+  }
+
+  // ── Relaxed rate limiting (search / products) ──
+  const isSearchLimited = SEARCH_RATE_LIMITED_PATHS.some((path) =>
+    pathname.startsWith(path),
+  );
+  if (isSearchLimited) {
+    const { success, limit, remaining, reset } = await searchLimiter.limit(
+      `search:${ip}`,
+    );
+    if (!success) return rateLimitResponse(limit, remaining, reset);
+  }
 
   // ── Redirect authenticated users away from auth pages ──
   const isAuthRoute = AUTH_ROUTES.some((path) => pathname.startsWith(path));
