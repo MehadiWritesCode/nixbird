@@ -5,7 +5,7 @@ import React from "react";
 export function ColorSwatch({
   color,
   color_hex,
-  size = 30,
+  size = 26,
   isSelected = false,
   outOfStock = false,
   onClick,
@@ -40,7 +40,7 @@ export function ColorSwatch({
     />
   ) : (
     <span className="w-full h-full rounded-full border border-black/20 bg-stone-100 flex items-center justify-center">
-      <span className="text-[8px] text-black/50 font-medium leading-none">
+      <span className="text-[7px] text-black/50 font-medium leading-none">
         {initials}
       </span>
     </span>

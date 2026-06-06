@@ -34,10 +34,10 @@ export function SizeSelector({
               onClick={() => onSizeChange(size)}
               className="transition-all duration-150"
               style={{
-                minWidth: 52,
-                height: 44,
-                padding: "0 12px",
-                fontSize: 14,
+                minWidth: 44,
+                height: 38,
+                padding: "0 10px",
+                fontSize: 13,
                 fontWeight: 400,
                 letterSpacing: "0.01em",
                 border: isSelected

@@ -78,8 +78,7 @@ export function ImageColumn({
 
             {/* Mobile */}
             <div
-              className="relative w-full md:hidden overflow-hidden bg-stone-50"
-              style={{ height: "min(110vw, 500px)" }}
+              className="relative w-full md:hidden overflow-hidden bg-white aspect-[3/4]"
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
@@ -108,7 +107,7 @@ export function ImageColumn({
                     alt={productName}
                     fill
                     className="object-cover select-none"
-                    sizes="100vw"
+                    sizes="(max-width: 768px) 100vw, 390px"
                     priority
                     draggable={false}
                   />
@@ -141,7 +140,7 @@ export function ImageColumn({
             </div>
           </>
         ) : (
-          <div className="w-full aspect-[3/4] bg-stone-50 flex items-center justify-center">
+          <div className="w-full bg-white aspect-[3/4] flex items-center justify-center md:hidden">
             <span className="text-[11px] tracking-[0.2em] uppercase text-stone-300">
               No Image
             </span>
@@ -149,7 +148,7 @@ export function ImageColumn({
         )}
       </div>
 
-      {/* Wishlist button — scroll  top-right এ fixed */}
+      {/* Wishlist button */}
       <button
         onClick={onWishlistToggle}
         aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}

@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Cormorant_Garamond } from "next/font/google";
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  variable: "--font-cormorant",
-});
+import { motion, AnimatePresence } from "framer-motion";
 
 const cols = [
   {
@@ -67,50 +61,64 @@ function AccordionCol({ col }: { col: ColType }) {
         onClick={() => setOpen((prev) => !prev)}
         className="w-full flex items-center justify-between py-5 text-left group"
         aria-expanded={open}
+        style={{ WebkitTapHighlightColor: "transparent" }}
       >
         <span className="text-[9px] tracking-[0.34em] uppercase text-white font-sans transition-colors duration-200">
           {col.heading}
         </span>
-        {/* + rotates to × on open */}
-        <span
-          className="text-white/60 group-hover:text-white font-sans text-[18px] leading-none transition-all duration-300"
-          style={{
-            transform: open ? "rotate(45deg)" : "rotate(0deg)",
-            display: "inline-block",
-          }}
+        <motion.span
+          animate={{ rotate: open ? 45 : 0 }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          className="text-white/60 group-hover:text-white font-sans text-[18px] leading-none inline-block"
         >
           +
-        </span>
+        </motion.span>
       </button>
 
-      <div
-        className="overflow-hidden"
-        style={{
-          maxHeight: open ? `${col.links.length * 48}px` : "0px",
-          opacity: open ? 1 : 0,
-          transition:
-            "max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease",
-        }}
-      >
-        <ul className="pb-6">
-          {col.links.map((l) => (
-            <li key={l.label} className="border-b border-white/[0.08]">
-              <Link
-                href={l.href}
-                {...("external" in l && l.external
-                  ? { target: "_blank", rel: "noopener noreferrer" }
-                  : {})}
-                className="flex items-center justify-between py-[10px] text-[12px] tracking-[0.06em] text-white/80 font-sans hover:text-white transition-colors duration-200 group/link"
-              >
-                <span>{l.label}</span>
-                <span className="text-white/80 group-hover/link:text-white text-[11px] transition-colors duration-200">
-                  →
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{
+              height: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+              opacity: { duration: 0.25, ease: "easeOut" },
+            }}
+            className="overflow-hidden"
+          >
+            <ul className="pb-6">
+              {col.links.map((l, i) => (
+                <motion.li
+                  key={l.label}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{
+                    delay: i * 0.05,
+                    duration: 0.25,
+                    ease: "easeOut",
+                  }}
+                  className="border-b border-white/[0.08]"
+                >
+                  <Link
+                    href={l.href}
+                    {...("external" in l && l.external
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                    style={{ WebkitTapHighlightColor: "transparent" }}
+                    className="flex items-center justify-between py-[10px] text-[12px] tracking-[0.06em] text-white/80 font-sans transition-all duration-150 active:text-white active:scale-[0.98] group/link"
+                  >
+                    <span>{l.label}</span>
+                    <span className="text-white/80 group-hover/link:text-white text-[11px] transition-colors duration-200">
+                      →
+                    </span>
+                  </Link>
+                </motion.li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -127,17 +135,17 @@ export default function Footer() {
   };
 
   return (
-    <footer className={`${cormorant.variable} bg-[#0f0f0f]`}>
+    <footer className="bg-[#0f0f0f]">
       {/* ── Newsletter strip ── */}
       <div>
         <div className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-20 py-7">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
             <div className="space-y-2">
-              <p className="text-[10px] tracking-[0.32em] uppercase text-white/35 font-sans">
+              <p className="text-[10px] tracking-[0.32em] uppercase text-white/35">
                 Private Newsletter
               </p>
               <p
-                className="font-[family-name:var(--font-cormorant)] font-light text-white/90 leading-snug"
+                className="font-light text-white/90 leading-snug"
                 style={{ fontSize: "clamp(22px, 2.4vw, 30px)" }}
               >
                 New arrivals & exclusive drops.
@@ -151,7 +159,7 @@ export default function Footer() {
                     Not yet available
                   </p>
                   <p
-                    className="font-[family-name:var(--font-cormorant)] font-light leading-snug text-white/60"
+                    className="font-light leading-snug text-white/60"
                     style={{ fontSize: "clamp(17px, 1.6vw, 22px)" }}
                   >
                     We&rsquo;ll open the list when the time is right.
@@ -187,7 +195,7 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* ── Link columns — accordion on mobile, grid on desktop ── */}
+      {/* ── Link columns ── */}
       <div className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-20 lg:py-16">
         {/* Mobile accordion */}
         <div className="lg:hidden divide-y divide-white/[0.07] pb-8">
@@ -205,15 +213,18 @@ export default function Footer() {
               </p>
               <ul className="space-y-[13px]">
                 {col.links.map((l) => (
-                  <li key={l.label} className="border-b border-white/[0.08]">
+                  <li key={l.label}>
                     <Link
                       href={l.href}
                       {...("external" in l && l.external
                         ? { target: "_blank", rel: "noopener noreferrer" }
                         : {})}
-                      className="text-[12px] tracking-[0.06em] text-white/80 hover:text-white transition-colors duration-200 font-sans"
+                      className="text-[12px] tracking-[0.06em] text-white/80 font-sans relative group/link inline-block"
                     >
-                      {l.label}
+                      <span className="transition-transform duration-200 group-hover/link:-translate-y-[2px] inline-block">
+                        {l.label}
+                      </span>
+                      <span className="absolute left-0 -bottom-px h-px w-0 bg-white/60 group-hover/link:w-full transition-all duration-300 ease-out" />
                     </Link>
                   </li>
                 ))}
@@ -223,18 +234,17 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* ── Giant wordmark — viewport edge to edge, centered on mobile ── */}
+      {/* ── Giant wordmark ── */}
       <div className="w-full overflow-hidden pb-2">
         <Link
           href="/"
-          className="block font-[family-name:var(--font-cormorant)] font-normal select-none whitespace-nowrap transition-colors duration-700 leading-[0.82] text-center lg:text-left"
+          className="block font-[family-name:var(--font-cormorant)] font-normal text-white select-none whitespace-nowrap leading-[0.82] text-center lg:text-left"
           style={{
             fontSize: "clamp(72px, 17.5vw, 260px)",
-            color: "#e8e8e8",
             paddingLeft: "clamp(0px, 0.025em, 0.025em)",
+            WebkitFontSmoothing: "antialiased",
+            MozOsxFontSmoothing: "grayscale",
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "#ffffff")}
-          onMouseLeave={(e) => (e.currentTarget.style.color = "#e8e8e8")}
         >
           Nixbird
         </Link>

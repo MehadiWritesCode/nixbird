@@ -81,7 +81,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <>
       <Link href={href} className="group block">
         {/* Product image */}
-        <div className="relative aspect-[3/4] bg-stone-100 overflow-hidden">
+        <div className="relative aspect-[3/4] bg-white overflow-hidden">
           {product.images?.[0] ? (
             <Image
               src={product.images[0]}

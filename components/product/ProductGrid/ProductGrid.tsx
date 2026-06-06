@@ -312,7 +312,7 @@ export default function ProductGrid({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-[2px] gap-y-[6px]">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-[1px] gap-y-[6px]">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
