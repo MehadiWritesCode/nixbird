@@ -180,11 +180,11 @@ export default function Footer() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Your email address"
                     required
-                    className="flex-1 bg-transparent border-b border-white/20 pb-3 pt-1 text-[12px] tracking-wide text-white placeholder-white/25 focus:outline-none focus:border-white/50 transition-colors duration-300 font-sans"
+                    className="flex-1 bg-transparent border-b border-white/20 pb-3 pt-1 text-[12px] tracking-wide text-white placeholder-white/55 focus:outline-none focus:border-white/50 transition-colors duration-300 font-sans"
                   />
                   <button
                     type="submit"
-                    className="sm:ml-8 mt-4 sm:mt-0 text-[10px] tracking-[0.28em] uppercase text-white/80 hover:text-white pb-3 transition-colors duration-300 font-sans whitespace-nowrap"
+                    className="sm:ml-8 mt-4 sm:mt-0 text-[10px] tracking-[0.28em] uppercase text-white hover:text-white pb-3 transition-colors duration-300 font-sans whitespace-nowrap"
                   >
                     Subscribe →
                   </button>

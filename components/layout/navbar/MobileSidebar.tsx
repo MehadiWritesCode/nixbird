@@ -209,28 +209,25 @@ export default function MobileSidebar({
             })}
           </nav>
 
-          <div className="px-5 py-2">
-            <Link
-              href="/outfit-builder"
-              onClick={handleClose}
-              className="flex items-center justify-center w-full border border-black/50 py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
-            >
-              Outfit Builder
-            </Link>
-          </div>
+          {/* Bottom actions */}
+          <div className="shrink-0 px-5 pt-2 pb-5 flex flex-col gap-2 bg-white">
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/outfit-builder"
+                onClick={handleClose}
+                className="flex items-center justify-center border border-black/50 py-3 text-[12px] tracking-[0.04em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
+              >
+                Outfit Builder
+              </Link>
+              <Link
+                href="/compare"
+                onClick={handleClose}
+                className="flex items-center justify-center border border-black/50 py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
+              >
+                Compare
+              </Link>
+            </div>
 
-          <div className="px-5 py-2">
-            <Link
-              href="/compare"
-              onClick={handleClose}
-              className="flex items-center justify-center w-full border border-black/50 py-3 text-[11px] tracking-[0.08em] uppercase text-[#1A1A18] hover:bg-black hover:text-white transition-all duration-150"
-            >
-              Compare Products
-            </Link>
-          </div>
-
-          {/* Account — pinned bottom */}
-          <div className="shrink-0 px-5 pb-5 pt-1   bg-white">
             {loading ? (
               <div className="w-full h-[50px] bg-[#F2F0EC] rounded" />
             ) : (
@@ -239,7 +236,7 @@ export default function MobileSidebar({
                   handleClose();
                   onUserClick();
                 }}
-                className="w-full flex items-center justify-center gap-[10px] bg-[#1A1A18] text-white text-[11px] tracking-[0.16em] uppercase font-medium py-[14px] border-none cursor-pointer"
+                className="w-full flex items-center justify-center gap-[10px] bg-[#1A1A18] text-white text-[12px] tracking-[0.06em] uppercase font-medium py-[14px] border-none cursor-pointer"
               >
                 {user ? (
                   <>
