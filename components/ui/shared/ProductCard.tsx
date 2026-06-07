@@ -118,8 +118,8 @@ export default function ProductCard({ product }: { product: Product }) {
 
           {/* Stock out overlay */}
           {isOutOfStock && (
-            <div className="absolute inset-0 z-10 flex items-end justify-start p-2.5 bg-white/20 backdrop-blur-[1.5px]">
-              <span className="text-[9px] tracking-[0.18em] uppercase text-stone-500 bg-white/90 px-2.5 py-1 leading-none">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/20 backdrop-blur-[1.5px]">
+              <span className="text-[9px] tracking-[0.18em] uppercase text-stone-800 bg-white/90 px-3 py-2 leading-none">
                 Out of Stock
               </span>
             </div>

@@ -126,24 +126,11 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
           {/* Image — full bleed on mobile, sticky on desktop */}
           <div className="lg:sticky lg:top-8">
             <ProductImageGallery
-              images={images}
-              productName={product.name}
-              selectedImage={selectedImage}
-              sliderRef={sliderRef}
-              onTouchStart={onTouchStart}
-              onTouchMove={onTouchMove}
-              onTouchEnd={onTouchEnd}
-              onZoomOpen={() => setZoomOpen(true)}
-              onPrev={handlePrev}
-              onNext={handleNext}
-              onDotClick={(i) => {
-                setSelectedImage(i);
-                pauseAutoPlay();
-                setTimeout(resumeAutoPlay, 6000);
-              }}
-              pauseAutoPlay={pauseAutoPlay}
-              resumeAutoPlay={resumeAutoPlay}
-            />
+  images={images}
+  productName={product.name}
+  isWishlisted={wishlisted}
+  onWishlistToggle={toggleWishlist}
+/>
           </div>
 
           {/* Info — has its own padding on mobile */}

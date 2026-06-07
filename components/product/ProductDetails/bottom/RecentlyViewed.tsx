@@ -43,7 +43,18 @@ export default function RecentlyViewed({
           slug: p.department,
         },
       },
-      product_variants: [],
+      product_variants: [
+        {
+          id: "",
+          product_id: p.id,
+          color: "",
+          color_hex: null,
+          size: "",
+          stock: 1,
+          image_url: null,
+          created_at: null,
+        },
+      ],
     }));
 
     startTransition(() => {
