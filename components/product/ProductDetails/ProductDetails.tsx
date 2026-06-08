@@ -125,12 +125,7 @@ export default function ProductDetail({ product, canonicalUrl }: Props) {
         <div className="grid grid-cols-1 lg:grid-cols-[480px_1fr] lg:gap-16 lg:px-16 xl:px-24 items-start">
           {/* Image — full bleed on mobile, sticky on desktop */}
           <div className="lg:sticky lg:top-8">
-            <ProductImageGallery
-  images={images}
-  productName={product.name}
-  isWishlisted={wishlisted}
-  onWishlistToggle={toggleWishlist}
-/>
+            <ProductImageGallery images={images} productName={product.name} />
           </div>
 
           {/* Info — has its own padding on mobile */}
