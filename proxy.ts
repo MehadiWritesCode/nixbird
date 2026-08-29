@@ -8,29 +8,44 @@ import { isFraudIP } from "./lib/validator/ipCheck";
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────
 
-/** Strict limiter — auth, uploads, invoices */
-const strictLimiter = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(10, "10 s"),
-});
+// ✅ CRITICAL FIX: Only initialize rate limiters if Redis is configured
+// This prevents middleware from hanging when Upstash credentials are missing
+// In development: rate limiting is skipped (faster)
+// In production: rate limiting works if UPSTASH_REDIS_REST_URL is set
 
-/** Relaxed limiter — search/product listing (keystroke-level requests) */
-const searchLimiter = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(30, "10 s"),
-});
+let strictLimiter: Ratelimit | null = null;
+let searchLimiter: Ratelimit | null = null;
+let chatLimiterAuth: Ratelimit | null = null;
+let chatLimiterGuest: Ratelimit | null = null;
 
-/** Chat limiter — authenticated users */
-const chatLimiterAuth = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(20, "60 s"), // 20 messages per minute
-});
+if (
+  process.env.UPSTASH_REDIS_REST_URL &&
+  process.env.UPSTASH_REDIS_REST_TOKEN
+) {
+  try {
+    strictLimiter = new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(10, "10 s"),
+    });
 
-/** Chat limiter — guest/anonymous users */
-const chatLimiterGuest = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(5, "60 s"), // 5 messages per minute
-});
+    searchLimiter = new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(30, "10 s"),
+    });
+
+    chatLimiterAuth = new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(20, "60 s"),
+    });
+
+    chatLimiterGuest = new Ratelimit({
+      redis: Redis.fromEnv(),
+      limiter: Ratelimit.slidingWindow(5, "60 s"),
+    });
+  } catch (error) {
+    console.warn("[proxy] Redis initialization failed:", error);
+  }
+}
 
 // ─── Route config ─────────────────────────────────────────────────────────────
 const CHAT_RATE_LIMITED_PATHS = ["/api/chat"];
@@ -142,38 +157,68 @@ export async function proxy(request: NextRequest) {
   const isChatLimited = CHAT_RATE_LIMITED_PATHS.some((path) =>
     pathname.startsWith(path),
   );
-  if (isChatLimited) {
-    const limiter = user ? chatLimiterAuth : chatLimiterGuest;
-    const identifier = user?.id || ip;
+  if (isChatLimited && chatLimiterAuth && chatLimiterGuest) {
+    try {
+      const limiter = user ? chatLimiterAuth : chatLimiterGuest;
+      const identifier = user?.id || ip;
 
-    const { success, limit, remaining, reset } = await limiter.limit(
-      `chat:${identifier}`,
-    );
+      const { success, limit, remaining, reset } = await limiter.limit(
+        `chat:${identifier}`,
+      );
 
-    if (!success) return chatRateLimitResponse(limit, remaining, reset);
+      if (!success) return chatRateLimitResponse(limit, remaining, reset);
+    } catch (error) {
+      // Redis connection failed - allow request to proceed
+      console.warn(
+        "[proxy] Chat rate limiter error:",
+        error instanceof Error ? error.message : "Unknown error",
+      );
+      // Continue without rate limiting
+    }
   }
+  // If no rate limiter initialized or error, request proceeds
 
   // ── Strict rate limiting ──
   const isStrictLimited = STRICT_RATE_LIMITED_PATHS.some((path) =>
     pathname.startsWith(path),
   );
-  if (isStrictLimited) {
-    const { success, limit, remaining, reset } = await strictLimiter.limit(
-      `strict:${ip}:${pathname}`,
-    );
-    if (!success) return rateLimitResponse(limit, remaining, reset);
+  if (isStrictLimited && strictLimiter) {
+    try {
+      const { success, limit, remaining, reset } = await strictLimiter.limit(
+        `strict:${ip}:${pathname}`,
+      );
+      if (!success) return rateLimitResponse(limit, remaining, reset);
+    } catch (error) {
+      // Redis connection failed - allow request to proceed
+      console.warn(
+        "[proxy] Strict rate limiter error:",
+        error instanceof Error ? error.message : "Unknown error",
+      );
+      // Continue without rate limiting
+    }
   }
+  // If no rate limiter initialized or error, request proceeds
 
   // ── Relaxed rate limiting (search / products) ──
   const isSearchLimited = SEARCH_RATE_LIMITED_PATHS.some((path) =>
     pathname.startsWith(path),
   );
-  if (isSearchLimited) {
-    const { success, limit, remaining, reset } = await searchLimiter.limit(
-      `search:${ip}`,
-    );
-    if (!success) return rateLimitResponse(limit, remaining, reset);
+  if (isSearchLimited && searchLimiter) {
+    try {
+      const { success, limit, remaining, reset } = await searchLimiter.limit(
+        `search:${ip}`,
+      );
+      if (!success) return rateLimitResponse(limit, remaining, reset);
+    } catch (error) {
+      // Redis connection failed - allow request to proceed
+      console.warn(
+        "[proxy] Search rate limiter error:",
+        error instanceof Error ? error.message : "Unknown error",
+      );
+      // Continue without rate limiting
+    }
   }
+  // If no rate limiter initialized or error, request proceeds
 
   // ── Redirect authenticated users away from auth pages ──
   const isAuthRoute = AUTH_ROUTES.some((path) => pathname.startsWith(path));

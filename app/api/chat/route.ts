@@ -4,8 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/database.types";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "llama-3.3-70b-versatile";
-const GROQ_MODEL_FAST = "llama-3.1-8b-instant";
+
+const GROQ_MODEL = "openai/gpt-oss-120b";
+const GROQ_MODEL_FAST = "openai/gpt-oss-20b";
 
 const SYSTEM_PROMPT = `You are Nix, the official AI assistant of Nixbird — a premium Bangladeshi fashion brand. You are warm, friendly, and knowledgeable. Always represent Nixbird professionally.
 
@@ -381,10 +382,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (!response.ok) {
+      console.error("Groq API Error Status:", response.status);
       const errText = await response.text();
       console.error("Groq API error:", errText);
       return NextResponse.json(
-        { error: "AI service unavailable" },
+        { error: `AI service unavailable: ${errText}` },
         { status: 502 },
       );
     }
