@@ -47,4 +47,4 @@ Admins are users whose `profiles.role` is `1`. After you log in once, open Supab
 
 The project is made for Vercel. Add all environment variables in Vercel, then push to `main`.
 
-Steadfast webhook URL to give to the courier: `YOUR_SITE_URL/api/webhook/steadfast` (see [shipping.md](shipping.md)).
+Steadfast webhook URL to give to the courier: `YOUR_SITE_URL/api/webhook/steadfast` (see [shipping.md](../04-buying/shipping.md)).

@@ -6,7 +6,7 @@ Server actions are functions marked `"use server"`. The browser can call them, b
 
 | File | Function | Purpose |
 | --- | --- | --- |
-| `lib/actions/userActions/placeOrder.ts` | `placeOrder(input)` | Create an order (see [checkout.md](checkout.md)) |
+| `lib/actions/userActions/placeOrder.ts` | `placeOrder(input)` | Create an order (see [checkout.md](../04-buying/checkout.md)) |
 | `lib/actions/userActions/userProfile.ts` | `saveProfileAction(fullName, phone)` | Update profile |
 | | `uploadAvatarAction(formData)` | Upload avatar |
 | | `addAddressAction(payload)` | Add address |
@@ -40,4 +40,4 @@ Profile actions return `{ ok: true, data }` or `{ ok: false, error }`.
 
 ## Guard Helpers
 
-`requireUser()` and `requireAdmin()` — see [authentication.md](authentication.md).
+`requireUser()` and `requireAdmin()` — see [authentication.md](../02-auth-and-account/authentication.md).

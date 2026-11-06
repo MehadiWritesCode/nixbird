@@ -1,6 +1,6 @@
 # Admin Panel
 
-**URL:** `/admin/...` (admin only — see [roles-and-permissions.md](roles-and-permissions.md))
+**URL:** `/admin/...` (admin only — see [roles-and-permissions.md](../02-auth-and-account/roles-and-permissions.md))
 **Layout:** `app/(admin)/layout.tsx` with `components/admin/ui/AdminSidebar.tsx`
 
 ## Pages
@@ -12,7 +12,7 @@
 | Orders | `/admin/orders` | [admin-orders.md](admin-orders.md) |
 | Categories | `/admin/categories` | [admin-categories.md](admin-categories.md) |
 | Users | `/admin/users` | [admin-users.md](admin-users.md) |
-| Coupons | `/admin/cupons` | [coupons.md](coupons.md) |
+| Coupons | `/admin/cupons` | [coupons.md](../04-buying/coupons.md) |
 | Reviews | `/admin/reviews` | [admin-reviews.md](admin-reviews.md) |
 
 On mobile the sidebar becomes a top bar.

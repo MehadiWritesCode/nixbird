@@ -4,8 +4,8 @@
 
 | Store | Key | Doc |
 | --- | --- | --- |
-| Cart (`store/cartStore.ts`) | `nixbird-cart` | [cart.md](cart.md) |
-| Wishlist (`store/wishlistStore.ts`) | `nixbird-wishlist` | [wishlist.md](wishlist.md) |
+| Cart (`store/cartStore.ts`) | `nixbird-cart` | [cart.md](../03-shopping/cart.md) |
+| Wishlist (`store/wishlistStore.ts`) | `nixbird-wishlist` | [wishlist.md](../03-shopping/wishlist.md) |
 
 ## Other localStorage Keys
 

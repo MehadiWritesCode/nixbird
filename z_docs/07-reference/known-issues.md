@@ -61,7 +61,7 @@ The cart saves prices and stock limits in the browser. If a price or stock chang
 
 ## Low
 
-- **README mismatch:** the old `README.md` folder tree and env list do not match the code (see [environment-variables.md](environment-variables.md)).
+- **README mismatch:** the old `README.md` folder tree and env list do not match the code (see [environment-variables.md](../01-basics/environment-variables.md)).
 - **Spelling:** the coupon admin route is `/admin/cupons`, but `adminCupon.ts` refreshes `/admin/coupons`, so the coupon list may not refresh after a change.
 - **Unused routes in config:** `proxy.ts` lists `/api/newsletter`, `/signup` and `/forgot-password`, which do not exist.
 - **Unused code:** `/api/upload` (product form uploads straight to Cloudinary), `updateOrderStatus` in `lib/queries/admin.ts` (the action `adminUpdateOrderStatus` is used instead), `getSteadfastStatus`, `getSteadfastBalance`, `deduct_stock`, SWR.

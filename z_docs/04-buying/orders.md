@@ -58,11 +58,11 @@ Plain admin status changes do **not** add a tracking event, but the timeline sti
 
 ## Track Order Page
 
-`/track-order` (in the info pages) is a **demo screen only**. It asks for an order id and phone, then shows a fixed example timeline. It does **not** look up a real order. Real tracking is in the profile Orders tab, the chat bot, and Steadfast. See [known-issues.md](known-issues.md).
+`/track-order` (in the info pages) is a **demo screen only**. It asks for an order id and phone, then shows a fixed example timeline. It does **not** look up a real order. Real tracking is in the profile Orders tab, the chat bot, and Steadfast. See [known-issues.md](../07-reference/known-issues.md).
 
 ## Admin View
 
-See [admin-orders.md](admin-orders.md).
+See [admin-orders.md](../05-admin/admin-orders.md).
 
 ## Emails
 

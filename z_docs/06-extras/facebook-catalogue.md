@@ -23,4 +23,4 @@ The response is never cached (`force-dynamic`).
 
 ## Check
 
-The product link in the feed is `SITE_URL/products/<slug>`, but product pages in this app live at `/<department>/<gender>/<category>/<slug>`. See [known-issues.md](known-issues.md).
+The product link in the feed is `SITE_URL/products/<slug>`, but product pages in this app live at `/<department>/<gender>/<category>/<slug>`. See [known-issues.md](../07-reference/known-issues.md).

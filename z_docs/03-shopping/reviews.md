@@ -26,4 +26,4 @@ The review form does **not** set `is_verified_purchase`. The column exists and t
 
 ## Admin
 
-Admins can see all reviews and delete them. See [admin-reviews.md](admin-reviews.md).
+Admins can see all reviews and delete them. See [admin-reviews.md](../05-admin/admin-reviews.md).

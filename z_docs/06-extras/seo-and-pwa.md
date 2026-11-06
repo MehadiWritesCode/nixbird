@@ -11,7 +11,7 @@
 | Robots | `app/robots.ts` → `/robots.txt` | Allows `/`, blocks `/admin/`, `/account/`, `/api/` |
 | Private pages | Cart, checkout, account, admin | `robots: { index: false }` in each page |
 
-**Important:** the root layout currently sets `robots: { index: false, follow: false }` for the **whole site** (comment says "need true later"). Search engines will not index the site until you change it to `true`. See [known-issues.md](known-issues.md).
+**Important:** the root layout currently sets `robots: { index: false, follow: false }` for the **whole site** (comment says "need true later"). Search engines will not index the site until you change it to `true`. See [known-issues.md](../07-reference/known-issues.md).
 
 ## PWA (installable app)
 

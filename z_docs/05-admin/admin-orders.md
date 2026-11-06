@@ -7,7 +7,7 @@
 
 - Search by order id, status filter.
 - Each row: order number, customer, address (upazila, district, division), total, payment method, date, status dropdown.
-- Changing the status calls `adminUpdateOrderStatus`, then **sends the customer email** (see [email-notifications.md](email-notifications.md)).
+- Changing the status calls `adminUpdateOrderStatus`, then **sends the customer email** (see [email-notifications.md](../04-buying/email-notifications.md)).
 
 ## Order Detail
 
@@ -16,7 +16,7 @@ Shows customer, phone, full address, items with images, payment method and bKash
 Buttons:
 
 - **Status dropdown** — update status.
-- **Ship via Steadfast** — creates the courier parcel. Asks for confirmation first. Shows tracking code after success. See [shipping.md](shipping.md).
+- **Ship via Steadfast** — creates the courier parcel. Asks for confirmation first. Shows tracking code after success. See [shipping.md](../04-buying/shipping.md).
 
 ## Server Action
 

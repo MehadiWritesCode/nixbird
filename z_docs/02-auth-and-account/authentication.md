@@ -69,5 +69,5 @@ There are several layers, so one failure does not open the door.
 
 - [login.md](login.md) — the login screen
 - [roles-and-permissions.md](roles-and-permissions.md)
-- [security.md](security.md)
-- [known-issues.md](known-issues.md) — a redirect mismatch affects "go back to checkout after login"
+- [security.md](../07-reference/security.md)
+- [known-issues.md](../07-reference/known-issues.md) — a redirect mismatch affects "go back to checkout after login"

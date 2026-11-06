@@ -31,7 +31,7 @@ The **admin Orders list** page calls the API after a successful status change (`
 4. Gets the customer's email from Supabase Auth using the service role key.
 5. Builds a clean HTML email (Bangla text) with status badge, customer name, order number, total, and a "view order" button. Customer name is HTML-escaped.
 6. Sends it with Resend.
-7. For `confirmed` only, it also sends a **Purchase** event to Meta Conversions API (see [analytics-tracking.md](analytics-tracking.md)).
+7. For `confirmed` only, it also sends a **Purchase** event to Meta Conversions API (see [analytics-tracking.md](../06-extras/analytics-tracking.md)).
 
 ## Email Looks
 
@@ -39,5 +39,5 @@ Each status has its own colour: confirmed (blue), shipped (cyan), delivered (gre
 
 ## Notes
 
-- The "view order" button links to `SITE_URL/orders`. See [known-issues.md](known-issues.md).
-- Emails are not sent from the order **detail** page or from Steadfast webhook changes. See [known-issues.md](known-issues.md).
+- The "view order" button links to `SITE_URL/orders`. See [known-issues.md](../07-reference/known-issues.md).
+- Emails are not sent from the order **detail** page or from Steadfast webhook changes. See [known-issues.md](../07-reference/known-issues.md).

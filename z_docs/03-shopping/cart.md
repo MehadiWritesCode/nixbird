@@ -49,7 +49,7 @@ When the cart is loaded from storage, bad lines are removed (missing id, missing
 
 ## Price Warning
 
-The price saved in the cart is only for display. At checkout the server **ignores it** and reads the real price from the database. See [checkout.md](checkout.md).
+The price saved in the cart is only for display. At checkout the server **ignores it** and reads the real price from the database. See [checkout.md](../04-buying/checkout.md).
 
 ## Going to Checkout
 

@@ -43,4 +43,4 @@ The browser also checks that the response looks like a product list before showi
 
 ## Another Search API
 
-`GET /api/search?q=...` is used by the **Compare** page. It returns up to 8 products and adds `description`, `is_featured`, and `sold_count` (sum of quantities in `order_items`). See [product-compare.md](product-compare.md).
+`GET /api/search?q=...` is used by the **Compare** page. It returns up to 8 products and adds `description`, `is_featured`, and `sold_count` (sum of quantities in `order_items`). See [product-compare.md](../06-extras/product-compare.md).

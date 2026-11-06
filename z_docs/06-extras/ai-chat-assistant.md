@@ -48,4 +48,4 @@ Set in `proxy.ts`: logged-in users **20 messages per minute**, guests **5 per mi
 ## Things to Know
 
 - The bot prompt contains shop facts (phone numbers, fees, return rules). If these change, update `SYSTEM_PROMPT` in `app/api/chat/route.ts`.
-- Order lookup by id uses the logged-in user's Supabase session, so RLS decides what can be read. For guests it depends on your RLS rules. Check them. See [known-issues.md](known-issues.md).
+- Order lookup by id uses the logged-in user's Supabase session, so RLS decides what can be read. For guests it depends on your RLS rules. Check them. See [known-issues.md](../07-reference/known-issues.md).

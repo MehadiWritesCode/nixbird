@@ -33,6 +33,6 @@ Guests (not logged in) have no profile.
 
 ## Change a Role
 
-- Admin Users page → toggle button. See [admin-users.md](admin-users.md).
+- Admin Users page → toggle button. See [admin-users.md](../05-admin/admin-users.md).
 - You **cannot change your own role** (blocked in the code).
 - The change is done with the service role key, because normal users are not allowed to edit roles.

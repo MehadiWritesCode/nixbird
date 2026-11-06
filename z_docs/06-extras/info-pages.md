@@ -10,7 +10,7 @@ Static pages in `app/(info)/`. They have no database logic.
 | `/shipping-info` | Delivery fees and times |
 | `/returns` | Return and exchange rules |
 | `/size-guide` | Size tables |
-| `/track-order` | Demo screen only (see [orders.md](orders.md)) |
+| `/track-order` | Demo screen only (see [orders.md](../04-buying/orders.md)) |
 | `/privacy-policy` | Privacy policy |
 | `/terms-of-service` | Terms of service |
 

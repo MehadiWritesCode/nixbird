@@ -10,9 +10,9 @@ The account area is one page with tabs. `/account/orders` just redirects to the 
 | Tab | What it has |
 | --- | --- |
 | Profile | Full name, phone, email (read only), avatar |
-| Addresses | Saved addresses (add, delete, set default) — see [addresses.md](addresses.md) |
-| Orders | Order list, live timeline, invoice — see [orders.md](orders.md) |
-| Coupons | Welcome coupon status — see [coupons.md](coupons.md) |
+| Addresses | Saved addresses (add, delete, set default) — see [addresses.md](../04-buying/addresses.md) |
+| Orders | Order list, live timeline, invoice — see [orders.md](../04-buying/orders.md) |
+| Coupons | Welcome coupon status — see [coupons.md](../04-buying/coupons.md) |
 
 ## Data Loading
 

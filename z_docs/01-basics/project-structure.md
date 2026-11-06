@@ -25,7 +25,7 @@ Folders in `( )` do not appear in the URL. They only group pages and share a lay
 | `(account)` | `/account/profile`, `/account/orders` | Logged-in user pages |
 | `(admin)` | `/admin/...` | Admin panel |
 | `(info)` | `/about`, `/faq`, `/returns`, etc. | Static info pages |
-| `api/` | `/api/...` | Backend routes (see [api-reference.md](api-reference.md)) |
+| `api/` | `/api/...` | Backend routes (see [api-reference.md](../07-reference/api-reference.md)) |
 | `auth/callback` | `/auth/callback` | Finishes login after email link or Google |
 | `compare`, `outfit-builder`, `offline` | same names | Extra pages |
 

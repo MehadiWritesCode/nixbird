@@ -41,7 +41,7 @@ quantity already in cart  >=  stock of this variant  →  blocked
 
 Messages: "This variant is out of stock" or "Only N available — you already have X in your cart".
 
-This is only a friendly check. The real stock check happens again on the server when the order is placed (see [checkout.md](checkout.md)).
+This is only a friendly check. The real stock check happens again on the server when the order is placed (see [checkout.md](../04-buying/checkout.md)).
 
 ## SEO
 
@@ -55,7 +55,7 @@ This is only a friendly check. The real stock check happens again on the server 
 - `ViewContent` event when the page opens.
 - `AddToCart` event when the user adds or taps Buy Now.
 
-See [analytics-tracking.md](analytics-tracking.md).
+See [analytics-tracking.md](../06-extras/analytics-tracking.md).
 
 ## Recently Viewed
 

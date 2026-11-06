@@ -50,4 +50,4 @@ After each change the shop pages are refreshed (home, department, category, prod
 
 ## Careful
 
-Editing a product re-creates its variants, so variant ids change. See [known-issues.md](known-issues.md).
+Editing a product re-creates its variants, so variant ids change. See [known-issues.md](../07-reference/known-issues.md).
